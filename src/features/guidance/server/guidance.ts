@@ -1,4 +1,9 @@
 import {
+  readQuestionEvidence,
+  insertQuestionEvidence,
+  validatedQuestionEvidence,
+} from "./question-evidence";
+import {
   selectedFlowSchema,
   projectSchema,
   memberSchema,
@@ -26,7 +31,7 @@ import {
   flows,
   isFlowId,
 } from "@/features/guidance/model/flows";
-import type { Answer, Guidance } from "@/features/guidance/model/types";
+import type { Answer, Guidance, Revision } from "@/features/guidance/model/types";
 export type { Answer, Revision, StageReview, Guidance } from "@/features/guidance/model/types";
 export class ConflictError extends ProjectError {
   override readonly diagnosticType = "ConflictError";
@@ -89,15 +94,29 @@ export async function readGuidance({ tx, projectId }: ProjectRead): Promise<Guid
     ),
   };
 }
-export async function readHistory({ tx, projectId }: ProjectRead, nodeId: string) {
+export async function readHistory(
+  { tx, projectId }: ProjectRead,
+  nodeId: string,
+): Promise<Revision[]> {
   const { flow } = await selectedFlow(tx, projectId);
   if (!findNode(flow, nodeId)) throw new ProjectError("Question not found.");
-  return await queryRows(
+  const history = await queryRows(
     tx,
     revisionSchema,
     "SELECT revision,content,status,choice,author_id,origin,created_at FROM answer_revisions WHERE project_id = $1 AND node_id = $2 ORDER BY revision DESC",
     [projectId, nodeId],
   );
+  if (!history.length) return history;
+  const evidence = new Map(
+    (await readQuestionEvidence(tx, projectId, nodeId)).map(({ revision, ...file }) => [
+      revision,
+      file,
+    ]),
+  );
+  return history.map((entry) => {
+    const file = evidence.get(entry.revision);
+    return file ? { ...entry, evidence: file } : entry;
+  });
 }
 export function guidanceService(db: Database) {
   return {
@@ -236,7 +255,13 @@ export function guidanceService(db: Database) {
         }
       });
     },
-    async save(actor: Actor, projectId: string, nodeId: string, input: unknown) {
+    async save(
+      actor: Actor,
+      projectId: string,
+      nodeId: string,
+      input: unknown,
+      evidence?: { name: string; data: Uint8Array },
+    ) {
       const result = answerInput.safeParse(input);
       if (!result.success)
         throw new ProjectError(
@@ -305,6 +330,18 @@ export function guidanceService(db: Database) {
           "INSERT INTO answer_revisions (project_id,node_id,revision,content,status,choice,author_id,origin) VALUES ($1,$2,$3,$4,$5,$6,$7,'human')",
           [projectId, nodeId, revision, data.content, data.status, data.choice, actor.userId],
         );
+        if (evidence) {
+          if (data.status === "unanswered")
+            throw new ProjectError("Use Draft to keep unfinished evidence.");
+          await insertQuestionEvidence(
+            tx,
+            actor,
+            projectId,
+            nodeId,
+            revision,
+            await validatedQuestionEvidence(evidence),
+          );
+        }
         // Earlier changes invalidate conclusions, never the underlying answers or their history.
         const stageIndex = flow.stages.findIndex((s) => s.id === target.stage.id);
         const affectedNodes = [

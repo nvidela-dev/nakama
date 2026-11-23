@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { saveAnswer, type GuidanceActionState } from "../actions";
 import type { FlowNode, NodeStatus } from "../model/flows";
-import type { Answer, Revision } from "../model/types";
+import { questionEvidenceUrl, type Answer, type Revision } from "../model/types";
 const initial: GuidanceActionState = {};
 export function AnswerEditor({
   projectId,
@@ -43,8 +43,11 @@ export function AnswerEditor({
   const [dirty, setDirty] = useState(false);
   const [reconciled, setReconciled] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const evidenceInput = useRef<HTMLInputElement>(null);
+  const [evidence, setEvidence] = useState<File | null>(null);
   const [state, action, pending] = useActionState(
     async (previous: GuidanceActionState, data: FormData) => {
+      if (evidence) data.set("evidence", evidence);
       const result = await saveAnswer(projectId, node.id, previous, data);
       if (result.savedRevision) {
         setRevision(result.savedRevision);
@@ -185,6 +188,37 @@ export function AnswerEditor({
               setDirty(true);
             }}
           />
+          <label>
+            {t("Attach evidence")}
+            <Input
+              type="file"
+              ref={evidenceInput}
+              name="evidence"
+              aria-describedby="answer-evidence-limits"
+              accept=".md,.markdown,.png,.jpg,.jpeg,.webp,.gif"
+              disabled={pending}
+              onChange={(event) => {
+                setEvidence(event.target.files?.[0] ?? null);
+                setDirty(true);
+              }}
+            />
+          </label>
+          <small id="answer-evidence-limits" className="text-muted">
+            {t("Images up to 2 MB or Markdown up to 500 KB. Evidence is attached when you save.")}
+          </small>
+          {evidence && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending}
+              onClick={() => {
+                setEvidence(null);
+                if (evidenceInput.current) evidenceInput.current.value = "";
+              }}
+            >
+              {t("Remove pending evidence")} · {evidence.name}
+            </Button>
+          )}
           <Feedback
             state={{
               ...(state.error ? { error: state.error } : {}),
@@ -301,6 +335,16 @@ export function AnswerEditor({
               <p className={"preserve-lines whitespace-pre-wrap wrap-anywhere text-[12px] m-0"}>
                 {r.content || t("(No text)")}
               </p>
+              {r.evidence && (
+                <a
+                  className="text-lime underline break-all"
+                  href={questionEvidenceUrl(projectId, node.id, r.evidence.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {r.evidence.name}
+                </a>
+              )}
             </article>
           ))}
         </details>

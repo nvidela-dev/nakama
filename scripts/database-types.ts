@@ -31,6 +31,7 @@ try {
       .join("");
   const primitive: Record<string, string> = {
     uuid: "string",
+    _uuid: "string[]",
     text: "string",
     _text: "string[]",
     varchar: "string",

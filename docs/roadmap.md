@@ -533,3 +533,7 @@ Screening holds the first recruiter interview. Interviewing holds subsequent rou
 ## Private prospect assessment and call debrief — 2026-11-23
 
 Assess fit precedes Ready to call for new businesses. The owner can save incomplete assessments; four complete ratings enable an informational average, not a decision. Only an explicit ready choice and confirmed move advances the stage. Store private drafts, dated call debriefs with outcome-specific prompts, and dated next actions separately from existing shared outreach. Retain previous stages and history when migrating. See [business prospects](domain.md#business-prospects).
+
+## Accepted: artifact versions and question evidence — 2026-11-23
+
+Retain previous outputs when files are replaced or the output changes on the same artifact, with no automatic trimming or expiry. Open earlier output through the current project access boundary. A different artifact always starts a separate history, even for identical filenames. Allow a supported image or Markdown file to be attached while answering a question, atomically with the revision save and with the existing size limits. Current permissions govern both file types; revoked collaborators cannot retrieve a direct link and prior contributions remain attributed for authorized members. These changes require migrations 038 and 039 before deploying matching code.

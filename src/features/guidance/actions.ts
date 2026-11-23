@@ -64,12 +64,28 @@ export async function saveAnswer(
   return observeAction("answer.save", async () => {
     const person = await actor();
     try {
-      const savedRevision = await guidanceService(database()).save(person, projectId, nodeId, {
-        content: field(data, "content"),
-        status: field(data, "status"),
-        choice: field(data, "choice") || null,
-        revision: Number(field(data, "revision")),
-      });
+      const attachments = data.getAll("evidence");
+      const [attachment] = attachments;
+      if (attachments.length > 1 || (attachment !== undefined && !(attachment instanceof File)))
+        throw new ProjectError("Attach one supported evidence file per answer save.");
+      const evidence =
+        attachment instanceof File && (attachment.name || attachment.size) ? attachment : undefined;
+      if (evidence && (!evidence.size || evidence.size > 2 * 1024 * 1024))
+        throw new ProjectError("Choose a file up to 2 MB.");
+      const savedRevision = await guidanceService(database()).save(
+        person,
+        projectId,
+        nodeId,
+        {
+          content: field(data, "content"),
+          status: field(data, "status"),
+          choice: field(data, "choice") || null,
+          revision: Number(field(data, "revision")),
+        },
+        evidence
+          ? { name: evidence.name, data: new Uint8Array(await evidence.arrayBuffer()) }
+          : undefined,
+      );
       revalidatePath(`/projects/${projectId}`);
       revalidatePath("/projects");
       return { savedRevision, success: "Saved." };

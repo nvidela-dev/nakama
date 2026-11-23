@@ -64,6 +64,17 @@ export interface DatabaseRows {
     created_by: string;
     size: number | null;
   };
+  artifact_retired_files: {
+    id: string;
+    project_id: string;
+    artifact_id: string;
+    name: string;
+    media_type: ArtifactMediaType;
+    data: Uint8Array;
+    size: number | null;
+    created_at: Date;
+    created_by: string;
+  };
   artifact_tasks: {
     project_id: string;
     artifact_id: string;
@@ -71,6 +82,15 @@ export interface DatabaseRows {
     position: number;
     title: string;
     status: TaskStatus;
+  };
+  artifact_versions: {
+    project_id: string;
+    artifact_id: string;
+    version: number;
+    file_ids: string[];
+    github_url: string | null;
+    superseded_at: Date;
+    superseded_by: string;
   };
   comment_reads: {
     comment_id: string;
@@ -440,6 +460,18 @@ export interface DatabaseRows {
     research: unknown;
     linear_url: string | null;
     on_board: boolean;
+  };
+  question_evidence: {
+    id: string;
+    project_id: string;
+    node_id: string;
+    revision: number;
+    name: string;
+    media_type: ArtifactMediaType;
+    data: Uint8Array;
+    size: number | null;
+    created_at: Date;
+    created_by: string;
   };
   shirt_designs: {
     project_id: string;

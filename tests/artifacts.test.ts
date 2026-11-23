@@ -6,6 +6,8 @@ import { readFile, readdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import sharp from "sharp";
+import { openQuestionEvidence } from "../src/features/guidance/server/question-evidence";
+import { flows } from "../src/features/guidance/model/flows";
 import { artifactService, ArtifactConflictError } from "../src/features/artifacts/server/artifacts";
 import { projectService } from "../src/features/projects/server/projects";
 import { guidanceService } from "../src/features/guidance/server/guidance";
@@ -58,7 +60,7 @@ test("artifacts and private file bytes honor membership, project identity, remov
     stageId: "imagine",
   });
   await artifacts.create(outsider, other, { name: "Secret", kind: "software" });
-  let detail = await artifacts.upload(member, projectId, id, 1, {
+  const detail = await artifacts.upload(member, projectId, id, 1, {
     name: "notes.md",
     data: Buffer.from("# Private notes"),
   });
@@ -181,7 +183,7 @@ test("Markdown replacement is atomic, UTF-8 validated, revisions prevent lost ed
   await assert.rejects(
     artifacts.upload(owner, projectId, id, 1, { name: "plan.txt", data: Buffer.from("# A plan") }),
   );
-  let first = await artifacts.upload(owner, projectId, id, 1, {
+  const first = await artifacts.upload(owner, projectId, id, 1, {
     name: "plan.md",
     data: Buffer.from("# Version one"),
   });
@@ -196,7 +198,7 @@ test("Markdown replacement is atomic, UTF-8 validated, revisions prevent lost ed
   });
   assert.equal(next.files.length, 1);
   assert.match(next.markdown!, /Version two/);
-  await assert.rejects(artifacts.file(owner, projectId, id, oldId));
+  assert.equal((await artifacts.file(owner, projectId, id, oldId)).id, oldId);
   const task = { id: randomUUID(), title: "Write the introduction", status: "done" };
   const saved = await artifacts.tasks(owner, projectId, id, next.revision, [task]);
   assert.equal(required(saved.tasks[0]).status, "done");
@@ -472,4 +474,97 @@ test("global library filters before paging and rechecks membership on every cont
   await projects.remove(owner, project, member.userId);
   assert.deepEqual((await artifacts.page(member, filters, next)).items, []);
   await assert.rejects(artifacts.page(owner, filters, "broken"));
+});
+
+test("the working output and immutable earlier versions remain distinct across replacements, duplicate names, and revocation", async () => {
+  const projectId = await fixture();
+  const id = await artifacts.create(member, projectId, { name: "Same", kind: "markdown" });
+  const other = await artifacts.create(member, projectId, { name: "Same", kind: "markdown" });
+  let current = await artifacts.get(member, projectId, id);
+  const oldFiles: string[] = [];
+  for (const value of ["first content", "second content", "newest content"]) {
+    current = await artifacts.upload(member, projectId, id, current.revision, {
+      name: "same.md",
+      data: Buffer.from(value),
+    });
+    oldFiles.push(required(current.files[0]).id);
+  }
+  const history = required((await artifacts.get(owner, projectId, id)).versions);
+  assert.deepEqual(
+    history.map((v) => [v.version, v.files[0]?.id]),
+    [
+      [2, oldFiles[1]],
+      [1, oldFiles[0]],
+    ],
+  );
+  assert.equal(current.markdown, "newest content");
+  assert.deepEqual((await artifacts.get(owner, projectId, other)).versions, []);
+  for (const [idx, value] of ["first content", "second content"].entries())
+    assert.equal(
+      Buffer.from(
+        (await artifacts.file(owner, projectId, id, required(oldFiles[idx]))).data,
+      ).toString(),
+      value,
+    );
+  await assert.rejects(artifacts.file(owner, projectId, other, required(oldFiles[0])));
+  await projects.remove(owner, projectId, member.userId);
+  await assert.rejects(artifacts.file(member, projectId, id, required(oldFiles[0])));
+  assert.equal((await artifacts.file(owner, projectId, id, required(oldFiles[0]))).id, oldFiles[0]);
+});
+
+test("answer evidence survives later revisions and member revocation, but rejected files never create an answer revision", async () => {
+  const projectId = await fixture();
+  const otherProject = await fixture();
+  const node = required(
+    required(flows.creative.stages.find((stage) => stage.id === "imagine")).nodes[0],
+  );
+  const otherNode = required(
+    flows.creative.stages
+      .flatMap((stage) => stage.nodes)
+      .find((candidate) => candidate.id !== node.id),
+  );
+  const revision = (await guidance.history(owner, projectId, node.id))[0]?.revision ?? 0;
+  const body = { revision, status: "draft", content: "Original answer", choice: null };
+  const badFiles = [
+    { name: "invalid.md", data: new Uint8Array([255]) },
+    { name: "long.md", data: Buffer.alloc(512_001, 65) },
+    { name: "large.png", data: Buffer.alloc(2 * 1024 * 1024 + 1, 65) },
+    { name: "not-image.png", data: Buffer.from("Not an image") },
+  ];
+  for (const bad of badFiles)
+    await assert.rejects(guidance.save(member, projectId, node.id, body, bad));
+  assert.equal((await guidance.history(owner, projectId, node.id))[0]?.revision ?? 0, revision);
+  const valid = { name: "evidence.md", data: Buffer.from("# Evidence stays") };
+  await guidance.save(member, projectId, node.id, body, valid);
+  await guidance.save(owner, projectId, node.id, {
+    ...body,
+    revision: revision + 1,
+    content: "New answer",
+  });
+  const entry = required(
+    (await guidance.history(owner, projectId, node.id)).find(
+      (item) => item.revision === revision + 1,
+    ),
+  );
+  const evidence = required(entry.evidence);
+  assert.equal(evidence.name, "evidence.md");
+  assert.equal(entry.author_id, member.userId);
+  assert.equal(
+    Buffer.from(
+      (await openQuestionEvidence(db, owner, projectId, node.id, evidence.id)).data,
+    ).toString(),
+    "# Evidence stays",
+  );
+  assert.ok(
+    !(await guidance.history(owner, projectId, otherNode.id)).some((item) => item.evidence),
+  );
+  await assert.rejects(openQuestionEvidence(db, owner, projectId, otherNode.id, evidence.id));
+  await assert.rejects(openQuestionEvidence(db, owner, otherProject, node.id, evidence.id));
+  await assert.rejects(openQuestionEvidence(db, outsider, projectId, node.id, evidence.id));
+  await projects.remove(owner, projectId, member.userId);
+  await assert.rejects(openQuestionEvidence(db, member, projectId, node.id, evidence.id));
+  assert.equal(
+    (await openQuestionEvidence(db, owner, projectId, node.id, evidence.id)).id,
+    evidence.id,
+  );
 });

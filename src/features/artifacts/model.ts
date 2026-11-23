@@ -21,7 +21,13 @@ export type ArtifactCard = Omit<Artifact, "tasks"> & {
   file_count: number;
   stage_name?: string | null;
 };
+export type ArtifactVersion = {
+  version: number;
+  files: ArtifactFile[];
+  github_url: string | null;
+};
 export type ArtifactDetail = Artifact & {
+  versions?: ArtifactVersion[];
   files: (ArtifactFile & { author?: string | null })[];
   markdown: string | null;
   shirt: ShirtDesign | null;

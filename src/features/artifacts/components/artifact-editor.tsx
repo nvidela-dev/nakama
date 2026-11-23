@@ -193,6 +193,46 @@ export function ArtifactEditor({
         "artifact-detail grid grid-cols-[minmax(0,_1fr)_340px] gap-6 items-start max-[1000px]:grid-cols-[minmax(0,_1fr)]"
       }
     >
+      {!!artifact.versions?.length && (
+        <Panel className="min-w-0 col-span-full">
+          <details>
+            <summary className="cursor-pointer">{t("Version history")}</summary>
+            <ol className="space-y-3 pt-3">
+              {artifact.versions.map((version) => (
+                <li key={version.version}>
+                  <strong>
+                    {t("Version")} {version.version}
+                  </strong>
+                  {version.github_url && (
+                    <a
+                      className="ml-2 underline"
+                      href={version.github_url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t("Open")}
+                    </a>
+                  )}
+                  <ul className="space-y-1">
+                    {version.files.map((file) => (
+                      <li key={file.id}>
+                        <a
+                          className="underline break-all"
+                          href={artifactFileUrl(artifact.project_id, artifact.id, file.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {file.name}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </Panel>
+      )}
       {!readOnly && shirtDraft && artifact.shirt ? (
         <ShirtStudio
           artifact={artifact}

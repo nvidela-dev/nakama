@@ -11,7 +11,7 @@ This logical model guides the implementation. M1/M2 tables live in reviewed SQL 
 | Flow template | Versioned project guidance; projects retain their chosen version. |
 | Stage | Named flow section containing a question subdiagram and discussion. |
 | Node | Stable, addressable question, activity, or outcome; not every diagram box needs a text field. |
-| Answer revision | Content with author, timestamp, revision ID, and optional evidence. |
+| Answer revision | Content with author, timestamp, revision ID, and optional evidence. One supported image or Markdown file can be attached on each save, within the existing file limits. Saved files belong to the exact revision and stay available through question history to current project members. |
 | Learning | Observation, including an unfavorable result or uncertainty. |
 | Decision | Explicit choice with rationale and author/time, not inferred from completion count. |
 | Comment | Discussion targeting exactly one project, stage, node, or project activity scope; not automatically an answer. |
@@ -74,7 +74,7 @@ An Artifact belongs to exactly one project and optionally one of its selected fl
 
 Artifacts begin In progress and may exist before their output. Ready (shown as Ready to use / Listo para usar) is an explicit state requiring at least one correctly typed image, a Markdown file, or a GitHub link. An artifact's own shared to-do list holds up to 100 flat, individually named Ready/In progress/Done tasks. Tasks do not automatically set artifact readiness, guided progress, or project state; these tasks are separate from the project's hierarchical To-do list and its Lock-In file interchange.
 
-One artifact revision protects metadata, to-dos, uploads, file removal, and deletion. A stale writer receives the latest authorized snapshot and retains drafts for explicit reconciliation. Replacing Markdown removes the earlier file after validation in the same transaction; this slice does not retain artifact version history. Removing an image artifact's last ready output requires first returning it to In progress. Deleting an artifact removes its files/to-dos; project deletion cascades through artifacts too.
+One artifact revision protects metadata, to-dos, uploads, file removal, and deletion. A stale writer receives the latest authorized snapshot and retains drafts for explicit reconciliation. Replacing a file or changing the output set retains the previous output as an artifact version in the same transaction. Earlier output is still opened through the project-member-checked file route. New artifacts have independent histories. Software history retains earlier links, not copies of the external repository contents. Removing an image artifact's last ready output requires first returning it to In progress. Deleting an artifact removes its files/to-dos; project deletion cascades through artifacts too.
 
 ## Project lineage — 2026-10-23
 

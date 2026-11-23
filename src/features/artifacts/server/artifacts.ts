@@ -53,6 +53,54 @@ export class ArtifactConflictError extends ProjectError {
     );
   }
 }
+const versionSchema = z.object({
+  version: z.number().int().positive(),
+  files: z.array(artifactFileSchema),
+  github_url: z.string().nullable(),
+});
+async function versions(tx: Queryable, projectId: string, artifactId: string) {
+  return queryRows(
+    tx,
+    versionSchema,
+    `SELECT v.version,v.github_url,
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.name,'media_type',f.media_type,'size',f.size) ORDER BY ids.position)
+        FROM unnest(v.file_ids) WITH ORDINALITY AS ids(id,position)
+        JOIN LATERAL (
+          SELECT id,name,media_type,size FROM artifact_files WHERE project_id=v.project_id AND artifact_id=v.artifact_id AND id=ids.id
+          UNION ALL
+          SELECT id,name,media_type,size FROM artifact_retired_files WHERE project_id=v.project_id AND artifact_id=v.artifact_id AND id=ids.id
+        ) f ON true),'[]'::jsonb) AS files
+    FROM artifact_versions v WHERE v.project_id=$1 AND v.artifact_id=$2 ORDER BY v.version DESC`,
+    [projectId, artifactId],
+  );
+}
+async function snapshot(tx: Queryable, person: Actor, current: ArtifactDetail) {
+  if (!current.github_url && !current.files.length) return;
+  await tx.query(
+    `INSERT INTO artifact_versions (project_id,artifact_id,version,file_ids,github_url,superseded_by)
+    SELECT $1,$2,COALESCE(MAX(version),0)+1,$3,$4,$5
+    FROM artifact_versions WHERE project_id=$1 AND artifact_id=$2`,
+    [
+      current.project_id,
+      current.id,
+      current.files.map((f) => f.id),
+      current.github_url,
+      person.userId,
+    ],
+  );
+}
+async function retireFiles(tx: Queryable, projectId: string, artifactId: string, ids: string[]) {
+  if (!ids.length) return;
+  await tx.query(
+    `WITH retired AS (
+       DELETE FROM artifact_files WHERE project_id=$1 AND artifact_id=$2 AND id=ANY($3::uuid[])
+       RETURNING id,project_id,artifact_id,name,media_type,data,created_at,created_by
+     )
+     INSERT INTO artifact_retired_files (id,project_id,artifact_id,name,media_type,data,created_at,created_by)
+     SELECT id,project_id,artifact_id,name,media_type,data,created_at,created_by FROM retired`,
+    [projectId, artifactId, ids],
+  );
+}
 const columns =
   "a.id,a.project_id,p.name AS project_name,a.flow_id,a.stage_id,a.name,a.description,a.kind,a.status,a.github_url,a.revision,a.updated_at";
 async function detail(
@@ -109,7 +157,14 @@ async function detail(
           )
         )[0] ?? null)
       : null;
-  return { ...artifact, tasks, files, markdown, shirt };
+  return {
+    ...artifact,
+    tasks,
+    files,
+    markdown,
+    shirt,
+    versions: await versions(tx, projectId, artifactId),
+  };
 }
 async function lock(
   tx: Queryable,
@@ -377,6 +432,9 @@ export function artifactService(db: Database) {
           current.shirt?.layout.ink?.some((s) => s.tool === "paint"),
         );
         const flowId = await stageFlow(tx, projectId, data.stageId);
+        if (current.kind === "software" && url !== current.github_url) {
+          await snapshot(tx, person, current);
+        }
         await tx.query(
           "UPDATE project_artifacts SET name=$3,description=$4,flow_id=$5,stage_id=$6,status=$7,github_url=$8 WHERE project_id=$1 AND id=$2",
           [
@@ -500,10 +558,6 @@ export function artifactService(db: Database) {
             throw new ProjectError("Choose a UTF-8 Markdown file up to 500 KB.");
           }
           mediaType = "text/markdown";
-          await tx.query("DELETE FROM artifact_files WHERE project_id=$1 AND artifact_id=$2", [
-            projectId,
-            artifactId,
-          ]);
         } else {
           if (current.files.length >= 6)
             throw new ProjectError("An image artifact can contain up to six images.");
@@ -535,6 +589,15 @@ export function artifactService(db: Database) {
           } catch {
             throw new ProjectError("Choose a valid PNG, JPEG, WebP, or GIF image up to 2 MB.");
           }
+        }
+        await snapshot(tx, person, current);
+        if (current.kind === "markdown") {
+          await retireFiles(
+            tx,
+            projectId,
+            artifactId,
+            current.files.map((f) => f.id),
+          );
         }
         await tx.query(
           "INSERT INTO artifact_files(id,project_id,artifact_id,name,media_type,data,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)",
@@ -570,10 +633,8 @@ export function artifactService(db: Database) {
           current.files.length - 1,
           current.shirt?.layout.ink?.some((s) => s.tool === "paint"),
         );
-        await tx.query(
-          "DELETE FROM artifact_files WHERE project_id=$1 AND artifact_id=$2 AND id=$3",
-          [projectId, artifactId, fileId],
-        );
+        await snapshot(tx, person, current);
+        await retireFiles(tx, projectId, artifactId, [fileId]);
         return updated(tx, person, projectId, artifactId);
       }),
     file: (person: Actor, projectId: string, artifactId: string, fileId: string) =>
@@ -585,7 +646,9 @@ export function artifactService(db: Database) {
           await queryRows(
             tx,
             artifactFileSchema.extend({ data: z.instanceof(Uint8Array) }),
-            "SELECT id,name,media_type,size,data FROM artifact_files WHERE project_id=$1 AND artifact_id=$2 AND id=$3",
+            `SELECT id,name,media_type,size,data FROM artifact_files WHERE project_id=$1 AND artifact_id=$2 AND id=$3
+            UNION ALL
+            SELECT id,name,media_type,size,data FROM artifact_retired_files WHERE project_id=$1 AND artifact_id=$2 AND id=$3`,
             [projectId, artifactId, fileId],
           )
         )[0];
