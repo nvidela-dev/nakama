@@ -1082,6 +1082,9 @@
   "Images up to 2 MB or Markdown up to 500 KB. Evidence is attached when you save.": "Imágenes de hasta 2 MB o Markdown de hasta 500 KB. La evidencia se adjunta al guardar.",
   "Remove pending evidence": "Quitar evidencia pendiente",
   "Use Draft to keep unfinished evidence.": "Usá Borrador para guardar evidencia sin cerrar la respuesta.",
+  "Open": "Abrir",
+  "Evidence file not found.": "No se encontró el archivo de evidencia.",
+
   "Version history": "Historial de versiones",
   "Version": "Versión",
   "Save answer": "Guardar respuesta",

@@ -1,3 +1,4 @@
+import { normalizeFilename, truncateFilename } from "@/shared/contracts/download-filename";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { queryRows } from "@/server/database/query";
@@ -14,10 +15,7 @@ const types = {
 } as const;
 
 export async function validatedQuestionEvidence(file: { name: string; data: Uint8Array }) {
-  let name = file.name
-    .replace(/[\x00-\x1f\x7f/\\]/g, "_")
-    .slice(0, 180)
-    .trim();
+  let name = normalizeFilename(file.name);
   if (!name || !file.data.length || file.data.length > maxBytes)
     throw new ProjectError("Choose a file up to 2 MB.");
   if (/\.(md|markdown)$/i.test(name)) {
@@ -42,7 +40,7 @@ export async function validatedQuestionEvidence(file: { name: string; data: Uint
       throw new Error();
     const extension = format === "jpeg" ? "jpg" : format;
     if (!(format === "jpeg" ? /\.jpe?g$/i : new RegExp("\\." + extension + "$", "i")).test(name))
-      name = name.replace(/\.[^.]*$/, "").slice(0, 170) + "." + extension;
+      name = truncateFilename(name.replace(/\.[^.]*$/, ""), 170) + "." + extension;
     return { name, mediaType: types[format], bytes: Buffer.from(file.data) };
   } catch {
     throw new ProjectError("Choose a valid PNG, JPEG, WebP, or GIF image up to 2 MB.");

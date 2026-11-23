@@ -224,6 +224,11 @@ export function ArtifactEditor({
                         >
                           {file.name}
                         </a>
+                        {file.author && (
+                          <small className="ml-2">
+                            {t("Uploaded by {name}", { name: file.author })}
+                          </small>
+                        )}
                       </li>
                     ))}
                   </ul>

@@ -1,8 +1,8 @@
+import { normalizeFilename, truncateFilename } from "@/shared/contracts/download-filename";
 import { listPage, listPageSize, readListCursor } from "@/server/database/list-page";
 import { emptyArtifactFilters, type ArtifactPage } from "../model";
 import {
   selectedFlowSchema,
-  artifactBytesSchema,
   artifactRowSchema,
   artifactFileSchema,
   countSchema,
@@ -55,7 +55,7 @@ export class ArtifactConflictError extends ProjectError {
 }
 const versionSchema = z.object({
   version: z.number().int().positive(),
-  files: z.array(artifactFileSchema),
+  files: z.array(artifactFileSchema.extend({ author: z.string().nullable() })),
   github_url: z.string().nullable(),
 });
 async function versions(tx: Queryable, projectId: string, artifactId: string) {
@@ -63,13 +63,15 @@ async function versions(tx: Queryable, projectId: string, artifactId: string) {
     tx,
     versionSchema,
     `SELECT v.version,v.github_url,
-      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.name,'media_type',f.media_type,'size',f.size) ORDER BY ids.position)
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.name,'media_type',f.media_type,'size',f.size,'author',COALESCE(m.display_name,former.display_name)) ORDER BY ids.position)
         FROM unnest(v.file_ids) WITH ORDINALITY AS ids(id,position)
         JOIN LATERAL (
-          SELECT id,name,media_type,size FROM artifact_files WHERE project_id=v.project_id AND artifact_id=v.artifact_id AND id=ids.id
+          SELECT id,name,media_type,size,created_by FROM artifact_files WHERE project_id=v.project_id AND artifact_id=v.artifact_id AND id=ids.id
           UNION ALL
-          SELECT id,name,media_type,size FROM artifact_retired_files WHERE project_id=v.project_id AND artifact_id=v.artifact_id AND id=ids.id
-        ) f ON true),'[]'::jsonb) AS files
+          SELECT id,name,media_type,size,created_by FROM artifact_retired_files WHERE project_id=v.project_id AND artifact_id=v.artifact_id AND id=ids.id
+        ) f ON true
+        LEFT JOIN project_memberships m ON m.project_id=v.project_id AND m.user_id=f.created_by
+        LEFT JOIN project_former_members former ON former.project_id=v.project_id AND former.user_id=f.created_by),'[]'::jsonb) AS files
     FROM artifact_versions v WHERE v.project_id=$1 AND v.artifact_id=$2 ORDER BY v.version DESC`,
     [projectId, artifactId],
   );
@@ -118,34 +120,36 @@ async function detail(
     )
   )[0];
   if (!artifact) throw new ProjectError("Artifact not found.");
-  const files = await queryRows(
+  const fileRows = await queryRows(
     tx,
-    artifactFileSchema.extend({ author: z.string().nullable() }),
-    `SELECT f.id,f.name,f.media_type,f.size,COALESCE(m.display_name,former.display_name) AS author
+    artifactFileSchema.extend({
+      author: z.string().nullable(),
+      markdown_bytes: z.instanceof(Uint8Array).nullable(),
+    }),
+    `SELECT f.id,f.name,f.media_type,f.size,COALESCE(m.display_name,former.display_name) AS author,
+       CASE WHEN $3::boolean THEN f.data ELSE NULL END AS markdown_bytes
        FROM artifact_files f
        LEFT JOIN project_memberships m ON m.project_id=f.project_id AND m.user_id=f.created_by
        LEFT JOIN project_former_members former ON former.project_id=f.project_id AND former.user_id=f.created_by
        WHERE f.project_id=$1 AND f.artifact_id=$2 ORDER BY f.created_at,f.id`,
-    [projectId, artifactId],
+    [projectId, artifactId, artifact.kind === "markdown"],
   );
+  // Resolve the displayed file and its Markdown output in the same statement.
+  const files = fileRows.map(({ id, name, media_type, size, author }) => ({
+    id,
+    name,
+    media_type,
+    size,
+    author,
+  }));
+  const markdownBytes = fileRows[0]?.markdown_bytes;
+  const markdown = markdownBytes ? Buffer.from(markdownBytes).toString("utf8") : null;
   const tasks = await queryRows(
     tx,
     artifactTaskSchema,
     "SELECT id,title,status FROM artifact_tasks WHERE project_id=$1 AND artifact_id=$2 ORDER BY position",
     [projectId, artifactId],
   );
-  let markdown: string | null = null;
-  if (artifact.kind === "markdown" && files.length) {
-    const row = (
-      await queryRows(
-        tx,
-        artifactBytesSchema,
-        "SELECT data FROM artifact_files WHERE project_id=$1 AND artifact_id=$2 AND id=$3",
-        [projectId, artifactId, required(files[0]).id],
-      )
-    )[0];
-    markdown = Buffer.from(required(row).data).toString("utf8");
-  }
   const shirt =
     artifact.kind === "image"
       ? ((
@@ -542,7 +546,7 @@ export function artifactService(db: Database) {
     ) =>
       db.transaction(async (tx) => {
         const current = await lock(tx, person, projectId, artifactId, revision);
-        let name = file.name.replace(/[\x00-\x1f\x7f/\\]/g, "_").slice(0, 180);
+        let name = normalizeFilename(file.name);
         if (!name || !file.data.length || file.data.length > 2 * 1024 * 1024)
           throw new ProjectError("Choose a file up to 2 MB.");
         let mediaType: ArtifactMediaType;
@@ -585,7 +589,7 @@ export function artifactService(db: Database) {
                 image.format === "jpeg" ? /\.jpe?g$/i : new RegExp("\\." + extension + "$", "i")
               ).test(name)
             )
-              name = name.replace(/\.[^.]*$/, "").slice(0, 170) + "." + extension;
+              name = truncateFilename(name.replace(/\.[^.]*$/, ""), 170) + "." + extension;
           } catch {
             throw new ProjectError("Choose a valid PNG, JPEG, WebP, or GIF image up to 2 MB.");
           }

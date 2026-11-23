@@ -6,6 +6,7 @@ export type ArtifactFile = Pick<
   DatabaseRows["artifact_files"],
   "id" | "name" | "media_type" | "size"
 >;
+export type AttributedArtifactFile = ArtifactFile & { author?: string | null };
 export type Artifact = Omit<
   DatabaseRows["project_artifacts"],
   "created_by" | "updated_by" | "created_at"
@@ -23,12 +24,12 @@ export type ArtifactCard = Omit<Artifact, "tasks"> & {
 };
 export type ArtifactVersion = {
   version: number;
-  files: ArtifactFile[];
+  files: AttributedArtifactFile[];
   github_url: string | null;
 };
 export type ArtifactDetail = Artifact & {
   versions?: ArtifactVersion[];
-  files: (ArtifactFile & { author?: string | null })[];
+  files: AttributedArtifactFile[];
   markdown: string | null;
   shirt: ShirtDesign | null;
 };

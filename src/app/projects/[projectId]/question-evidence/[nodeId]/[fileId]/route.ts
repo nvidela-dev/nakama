@@ -1,3 +1,4 @@
+import { encodeDownloadFilename } from "@/shared/contracts/download-filename";
 import { actor } from "@/features/access/server/auth";
 import { openQuestionEvidence } from "@/features/guidance/server/question-evidence";
 import { ProjectError } from "@/features/projects/server/projects";
@@ -12,7 +13,7 @@ export async function GET(
   const { projectId, nodeId, fileId } = await params;
   try {
     const file = await openQuestionEvidence(database(), await actor(), projectId, nodeId, fileId);
-    const filename = encodeURIComponent(file.name).replace(/'/g, "%27");
+    const filename = encodeDownloadFilename(file.name);
     const disposition = file.media_type === "text/markdown" ? "attachment" : "inline";
     return new Response(new Uint8Array(file.data), {
       headers: {

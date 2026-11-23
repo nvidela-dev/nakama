@@ -4,6 +4,7 @@ import { after, before, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { projectService } from "../src/features/projects/server/projects";
 import { projectLinksService } from "../src/features/projects/server/project-links";
+import { openQuestionEvidence } from "../src/features/guidance/server/question-evidence";
 import { guidanceService } from "../src/features/guidance/server/guidance";
 import { collaborationService } from "../src/features/collaboration/server/collaboration";
 import { taskService } from "../src/features/tasks/server/tasks";
@@ -64,7 +65,12 @@ test("Viewer invitation and downgrade gate shared writes; removed contributors k
   await projects.accept(viewer, invitation.token);
   assert.equal((await projects.get(viewer, id)).role, "viewer");
   await assert.rejects(projects.get(viewer, foreignId));
-  await guidance.save(bob, id, "inspiration", answer("Contributor answer"));
+  await guidance.save(bob, id, "inspiration", answer("Contributor answer"), {
+    name: "😀".repeat(200) + ".md",
+    data: Buffer.from("# Evidence"),
+  });
+  const evidence = required((await guidance.history(bob, id, "inspiration"))[0]?.evidence);
+  const extraEvidence = { name: "another.md", data: Buffer.from("# Must not write") };
   const commentId = await collaboration.post(bob, id, {}, "Contributor comment");
   const artifactId = await artifacts.create(bob, id, {
     name: "Contributor upload",
@@ -75,6 +81,19 @@ test("Viewer invitation and downgrade gate shared writes; removed contributors k
     data: Buffer.from("# Kept"),
   });
   const fileId = required(art.files[0]).id;
+  const replacement = await artifacts.upload(bob, id, artifactId, art.revision, {
+    name: "😀".repeat(200) + ".md",
+    data: Buffer.from("# Current"),
+  });
+  const currentId = required(replacement.files[0]).id;
+  const current = await artifacts.get(viewer, id, artifactId);
+  assert.equal(current.files[0]?.name, "😀".repeat(177) + ".md");
+  assert.equal(current.markdown, "# Current");
+  assert.equal(current.versions?.[0]?.files[0]?.id, fileId);
+  assert.equal(
+    (await openQuestionEvidence(db, viewer, id, "inspiration", evidence.id)).name,
+    "😀".repeat(177) + ".md",
+  );
   assert.ok((await tasks.list(viewer, id)).tasks instanceof Array);
   assert.ok((await experiments.list(viewer, id)) instanceof Array);
   assert.equal(
@@ -91,7 +110,7 @@ test("Viewer invitation and downgrade gate shared writes; removed contributors k
   );
   await projects.changeMemberRole(owner, id, bob.userId, "viewer");
   await Promise.all([
-    assert.rejects(guidance.save(bob, id, "inspiration", answer("No", 1)), readonly),
+    assert.rejects(guidance.save(bob, id, "inspiration", answer("No", 1), extraEvidence), readonly),
     assert.rejects(collaboration.change(bob, id, commentId, 1, "delete", ""), readonly),
     assert.rejects(collaboration.post(viewer, id, {}, "No edit"), readonly),
     assert.rejects(tasks.change(viewer, id, 0, { kind: "add", title: "No edit" }), readonly),
@@ -115,6 +134,20 @@ test("Viewer invitation and downgrade gate shared writes; removed contributors k
   await assert.rejects(collaboration.comments(bob, id, {}));
   await assert.rejects(artifacts.get(bob, id, artifactId));
   await assert.rejects(artifacts.file(bob, id, artifactId, fileId));
+  await assert.rejects(artifacts.file(bob, id, artifactId, currentId));
+  await assert.rejects(openQuestionEvidence(db, bob, id, "inspiration", evidence.id));
+  await assert.rejects(openQuestionEvidence(db, viewer, foreignId, "inspiration", evidence.id));
+  await assert.rejects(openQuestionEvidence(db, viewer, id, "wrong-node", evidence.id));
+  assert.equal(
+    Buffer.from(
+      (await openQuestionEvidence(db, viewer, id, "inspiration", evidence.id)).data,
+    ).toString(),
+    "# Evidence",
+  );
+  assert.equal(
+    (await artifacts.get(viewer, id, artifactId)).versions?.[0]?.files[0]?.author,
+    bob.displayName,
+  );
   assert.equal((await guidance.history(viewer, id, "inspiration"))[0]?.author_id, bob.userId);
   assert.equal(
     (await projects.people(viewer, id)).formerMembers.find((m) => m.user_id === bob.userId)
