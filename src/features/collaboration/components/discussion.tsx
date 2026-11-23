@@ -26,11 +26,13 @@ function CommentItem({
   projectId,
   userId,
   owner,
+  readOnly = false,
 }: {
   comment: Comment;
   projectId: string;
   userId: string;
   owner: boolean;
+  readOnly?: boolean;
 }) {
   const t = useT(),
     locale = useLocale();
@@ -134,6 +136,7 @@ function CommentItem({
         }).format(new Date(comment.created_at))}
         edited={comment.edited_at ? t("Edited") : undefined}
         actions={
+          !readOnly &&
           !comment.deleted_at &&
           !editing &&
           !confirming &&
@@ -171,7 +174,7 @@ function CommentItem({
         ) : (
           <>
             {!editing && <CommentText content={comment.content} />}
-            {editing && (
+            {!readOnly && editing && (
               <FormStack action={action} className="comment-edit">
                 <Input
                   type="hidden"
@@ -221,7 +224,7 @@ function CommentItem({
                 </div>
               </FormStack>
             )}
-            {confirming && (
+            {!readOnly && confirming && (
               <form action={action} className="comment-confirm">
                 <p className={"mb-[1em] mt-0"}>
                   {t(
@@ -273,6 +276,7 @@ export function Discussion({
   comments,
   userId,
   owner,
+  readOnly = false,
   olderHref,
   latestHref,
 }: {
@@ -282,6 +286,7 @@ export function Discussion({
   comments: Page<Comment>;
   userId: string;
   owner: boolean;
+  readOnly?: boolean;
   olderHref?: string | undefined;
   latestHref?: string | undefined;
 }) {
@@ -323,6 +328,7 @@ export function Discussion({
               projectId={projectId}
               userId={userId}
               owner={owner}
+              readOnly={readOnly}
             />
           ))}
         </ol>
@@ -339,14 +345,16 @@ export function Discussion({
           {t("Older comments")}
         </Link>
       )}
-      <CommentComposer
-        action={action}
-        content={content}
-        onContentChange={setContent}
-        pending={pending}
-        state={state}
-        loadReferences={loadReferences}
-      />
+      {!readOnly && (
+        <CommentComposer
+          action={action}
+          content={content}
+          onContentChange={setContent}
+          pending={pending}
+          state={state}
+          loadReferences={loadReferences}
+        />
+      )}
     </Panel>
   );
 }

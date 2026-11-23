@@ -16,7 +16,11 @@ import { notFound, redirect } from "next/navigation";
 import { actor } from "@/features/access/server/auth";
 import { database } from "@/server/database/db";
 import { ProjectError } from "@/features/projects/server/projects";
-import { AccessButton, InviteForm } from "@/features/collaboration/components/forms";
+import {
+  AccessButton,
+  InviteForm,
+  MemberRoleControls,
+} from "@/features/collaboration/components/forms";
 import { FlowChooser } from "@/features/guidance/components/flow-chooser";
 import { ProjectSettings } from "@/features/projects/components/project-settings";
 import { Discussion } from "@/features/collaboration/components/discussion";
@@ -89,8 +93,16 @@ export default async function ProjectPage({
     links,
     accessibleProjects,
   } = workspace;
+  const readOnly = project.role === "viewer";
+  const contributorNames = Object.fromEntries(
+    [...people.formerMembers, ...people.members].map((member) => [
+      member.user_id,
+      member.display_name,
+    ]),
+  );
   const taskPanel = tasks && (
     <ProjectTasks
+      readOnly={readOnly}
       projectId={projectId}
       initial={tasks}
       artifacts={artifactChoices}
@@ -99,6 +111,7 @@ export default async function ProjectPage({
   );
   const artifactLibrary = artifacts && (
     <ArtifactLibrary
+      readOnly={readOnly}
       items={artifacts}
       projects={[{ id: projectId, name: project.name, flow_id: guidance?.flow.id ?? null }]}
       projectId={projectId}
@@ -109,6 +122,7 @@ export default async function ProjectPage({
   const prompts = guidance ? experimentPrompts[guidance.flow.id] : undefined;
   const tests = (
     <ProjectTests
+      readOnly={readOnly}
       projectId={projectId}
       questions={
         guidance?.flow.stages.flatMap((stage) =>
@@ -117,9 +131,7 @@ export default async function ProjectPage({
             .map((node) => ({ id: node.id, label: t(node.label), stageId: stage.id })),
         ) ?? []
       }
-      names={Object.fromEntries(
-        people.members.map((member) => [member.user_id, member.display_name]),
-      )}
+      names={contributorNames}
       prompts={
         prompts
           ? {
@@ -171,9 +183,12 @@ export default async function ProjectPage({
   const sidebar = (
     <>
       <ProjectRelations
+        readOnly={readOnly}
         projectId={projectId}
         links={links}
-        projects={accessibleProjects.map(({ id, name }) => ({ id, name }))}
+        projects={accessibleProjects
+          .filter(({ role }) => role !== "viewer")
+          .map(({ id, name }) => ({ id, name }))}
       />
       <SidebarSection
         open
@@ -194,10 +209,26 @@ export default async function ProjectPage({
                   <strong className={"text-[11px] leading-[1.4] break-words"}>
                     {m.user_id === person.userId ? t("You") : m.display_name}
                   </strong>
-                  <small className={"text-muted text-[11px] leading-[1.4]"}>{t(m.role)}</small>
+                  <small className={"text-muted text-[11px] leading-[1.4]"}>
+                    {t(
+                      m.role === "member"
+                        ? "Collaborator"
+                        : m.role === "viewer"
+                          ? "Viewer"
+                          : "owner",
+                    )}
+                  </small>
                 </div>
-                {project.role === "owner" && m.role === "member" && (
-                  <AccessButton projectId={projectId} id={m.user_id} operation="remove" />
+                {project.role === "owner" && m.role !== "owner" && (
+                  <div className="flex flex-wrap items-start gap-1">
+                    <MemberRoleControls
+                      projectId={projectId}
+                      id={m.user_id}
+                      name={m.display_name}
+                      role={m.role}
+                    />
+                    <AccessButton projectId={projectId} id={m.user_id} operation="remove" />
+                  </div>
                 )}
               </li>
             ))}
@@ -264,6 +295,7 @@ export default async function ProjectPage({
   );
   const discussion = (
     <Discussion
+      readOnly={readOnly}
       key={`${projectId}:${targetStageId ?? "project"}:${targetNodeId ?? "stage"}`}
       projectId={projectId}
       target={target}
@@ -292,6 +324,7 @@ export default async function ProjectPage({
           >
             {project.name}
           </h1>
+          {readOnly && <span className="text-sm text-muted">{t("Viewer · Read-only")}</span>}
           {project.archived && <span className="text-sm text-muted">{t("Archived")}</span>}
         </div>
         <p
@@ -317,6 +350,7 @@ export default async function ProjectPage({
       </PageHeading>
       {guidance ? (
         <Journey
+          readOnly={readOnly}
           productionStages={productionStages[guidance.flow.id]}
           wideWork={focusedWork}
           projectId={projectId}
@@ -324,7 +358,7 @@ export default async function ProjectPage({
           stageId={query.stage}
           nodeId={query.node}
           history={history}
-          names={Object.fromEntries(people.members.map((m) => [m.user_id, m.display_name]))}
+          names={contributorNames}
           sidebar={sidebar}
           discussion={discussion}
           tasks={taskPanel}
@@ -353,7 +387,11 @@ export default async function ProjectPage({
               tests={tests}
               activity={activityPanel}
             >
-              <FlowChooser projectId={projectId} />
+              {readOnly ? (
+                <p>{t("No flow has been selected yet.")}</p>
+              ) : (
+                <FlowChooser projectId={projectId} />
+              )}
             </ProjectWork>
           </div>
           {!focusedWork && (

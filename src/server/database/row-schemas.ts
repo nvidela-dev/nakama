@@ -113,6 +113,7 @@ export const memberSchema = z.object({
   Pick<DatabaseRows["project_memberships"], "user_id" | "display_name" | "role" | "joined_at">
 >;
 export const invitationSchema = z.object({
+  role: z.enum(["member", "viewer"]),
   id,
   email: z.string(),
   expires_at: z.date(),
@@ -121,7 +122,7 @@ export const invitationSchema = z.object({
 }) satisfies z.ZodType<
   Pick<
     DatabaseRows["project_invitations"],
-    "id" | "email" | "expires_at" | "accepted_at" | "revoked_at"
+    "id" | "email" | "expires_at" | "accepted_at" | "revoked_at" | "role"
   >
 >;
 export const countSchema = z.object({ count: z.number().int().nonnegative() });
@@ -215,7 +216,7 @@ export const commentMutationSchema = commentRowSchema
   >
 >;
 export const invitationAcceptanceSchema = invitationSchema
-  .pick({ email: true, revoked_at: true })
+  .pick({ email: true, revoked_at: true, role: true })
   .extend({
     project_id: id,
     invited_by: z.string(),
@@ -224,7 +225,7 @@ export const invitationAcceptanceSchema = invitationSchema
   }) satisfies z.ZodType<
   Pick<
     DatabaseRows["project_invitations"],
-    "email" | "revoked_at" | "project_id" | "invited_by" | "accepted_by"
+    "email" | "revoked_at" | "project_id" | "invited_by" | "accepted_by" | "role"
   > & { expired: boolean }
 >;
 export const unreadCommentSchema = commentRowSchema

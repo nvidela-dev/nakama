@@ -34,13 +34,20 @@ export function ArtifactLibrary({
   pageStatus,
   searching = false,
   hasFilters = false,
+  readOnly = false,
 }: {
   filterControls?: ReactNode;
   pageStatus?: ReactNode;
   searching?: boolean;
   hasFilters?: boolean;
+  readOnly?: boolean;
   items: ArtifactCard[];
-  projects: { id: string; name: string; flow_id?: string | null }[];
+  projects: {
+    id: string;
+    name: string;
+    flow_id?: string | null;
+    role?: "owner" | "member" | "viewer";
+  }[];
   projectId?: string;
   stages?: { id: string; name: string }[];
   stageId?: string | undefined;
@@ -53,7 +60,8 @@ export function ArtifactLibrary({
   const [filters, setFilters] = useState(emptyArtifactFilters);
   const { search, kind, status, project } = filters;
   const [editing, setEditing] = useState(false);
-  const [createProject, setCreateProject] = useState(projectId ?? projects[0]?.id);
+  const editableProjects = projects.filter((p) => p.role !== "viewer");
+  const [createProject, setCreateProject] = useState(projectId ?? editableProjects[0]?.id);
   const shirtShop = projects.find((p) => p.id === createProject)?.flow_id === "shirt-eshop";
   const [createKind, setCreateKind] = useState(projectId && shirtShop ? "shirt" : "image");
   const searchQuery = useDeferredValue(search.trim().toLowerCase());
@@ -134,15 +142,17 @@ export function ArtifactLibrary({
             {t("Plans, designs, documents, and software produced by your projects.")}
           </p>
         </div>
-        <Button
-          type="submit"
-          ref={opener}
-          disabled={!projects.length}
-          onClick={() => setEditing(true)}
-          className={"max-[700px]:w-full"}
-        >
-          {t("New artifact")}
-        </Button>
+        {!readOnly && editableProjects.length > 0 && (
+          <Button
+            type="submit"
+            ref={opener}
+            disabled={!projects.length}
+            onClick={() => setEditing(true)}
+            className={"max-[700px]:w-full"}
+          >
+            {t("New artifact")}
+          </Button>
+        )}
       </div>
       {filterControls ?? (
         <ArtifactFilterControls
@@ -251,7 +261,7 @@ export function ArtifactLibrary({
         </div>
       )}
       <Dialog
-        open={editing}
+        open={!readOnly && editing}
         onClose={close}
         dismissible={!pending}
         className={
@@ -311,7 +321,7 @@ export function ArtifactLibrary({
                   required
                   className={"max-w-full focus-visible:[outline-offset:4px]"}
                 >
-                  {projects.map((p) => (
+                  {editableProjects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
                     </option>

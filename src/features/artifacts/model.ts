@@ -22,7 +22,7 @@ export type ArtifactCard = Omit<Artifact, "tasks"> & {
   stage_name?: string | null;
 };
 export type ArtifactDetail = Artifact & {
-  files: ArtifactFile[];
+  files: (ArtifactFile & { author?: string | null })[];
   markdown: string | null;
   shirt: ShirtDesign | null;
 };

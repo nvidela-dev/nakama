@@ -5,7 +5,7 @@ import { actor } from "@/features/access/server/auth";
 import { database } from "@/server/database/db";
 import { artifactService } from "@/features/artifacts/server/artifacts";
 import { guidanceService } from "@/features/guidance/server/guidance";
-import { ProjectError } from "@/features/projects/server/projects";
+import { ProjectError, projectService } from "@/features/projects/server/projects";
 import { getT } from "@/shared/i18n/server";
 import { ArtifactEditor } from "@/features/artifacts/components/artifact-editor";
 export const dynamic = "force-dynamic";
@@ -17,11 +17,12 @@ export default async function ArtifactPage({
   const person = await actor(),
     { projectId, artifactId } = await params,
     t = await getT();
-  const [artifact, guidance] = await (async () => {
+  const [artifact, guidance, project] = await (async () => {
     try {
       return await Promise.all([
         artifactService(database()).get(person, projectId, artifactId),
         guidanceService(database()).get(person, projectId),
+        projectService(database()).get(person, projectId),
       ]);
     } catch (error) {
       if (error instanceof ProjectError) notFound();
@@ -63,6 +64,7 @@ export default async function ArtifactPage({
         </h1>
       </PageHeading>
       <ArtifactEditor
+        readOnly={project.role === "viewer"}
         initial={artifact}
         stages={guidance?.flow.stages.map(({ id, name }) => ({ id, name })) ?? []}
       />

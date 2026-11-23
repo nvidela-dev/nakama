@@ -73,6 +73,7 @@ export function Journey({
   activity,
   wideWork = false,
   productionStages = [],
+  readOnly = false,
 }: {
   projectId: string;
   guidance: Guidance;
@@ -88,6 +89,7 @@ export function Journey({
   activity?: React.ReactNode;
   wideWork?: boolean;
   productionStages?: string[];
+  readOnly?: boolean;
 }) {
   const t = useT();
   const [showMap, setShowMap] = useState(false);
@@ -451,6 +453,7 @@ export function Journey({
                 <>
                   {activeNode ? (
                     <AnswerEditor
+                      readOnly={readOnly}
                       key={activeNode.id}
                       projectId={projectId}
                       node={activeNode}
@@ -611,11 +614,13 @@ export function Journey({
                           </p>
                         </div>
                       )}
-                      <StageReviewForm
-                        projectId={projectId}
-                        stageId={activeStage.id}
-                        contentRevision={guidance.contentRevision}
-                      />
+                      {!readOnly && (
+                        <StageReviewForm
+                          projectId={projectId}
+                          stageId={activeStage.id}
+                          contentRevision={guidance.contentRevision}
+                        />
+                      )}
                     </section>
                   )}
                 </>

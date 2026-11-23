@@ -4,7 +4,7 @@ import type { Database } from "@/server/database/database";
 import {
   withProjectRead,
   type ProjectRead,
-  membership,
+  requireProjectEditor,
   ProjectError,
   type Actor,
 } from "@/features/projects/server/projects";
@@ -47,7 +47,8 @@ export function projectLinksService(db: Database) {
       await db.transaction(async (tx) => {
         // Serialize graph edits so concurrent opposite edges cannot both pass the cycle check.
         await tx.query("SELECT pg_advisory_xact_lock(734922)");
-        for (const id of [...new Set([sourceId, childId])].sort()) await membership(tx, person, id);
+        for (const id of [...new Set([sourceId, childId])].sort())
+          await requireProjectEditor(tx, person, id);
         if (sourceId === childId) throw new ProjectError("A project cannot spawn itself.");
         if (remove) {
           await tx.query("DELETE FROM project_links WHERE source_id=$1 AND child_id=$2", [

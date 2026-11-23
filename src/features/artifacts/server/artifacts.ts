@@ -21,6 +21,7 @@ import {
   withProjectRead,
   type ProjectRead,
   membership,
+  requireProjectEditor,
   ProjectError,
   type Actor,
 } from "@/features/projects/server/projects";
@@ -71,8 +72,12 @@ async function detail(
   if (!artifact) throw new ProjectError("Artifact not found.");
   const files = await queryRows(
     tx,
-    artifactFileSchema,
-    "SELECT id,name,media_type,size FROM artifact_files WHERE project_id=$1 AND artifact_id=$2 ORDER BY created_at,id",
+    artifactFileSchema.extend({ author: z.string().nullable() }),
+    `SELECT f.id,f.name,f.media_type,f.size,COALESCE(m.display_name,former.display_name) AS author
+       FROM artifact_files f
+       LEFT JOIN project_memberships m ON m.project_id=f.project_id AND m.user_id=f.created_by
+       LEFT JOIN project_former_members former ON former.project_id=f.project_id AND former.user_id=f.created_by
+       WHERE f.project_id=$1 AND f.artifact_id=$2 ORDER BY f.created_at,f.id`,
     [projectId, artifactId],
   );
   const tasks = await queryRows(
@@ -113,7 +118,7 @@ async function lock(
   artifactId: string,
   revision: number,
 ) {
-  await membership(tx, person, projectId);
+  await requireProjectEditor(tx, person, projectId);
   await tx.query("SELECT id FROM projects WHERE id=$1 FOR UPDATE", [projectId]);
   const current = await detail(tx, projectId, artifactId);
   if (!Number.isSafeInteger(revision) || revision !== current.revision)
@@ -281,7 +286,7 @@ export function artifactService(db: Database) {
       }),
     create: (person: Actor, projectId: string, input: unknown) =>
       db.transaction(async (tx) => {
-        await membership(tx, person, projectId);
+        await requireProjectEditor(tx, person, projectId);
         await tx.query("SELECT id FROM projects WHERE id=$1 FOR UPDATE", [projectId]);
         const parsed = metadata
           .extend({

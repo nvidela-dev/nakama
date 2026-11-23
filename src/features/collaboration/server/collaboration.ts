@@ -12,7 +12,7 @@ import type { Database, Queryable } from "@/server/database/database";
 import {
   withProjectRead,
   type ProjectRead,
-  membership,
+  requireProjectEditor,
   ProjectError,
   type Actor,
 } from "@/features/projects/server/projects";
@@ -144,9 +144,10 @@ export async function readActivity({ tx, projectId }: ProjectRead, before?: stri
       SELECT 'answer:'||node_id||':'||revision::text,CASE WHEN origin='capture' THEN 'answer_captured' ELSE 'answer_saved' END,author_id,NULL, (SELECT stage_id FROM node_answers a WHERE a.project_id=r.project_id AND a.node_id=r.node_id),node_id,NULL::uuid,NULL,CASE WHEN status='answered' THEN COALESCE(choice,status::text) ELSE status::text END,created_at FROM answer_revisions r WHERE project_id=$1
       UNION ALL
       SELECT 'review:'||id::text,'stage_reviewed',author_id,NULL,stage_id,NULL,NULL::uuid,NULL,NULL,created_at FROM stage_review_history WHERE project_id=$1
-    ) SELECT e.*,COALESCE(e.actor_name,m.display_name,'') AS actor_name,m.user_id IS NULL AS former_member,
+    ) SELECT e.*,COALESCE(e.actor_name,m.display_name,former.display_name,'') AS actor_name,m.user_id IS NULL AS former_member,
       to_char(e.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US')||'Z' AS cursor_time
       FROM events e LEFT JOIN project_memberships m ON m.project_id=$1 AND m.user_id=e.actor_id
+      LEFT JOIN project_former_members former ON former.project_id=$1 AND former.user_id=e.actor_id
       WHERE ($2::timestamptz IS NULL OR (e.created_at,e.sort_key)<($2::timestamptz,$3::text))
       ORDER BY e.created_at DESC,e.sort_key DESC LIMIT 26`,
     [projectId, time, key],
@@ -170,7 +171,7 @@ export function collaborationService(db: Database) {
       const content = body.safeParse(input);
       if (!content.success) throw new ProjectError("Write a comment of up to 4,000 characters.");
       return db.transaction(async (tx) => {
-        await membership(tx, actor, projectId);
+        await requireProjectEditor(tx, actor, projectId);
         await tx.query("SELECT id FROM projects WHERE id=$1 FOR UPDATE", [projectId]);
         const flowId = await targetFlow(tx, projectId, target);
         const id = randomUUID();
@@ -206,7 +207,7 @@ export function collaborationService(db: Database) {
       if (content && !content.success)
         throw new ProjectError("Write a comment of up to 4,000 characters.");
       await db.transaction(async (tx) => {
-        const member = await membership(tx, actor, projectId);
+        const member = await requireProjectEditor(tx, actor, projectId);
         await tx.query("SELECT id FROM projects WHERE id=$1 FOR UPDATE", [projectId]);
         const comment = (
           await queryRows(

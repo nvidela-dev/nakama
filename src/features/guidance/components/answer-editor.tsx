@@ -23,6 +23,7 @@ export function AnswerEditor({
   history,
   names,
   backHref,
+  readOnly = false,
 }: {
   projectId: string;
   node: FlowNode;
@@ -30,6 +31,7 @@ export function AnswerEditor({
   history: Revision[];
   names: Record<string, string>;
   backHref: string;
+  readOnly?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -134,110 +136,133 @@ export function AnswerEditor({
           {t("Something earlier changed. Revisit this answer with what you know now.")}{" "}
         </p>
       )}
-      <FormStack
-        action={action}
-        className="answer-form [&_label]:text-[13px] [&_label]:text-ink lg:compact:[&_#answer]:min-h-37.5 min-w-0 [&_>_textarea]:w-full [&_>_textarea]:min-w-0 [&_>_textarea]:max-w-full [&_>_select]:w-full [&_>_select]:min-w-0 [&_>_select]:max-w-full"
-      >
-        <Input
-          type="hidden"
-          name="revision"
-          value={revision}
-          className={"w-full [resize:vertical]"}
-        />
-        <AnswerFields
-          node={node}
-          content={content}
-          status={status}
-          choice={choice}
-          pending={pending}
-          onContentChange={(value) => {
-            setContent(value);
-            setDirty(true);
-          }}
-          onChoiceChange={(value) => {
-            setChoice(value);
-            setDirty(true);
-          }}
-          onStatusChange={(value) => {
-            setStatus(value);
-            setDirty(true);
-          }}
-        />
-        <Feedback
-          state={{
-            ...(state.error ? { error: state.error } : {}),
-            ...(!dirty && state.success ? { success: state.success } : {}),
-          }}
-        />
-        {answer && (
-          <small className={"text-[11px] text-muted"}>
-            {t("Saved by")} {names[answer.updated_by] || t("a former member")} {t("· Revision")}{" "}
-            {answer.revision}
-          </small>
-        )}
-        {state.conflict && (
-          <div className={"conflict border border-[var(--theme-border,#b59769)] p-4 rounded-[8px]"}>
-            <h3
-              className={
-                "mb-[1em] font-sans tracking-[-0.045em] text-[20px] font-semibold lg:compact:text-[15px] lg:compact:mt-3 lg:compact:mx-0 lg:compact:mb-2 mt-0"
-              }
-            >
-              {t("Newer answer available")}
-            </h3>
-            <p
-              className={
-                "preserve-lines mb-[1em] mt-0 whitespace-pre-wrap wrap-anywhere text-[13px]"
-              }
-            >
-              {state.conflict.content || t("(No text)")}
-            </p>
-            <small className={"text-[11px] text-muted"}>
-              {t(state.conflict.status)} · {t(state.conflict.choice ?? "No direction selected")}{" "}
-              {t("· Revision")} {state.conflict.revision}
+      {readOnly ? (
+        answer ? (
+          <div className="grid gap-2">
+            <strong>
+              {t(answer.status)} · {t("Revision")} {answer.revision}
+            </strong>
+            <small className="text-muted">
+              {t("Saved by {name}", { name: names[answer.updated_by] ?? t("a former member") })}
             </small>
-            <div className={"conflict-actions flex flex-wrap gap-2"}>
-              <Button
-                type="button"
-                className={"secondary mt-2 lg:compact:mt-1"}
-                onClick={() => {
-                  setContent(state.conflict!.content);
-                  setStatus(state.conflict!.status);
-                  setChoice(state.conflict!.choice ?? "");
-                  setRevision(state.conflict!.revision);
-                  setReconciled(true);
-                  setDirty(true);
-                }}
-                variant="secondary"
-              >
-                {t("Start from their version")}{" "}
-              </Button>
-              <Button
-                type="button"
-                className={"secondary mt-2 lg:compact:mt-1"}
-                onClick={() => {
-                  setRevision(state.conflict!.revision);
-                  setReconciled(true);
-                }}
-                variant="secondary"
-              >
-                {t("Keep my version")}{" "}
-              </Button>
-            </div>
+            {answer.choice && (
+              <p>
+                {t("Direction:")} {t(answer.choice)}
+              </p>
+            )}
+            <p className="whitespace-pre-wrap wrap-anywhere">{answer.content || t("(No text)")}</p>
           </div>
-        )}
-        <div className={"save-row flex items-center gap-4 flex-wrap"}>
-          <Button
-            type="submit"
-            disabled={pending || Boolean(state.conflict && !reconciled)}
-            className={"mt-2 lg:compact:mt-1"}
-          >
-            {pending ? t("Saving…") : t("Save answer")}
-          </Button>
-          <span role="status" className={"text-[11px] text-muted"}>
-            {pending ? t("Saving") : dirty ? t("Unsaved changes") : t("Up to date")}
-          </span>
-        </div>
-      </FormStack>
+        ) : (
+          <p>{t("unanswered")}</p>
+        )
+      ) : (
+        <FormStack
+          action={action}
+          className="answer-form [&_label]:text-[13px] [&_label]:text-ink lg:compact:[&_#answer]:min-h-37.5 min-w-0 [&_>_textarea]:w-full [&_>_textarea]:min-w-0 [&_>_textarea]:max-w-full [&_>_select]:w-full [&_>_select]:min-w-0 [&_>_select]:max-w-full"
+        >
+          <Input
+            type="hidden"
+            name="revision"
+            value={revision}
+            className={"w-full [resize:vertical]"}
+          />
+          <AnswerFields
+            node={node}
+            content={content}
+            status={status}
+            choice={choice}
+            pending={pending}
+            onContentChange={(value) => {
+              setContent(value);
+              setDirty(true);
+            }}
+            onChoiceChange={(value) => {
+              setChoice(value);
+              setDirty(true);
+            }}
+            onStatusChange={(value) => {
+              setStatus(value);
+              setDirty(true);
+            }}
+          />
+          <Feedback
+            state={{
+              ...(state.error ? { error: state.error } : {}),
+              ...(!dirty && state.success ? { success: state.success } : {}),
+            }}
+          />
+          {answer && (
+            <small className={"text-[11px] text-muted"}>
+              {t("Saved by")} {names[answer.updated_by] || t("a former member")} {t("· Revision")}{" "}
+              {answer.revision}
+            </small>
+          )}
+          {state.conflict && (
+            <div
+              className={"conflict border border-[var(--theme-border,#b59769)] p-4 rounded-[8px]"}
+            >
+              <h3
+                className={
+                  "mb-[1em] font-sans tracking-[-0.045em] text-[20px] font-semibold lg:compact:text-[15px] lg:compact:mt-3 lg:compact:mx-0 lg:compact:mb-2 mt-0"
+                }
+              >
+                {t("Newer answer available")}
+              </h3>
+              <p
+                className={
+                  "preserve-lines mb-[1em] mt-0 whitespace-pre-wrap wrap-anywhere text-[13px]"
+                }
+              >
+                {state.conflict.content || t("(No text)")}
+              </p>
+              <small className={"text-[11px] text-muted"}>
+                {t(state.conflict.status)} · {t(state.conflict.choice ?? "No direction selected")}{" "}
+                {t("· Revision")} {state.conflict.revision}
+              </small>
+              <div className={"conflict-actions flex flex-wrap gap-2"}>
+                <Button
+                  type="button"
+                  className={"secondary mt-2 lg:compact:mt-1"}
+                  onClick={() => {
+                    setContent(state.conflict!.content);
+                    setStatus(state.conflict!.status);
+                    setChoice(state.conflict!.choice ?? "");
+                    setRevision(state.conflict!.revision);
+                    setReconciled(true);
+                    setDirty(true);
+                  }}
+                  variant="secondary"
+                >
+                  {t("Start from their version")}{" "}
+                </Button>
+                <Button
+                  type="button"
+                  className={"secondary mt-2 lg:compact:mt-1"}
+                  onClick={() => {
+                    setRevision(state.conflict!.revision);
+                    setReconciled(true);
+                  }}
+                  variant="secondary"
+                >
+                  {t("Keep my version")}{" "}
+                </Button>
+              </div>
+            </div>
+          )}
+          <div className={"save-row flex items-center gap-4 flex-wrap"}>
+            <Button
+              type="submit"
+              disabled={pending || Boolean(state.conflict && !reconciled)}
+              className={"mt-2 lg:compact:mt-1"}
+            >
+              {pending ? t("Saving…") : t("Save answer")}
+            </Button>
+            <span role="status" className={"text-[11px] text-muted"}>
+              {pending ? t("Saving") : dirty ? t("Unsaved changes") : t("Up to date")}
+            </span>
+          </div>
+        </FormStack>
+      )}
       {history.length > 0 && (
         <details
           className={

@@ -48,10 +48,12 @@ export function ProjectRelations({
   projectId,
   links,
   projects,
+  readOnly = false,
 }: {
   projectId: string;
   links: ProjectLinks;
   projects: LinkedProject[];
+  readOnly?: boolean;
 }) {
   const t = useT(),
     [state, action, pending] = useActionState(changeProjectLink.bind(null, projectId), {});
@@ -95,7 +97,9 @@ export function ProjectRelations({
                   >
                     {other.name} <Icon name="arrowUpRight" />
                   </Link>
-                  <RemoveLink projectId={projectId} other={other} direction={direction} />
+                  {!readOnly && (
+                    <RemoveLink projectId={projectId} other={other} direction={direction} />
+                  )}
                 </li>
               ))}
             </ul>
@@ -106,87 +110,91 @@ export function ProjectRelations({
           )}
         </div>
       ))}
-      <NewProjectButton initialSourceIds={[projectId]} label="Spawn project" />
-      <details className="min-w-0 max-w-full">
-        <summary
-          className={
-            "focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-lime focus-visible:outline-offset-5 cursor-pointer text-[11px] leading-[1.5] pointer-coarse:min-h-11 pointer-coarse:[align-content:center]"
-          }
-        >
-          {t("Link an existing project")}
-        </summary>
-        <FormStack action={action} dense className="min-w-0 max-w-full [&_input]:w-full mt-2">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <label
-              htmlFor={`link-direction-${projectId}`}
-              className={"text-ink text-[11px] leading-[1.4]"}
-            >
-              {t("Relationship")}
-            </label>
-            <span className="group relative inline-flex items-center shrink-0">
-              <span
-                tabIndex={0}
-                role="note"
-                aria-label={t(
-                  "Links do not share access. Only projects you belong to appear here.",
-                )}
-                title={t("Links do not share access. Only projects you belong to appear here.")}
-                className="inline-grid place-items-center w-4 h-4 rounded-full border border-line text-[11px] leading-none text-muted cursor-help select-none hover:border-lime hover:text-lime focus-visible:outline-2 focus-visible:outline-lime"
-              >
-                ?
-              </span>
-              <span
-                role="tooltip"
-                className="pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 bottom-full mb-1.5 w-52 p-2 rounded-[6px] bg-bg border border-line text-[11px] leading-[1.4] text-ink shadow-lg z-20 break-words"
-              >
-                {t("Links do not share access. Only projects you belong to appear here.")}
-              </span>
-            </span>
-          </div>
-          <Select
-            id={`link-direction-${projectId}`}
-            name="direction"
-            aria-label={t("Relationship")}
-            className={
-              "w-full min-w-0 max-w-full overflow-hidden text-ellipsis min-h-7 pointer-coarse:min-h-11 focus-visible:[outline-offset:4px]"
-            }
-          >
-            <option value="child">{t("Spawned project")}</option>
-            <option value="source">{t("Source project")}</option>
-          </Select>
-          <label className={"grid gap-1 min-w-0 max-w-full text-ink text-[11px]"}>
-            {t("Project")}
-            <Select
-              name="otherId"
-              aria-label={t("Project")}
-              required
-              defaultValue=""
+      {!readOnly && (
+        <>
+          <NewProjectButton initialSourceIds={[projectId]} label="Spawn project" />
+          <details className="min-w-0 max-w-full">
+            <summary
               className={
-                "w-full min-w-0 max-w-full overflow-hidden text-ellipsis min-h-7 pointer-coarse:min-h-11 focus-visible:[outline-offset:4px]"
+                "focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-lime focus-visible:outline-offset-5 cursor-pointer text-[11px] leading-[1.5] pointer-coarse:min-h-11 pointer-coarse:[align-content:center]"
               }
             >
-              <option value="" disabled>
-                {t("Choose a project")}
-              </option>
-              {projects
-                .filter((p) => p.id !== projectId)
-                .map((p) => (
-                  <option value={p.id} key={p.id}>
-                    {p.name}
+              {t("Link an existing project")}
+            </summary>
+            <FormStack action={action} dense className="min-w-0 max-w-full [&_input]:w-full mt-2">
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <label
+                  htmlFor={`link-direction-${projectId}`}
+                  className={"text-ink text-[11px] leading-[1.4]"}
+                >
+                  {t("Relationship")}
+                </label>
+                <span className="group relative inline-flex items-center shrink-0">
+                  <span
+                    tabIndex={0}
+                    role="note"
+                    aria-label={t(
+                      "Links do not share access. Only projects you belong to appear here.",
+                    )}
+                    title={t("Links do not share access. Only projects you belong to appear here.")}
+                    className="inline-grid place-items-center w-4 h-4 rounded-full border border-line text-[11px] leading-none text-muted cursor-help select-none hover:border-lime hover:text-lime focus-visible:outline-2 focus-visible:outline-lime"
+                  >
+                    ?
+                  </span>
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 bottom-full mb-1.5 w-52 p-2 rounded-[6px] bg-bg border border-line text-[11px] leading-[1.4] text-ink shadow-lg z-20 break-words"
+                  >
+                    {t("Links do not share access. Only projects you belong to appear here.")}
+                  </span>
+                </span>
+              </div>
+              <Select
+                id={`link-direction-${projectId}`}
+                name="direction"
+                aria-label={t("Relationship")}
+                className={
+                  "w-full min-w-0 max-w-full overflow-hidden text-ellipsis min-h-7 pointer-coarse:min-h-11 focus-visible:[outline-offset:4px]"
+                }
+              >
+                <option value="child">{t("Spawned project")}</option>
+                <option value="source">{t("Source project")}</option>
+              </Select>
+              <label className={"grid gap-1 min-w-0 max-w-full text-ink text-[11px]"}>
+                {t("Project")}
+                <Select
+                  name="otherId"
+                  aria-label={t("Project")}
+                  required
+                  defaultValue=""
+                  className={
+                    "w-full min-w-0 max-w-full overflow-hidden text-ellipsis min-h-7 pointer-coarse:min-h-11 focus-visible:[outline-offset:4px]"
+                  }
+                >
+                  <option value="" disabled>
+                    {t("Choose a project")}
                   </option>
-                ))}
-            </Select>
-          </label>
-          <Button
-            type="submit"
-            disabled={pending || projects.length < 2}
-            className={"min-h-7 pointer-coarse:min-h-11 mt-2 lg:compact:mt-1"}
-          >
-            {pending ? t("Saving…") : t("Link project")}
-          </Button>
-          <Feedback state={state} />
-        </FormStack>
-      </details>
+                  {projects
+                    .filter((p) => p.id !== projectId)
+                    .map((p) => (
+                      <option value={p.id} key={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                </Select>
+              </label>
+              <Button
+                type="submit"
+                disabled={pending || projects.length < 2}
+                className={"min-h-7 pointer-coarse:min-h-11 mt-2 lg:compact:mt-1"}
+              >
+                {pending ? t("Saving…") : t("Link project")}
+              </Button>
+              <Feedback state={state} />
+            </FormStack>
+          </details>
+        </>
+      )}
     </SidebarSection>
   );
 }

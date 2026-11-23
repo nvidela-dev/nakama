@@ -22,6 +22,8 @@ const labels: Record<FeedKind, string> = {
   invitation_revoked: "revoked an invitation",
   member_joined: "joined the project",
   member_removed: "removed a member",
+  member_role_changed: "changed a member’s role",
+  ownership_transferred: "transferred project ownership",
   comment_created: "posted a comment",
   comment_edited: "edited a comment",
   comment_deleted: "removed a comment",

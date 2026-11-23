@@ -8,7 +8,7 @@ import type { Database, Queryable } from "@/server/database/database";
 import {
   withProjectRead,
   type ProjectRead,
-  membership,
+  requireProjectEditor,
   ProjectError,
   type Actor,
 } from "@/features/projects/server/projects";
@@ -65,7 +65,7 @@ async function snapshot(tx: Queryable, projectId: string): Promise<TaskSnapshot>
 }
 // A list-wide revision protects subtree operations when another member adds a child.
 async function lock(tx: Queryable, actor: Actor, projectId: string, revision: number) {
-  await membership(tx, actor, projectId);
+  await requireProjectEditor(tx, actor, projectId);
   await tx.query("SELECT id FROM projects WHERE id=$1 FOR UPDATE", [projectId]);
   if (!Number.isSafeInteger(revision) || revision < 0)
     throw new ProjectError("Invalid task revision.");

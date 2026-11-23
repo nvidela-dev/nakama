@@ -15,6 +15,7 @@ import {
   withProjectRead,
   type ProjectRead,
   membership,
+  requireProjectEditor,
   ProjectError,
   type Actor,
 } from "@/features/projects/server/projects";
@@ -103,7 +104,7 @@ export function guidanceService(db: Database) {
     async select(actor: Actor, projectId: string, flowId: string) {
       if (!isFlowId(flowId)) throw new ProjectError("Choose one of the available flows.");
       return db.transaction(async (tx) => {
-        await membership(tx, actor, projectId);
+        await requireProjectEditor(tx, actor, projectId);
         const project = (
           await queryRows(
             tx,
@@ -249,7 +250,7 @@ export function guidanceService(db: Database) {
       if (data.status === "unanswered" && data.content)
         throw new ProjectError("Use Draft to keep unfinished text.");
       return db.transaction(async (tx) => {
-        await membership(tx, actor, projectId);
+        await requireProjectEditor(tx, actor, projectId);
         // One project lock gives first inserts, edits, and stage reviews a consistent revision boundary.
         await tx.query("SELECT id FROM projects WHERE id = $1 FOR UPDATE", [projectId]);
         const { flow } = await selectedFlow(tx, projectId);
@@ -359,7 +360,7 @@ export function guidanceService(db: Database) {
           "Record what you decided and any remaining unknowns (up to 2,000 characters).",
         );
       await db.transaction(async (tx) => {
-        await membership(tx, actor, projectId);
+        await requireProjectEditor(tx, actor, projectId);
         await tx.query("SELECT id FROM projects WHERE id = $1 FOR UPDATE", [projectId]);
         const { flow, contentRevision } = await selectedFlow(tx, projectId);
         if (expectedRevision !== contentRevision)
