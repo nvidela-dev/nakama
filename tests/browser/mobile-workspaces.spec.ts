@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
-import { translator } from "../../src/shared/i18n/index";
+import { testTranslator } from "../../e2e/language";
 async function inReach(page: Page, control: Locator) {
   await expect(control).toBeVisible();
   await control.scrollIntoViewIfNeeded();
@@ -12,7 +12,7 @@ async function inReach(page: Page, control: Locator) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 for (const locale of ["en", "es"] as const) {
-  const t = translator(locale);
+  const t = testTranslator(locale);
   for (const [width, height] of [
     [320, 640],
     [360, 740],

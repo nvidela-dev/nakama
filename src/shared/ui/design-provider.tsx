@@ -7,7 +7,14 @@ export function DesignProvider({ mode, children }: { mode: StyleTheme; children:
     <ConfigProvider
       theme={{
         algorithm: mode === "night" ? theme.darkAlgorithm : theme.defaultAlgorithm,
-        components: { Empty: { colorTextDescription: mode === "night" ? "#bfbfbf" : "#595959" } },
+        components: {
+          Button: {
+            colorError: "#aa3047",
+            colorErrorHover: "#99263e",
+            colorErrorActive: "#84213a",
+          },
+          Empty: { colorTextDescription: mode === "night" ? "#bfbfbf" : "#595959" },
+        },
         token: {
           colorLink: palettes[mode].lime,
           colorLinkHover: palettes[mode].ink,

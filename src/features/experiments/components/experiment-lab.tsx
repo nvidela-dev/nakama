@@ -395,7 +395,7 @@ export function ExperimentLab({
                         variant="ghost"
                         type="button"
                         disabled={busy}
-                        className="min-h-11 min-w-11 cursor-pointer text-left underline wrap-anywhere"
+                        className="h-auto! min-h-11 w-full max-w-full justify-start! whitespace-normal! px-1! py-2! text-left underline [&>span]:min-w-0 [&>span]:wrap-anywhere"
                         onClick={() => {
                           selectExperiment(item.id);
                           setMessage("");

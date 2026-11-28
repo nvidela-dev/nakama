@@ -1,10 +1,10 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { translator } from "../src/shared/i18n/index";
-import { switchLanguage } from "./language";
+
+import { switchLanguage, testTranslator } from "./language";
 
 export async function checkPhoneLayouts(
   page: Page,
-  exercise: (t: ReturnType<typeof translator>) => Promise<void>,
+  exercise: (t: ReturnType<typeof testTranslator>) => Promise<void>,
 ) {
   const original = page.viewportSize();
   try {
@@ -17,7 +17,7 @@ export async function checkPhoneLayouts(
         [640, 320],
       ] as const) {
         await page.setViewportSize({ width, height });
-        await exercise(translator(locale));
+        await exercise(testTranslator(locale));
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );
