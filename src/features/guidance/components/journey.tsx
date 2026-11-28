@@ -169,7 +169,10 @@ export function Journey({
               )}
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 {allQuestions && (
-                  <Link className="underline" href={base}>
+                  <Link
+                    className="inline-flex min-w-11 items-center underline pointer-coarse:min-h-11"
+                    href={base}
+                  >
                     {t("All stages")}
                   </Link>
                 )}

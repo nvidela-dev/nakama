@@ -34,7 +34,7 @@ function Example() {
       onMove={async (record, status) => {
         if (status === "negotiating") return { error: "Unable to save. Please try again." };
         setCard({ ...record, status, revision: record.revision + 1 });
-        return { success: "Saved" };
+        return { success: "Saved." };
       }}
     />
   );

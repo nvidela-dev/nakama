@@ -79,14 +79,7 @@ export function ProjectCard({
   project,
   children,
 }: {
-  project: {
-    id: string;
-    name: string;
-    description: string;
-    archived: boolean;
-    role: string;
-    content_revision: number;
-  };
+  project: ManagedProject;
   children: ReactNode;
 }) {
   return (
