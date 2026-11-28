@@ -169,6 +169,6 @@ test("owner can pursue a lead, record an interview and send it back to the backl
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/jobs");
-  await page.getByRole("table", { name: "Leads backlog" }).waitFor();
+  await page.getByRole("region", { name: "Leads backlog" }).waitFor();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });

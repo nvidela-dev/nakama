@@ -2,7 +2,7 @@
 import { ArtifactOutputPanel } from "./artifact-output-panel";
 import { artifactUploadByteLimit } from "@/features/artifacts/model";
 import { ConflictBanner } from "@/shared/ui/form-patterns";
-import { Panel,StatusMessage } from "@/shared/ui/panel";
+import { Panel, StatusMessage } from "@/shared/ui/panel";
 import { ConfirmByName } from "@/shared/ui/form-patterns";
 import { ArtifactLightbox } from "./artifact-lightbox";
 import { ArtifactTaskListForm } from "./artifact-task-list-form";
@@ -236,7 +236,8 @@ export function ArtifactEditor({
           onRemove={(file) => run("remove-file", file)}
         />
       ) : (
-        <ArtifactOutputPanel readOnly={readOnly}
+        <ArtifactOutputPanel
+          readOnly={readOnly}
           artifact={artifact}
           images={images}
           pending={pending}
@@ -263,90 +264,91 @@ export function ArtifactEditor({
           )}
         </Panel>
       ) : (
-      <aside
-        className={
-          "artifact-details-column min-w-0 grid gap-4.5 max-[1000px]:grid-cols-[repeat(auto-fit,_minmax(min(100%,_280px),_1fr))]"
-        }
-      >
-        <ArtifactDetailsForm
-          run={run}
-          draft={draft}
-          setDraft={setDraft}
-          stages={stages}
-          artifact={artifact}
-          pending={pending}
-        />
-        <ArtifactTaskListForm
-          artifact={artifact}
-          run={run}
-          tasks={tasks}
-          patchTask={patchTask}
-          setTasks={setTasks}
-          pending={pending}
-        />
-        <div
-          className={"artifact-feedback min-w-0 max-[1000px]:[grid-column:1/-1]"}
-          aria-live="polite"
-        >
-          {dirty && (
-            <p className={"muted mb-[1em] mt-0 text-muted text-[11px]"}>{t("Unsaved changes")}</p>
-          )}
-          {notice && <StatusMessage>{t(notice)}</StatusMessage>}
-          {error && <StatusMessage tone="error">{t(error)}</StatusMessage>}
-          {current && (
-            <ConflictBanner>
-              <p className={"mb-[1em] mt-0 text-muted"}>
-                {t("Latest version:")} {current.name}
-              </p>
-              <Button
-                type="button"
-                disabled={pending}
-                onClick={() => {
-                  setArtifact(current);
-                  setCurrent(undefined);
-                  setError("");
-                }}
-              >
-                {t("Use latest version and keep my drafts")}
-              </Button>
-            </ConflictBanner>
-          )}
-        </div>
-        <details
+        <aside
           className={
-            "artifact-danger border-t border-t-line pt-3.5 text-[12px] max-[1000px]:[grid-column:1/-1]"
+            "artifact-details-column min-w-0 grid gap-4.5 max-[1000px]:grid-cols-[repeat(auto-fit,_minmax(min(100%,_280px),_1fr))]"
           }
         >
-          <summary
+          <ArtifactDetailsForm
+            run={run}
+            draft={draft}
+            setDraft={setDraft}
+            stages={stages}
+            artifact={artifact}
+            pending={pending}
+          />
+          <ArtifactTaskListForm
+            artifact={artifact}
+            run={run}
+            tasks={tasks}
+            patchTask={patchTask}
+            setTasks={setTasks}
+            pending={pending}
+          />
+          <div
+            className={"artifact-feedback min-w-0 max-[1000px]:[grid-column:1/-1]"}
+            aria-live="polite"
+          >
+            {dirty && (
+              <p className={"muted mb-[1em] mt-0 text-muted text-[11px]"}>{t("Unsaved changes")}</p>
+            )}
+            {notice && <StatusMessage>{t(notice)}</StatusMessage>}
+            {error && <StatusMessage tone="error">{t(error)}</StatusMessage>}
+            {current && (
+              <ConflictBanner>
+                <p className={"mb-[1em] mt-0 text-muted"}>
+                  {t("Latest version:")} {current.name}
+                </p>
+                <Button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    setArtifact(current);
+                    setCurrent(undefined);
+                    setError("");
+                  }}
+                >
+                  {t("Use latest version and keep my drafts")}
+                </Button>
+              </ConflictBanner>
+            )}
+          </div>
+          <details
             className={
               "artifact-danger border-t border-t-line pt-3.5 text-[12px] max-[1000px]:[grid-column:1/-1]"
             }
           >
-            {t("Delete artifact")}
-          </summary>
-          <FormStack
-            className="pt-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              run("delete", confirmation);
-            }}
-          >
-            <p className={"mb-[1em] mt-0"}>
-              {t(
-                "Permanently delete this artifact, its files, and its to-do list. Enter its exact name to confirm.",
-              )}
-            </p>
-            <ConfirmByName
-              expected={artifact.name}
-              value={confirmation}
-              onChange={setConfirmation}
-              label={t("Confirm artifact name")}
-              submitLabel={t("Permanently delete artifact")}
-              pending={pending}
-            />
-          </FormStack>
-        </details>
-      </aside>)}
+            <summary
+              className={
+                "artifact-danger border-t border-t-line pt-3.5 text-[12px] max-[1000px]:[grid-column:1/-1]"
+              }
+            >
+              {t("Delete artifact")}
+            </summary>
+            <FormStack
+              className="pt-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                run("delete", confirmation);
+              }}
+            >
+              <p className={"mb-[1em] mt-0"}>
+                {t(
+                  "Permanently delete this artifact, its files, and its to-do list. Enter its exact name to confirm.",
+                )}
+              </p>
+              <ConfirmByName
+                expected={artifact.name}
+                value={confirmation}
+                onChange={setConfirmation}
+                label={t("Confirm artifact name")}
+                submitLabel={t("Permanently delete artifact")}
+                pending={pending}
+              />
+            </FormStack>
+          </details>
+        </aside>
+      )}
       <ArtifactLightbox
         image={image}
         closeImage={closeImage}

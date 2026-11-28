@@ -153,6 +153,7 @@ test("live lab database target and availability", async ({ page }) => {
       .getByLabel("Success criteria · what would count?", { exact: true })
       .fill("All three identify the next step");
     await page.getByRole("button", { name: "Create experiment", exact: true }).click();
+    await page.getByRole("button", { name: "Board", exact: true }).click();
     const claim = "Synthetic participants can identify the next step";
     await page
       .getByRole("region", { name: "To Do", exact: true })
@@ -274,7 +275,7 @@ test("live lab database target and availability", async ({ page }) => {
       .click();
     await expect(page.getByRole("status")).toContainText("Experiment deleted.");
     await page.reload();
-    await expect(page.getByRole("region", { name: "Experiment board" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New experiment", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: claim, exact: true })).toHaveCount(0);
   }
 });

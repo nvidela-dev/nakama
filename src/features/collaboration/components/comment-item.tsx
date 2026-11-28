@@ -17,12 +17,14 @@ export function CommentItem({
   comment,
   projectId,
   userId,
-  owner,readOnly=false,
+  owner,
+  readOnly = false,
 }: {
   comment: Comment;
   projectId: string;
   userId: string;
-  owner: boolean;readOnly?:boolean;
+  owner: boolean;
+  readOnly?: boolean;
 }) {
   const t = useT(),
     locale = useLocale();
@@ -99,7 +101,8 @@ export function CommentItem({
         }).format(new Date(comment.created_at))}
         edited={comment.edited_at ? t("Edited") : undefined}
         actions={
-          !readOnly && !comment.deleted_at &&
+          !readOnly &&
+          !comment.deleted_at &&
           !editing &&
           !confirming &&
           (comment.author_id === userId || owner) ? (

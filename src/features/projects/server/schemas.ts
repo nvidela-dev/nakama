@@ -6,7 +6,7 @@ import { id } from "@/server/database/row-schemas";
 export const invitationSchema = z.object({
   id,
   email: z.string(),
-  role: z.enum(["member","viewer"]),
+  role: z.enum(["member", "viewer"]),
   expires_at: z.date(),
   accepted_at: z.date().nullable(),
   revoked_at: z.date().nullable(),
@@ -17,7 +17,7 @@ export const invitationSchema = z.object({
   >
 >;
 export const invitationAcceptanceSchema = invitationSchema
-  .pick({ email: true, revoked_at: true, role:true })
+  .pick({ email: true, revoked_at: true, role: true })
   .extend({
     project_id: id,
     invited_by: z.string(),

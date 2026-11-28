@@ -219,7 +219,7 @@ export function classifyChunkContent(content: string, filename: string): string[
   if (/ZodError|safeParseAsync|\$zod/.test(content)) tags.add("zod");
   if (content.includes("EJEMPLO DE SOLO LECTURA") || content.includes("Crear enlace de invitación"))
     tags.add("es-dictionary");
-  if (content.includes("Show 3D mini-view") && content.includes("stage-card"))
+  if (content.includes("Show 3D mini-view") && content.includes("All questions"))
     tags.add("journey-ui");
   if (content.includes('["AnswerEditor"')) tags.add("answer-editor");
   if (content.includes('["StageReviewForm"')) tags.add("stage-review-form");

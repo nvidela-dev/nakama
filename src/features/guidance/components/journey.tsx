@@ -1,15 +1,12 @@
 "use client";
 import { projectPageHref } from "@/shared/navigation/project-href";
-import { StageNodeTree } from "./stage-node-tree";
-import { StageRailNav } from "./stage-rail-nav";
+import { QuestionTable, StageTable } from "./flow-tables";
 import { JourneyBreadcrumb } from "./journey-breadcrumb";
 import { Icon } from "@/shared/ui/icon";
-import { stageCoverage, stageLabel } from "../model/stage-progress";
 
 import { Button } from "@/shared/ui/button";
 
 import { ProjectWork } from "@/shared/navigation/project-work";
-import { WaveMark } from "@/shared/ui/wave-mark";
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
@@ -59,6 +56,7 @@ export function Journey({
   tests,
   activity,
   wideWork = false,
+  allQuestions = false,
   productionStages = [],
   readOnly = false,
 }: {
@@ -77,6 +75,7 @@ export function Journey({
   tests?: React.ReactNode;
   activity?: React.ReactNode;
   wideWork?: boolean;
+  allQuestions?: boolean;
   productionStages?: string[];
   readOnly?: boolean;
 }) {
@@ -110,43 +109,20 @@ export function Journey({
         !["answered", "skipped"].includes(answerById.get(node.id)?.status ?? ""),
     );
   const review = stageId ? reviewById.get(stageId) : undefined;
-  const progressControls = (
-    <div className={"journey-progress-controls flex items-center gap-3 shrink-0"}>
-      <Button
-        type="button"
-        className={
-          'button secondary miniview-icon [&[aria-expanded="true"]]:text-bg grid place-items-center w-11 h-11 min-w-11'
-        }
-        aria-label={showMap ? t("Hide 3D mini-view") : t("Show 3D mini-view")}
-        title={showMap ? t("Hide 3D mini-view") : t("Show 3D mini-view")}
-        aria-haspopup="dialog"
-        aria-expanded={showMap}
-        aria-controls="project-stage-map"
-        onClick={() => setShowMap(!showMap)}
-        variant="secondary"
-      >
-        <Icon name="box" />
-      </Button>
-      <div
-        className={
-          "progress-ring w-14.5 h-14.5 grid place-items-center [background:conic-gradient(var(--color-lime)_var(--progress),_#304336_0)] rounded-full lg:compact:w-10.5 lg:compact:h-10.5"
-        }
-        style={
-          {
-            "--progress": `${questions.length ? (answered / questions.length) * 100 : 0}%`,
-          } as React.CSSProperties
-        }
-      >
-        <span
-          aria-hidden="true"
-          className={
-            "grid place-items-center w-12.5 h-12.5 bg-bg rounded-full text-[28px] text-lime lg:compact:w-9 lg:compact:h-9 lg:compact:text-[21px]"
-          }
-        >
-          <WaveMark />
-        </span>
-      </div>
-    </div>
+  const mapButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      className="miniview-icon"
+      aria-haspopup="dialog"
+      aria-expanded={showMap}
+      aria-controls="project-stage-map"
+      aria-label={showMap ? t("Hide 3D mini-view") : t("Show 3D mini-view")}
+      onClick={() => setShowMap(!showMap)}
+    >
+      <Icon name="box" />
+      {t("Map")}
+    </Button>
   );
   return (
     <div
@@ -177,237 +153,130 @@ export function Journey({
           tests={tests}
           activity={activity}
         >
-          <section
-            className={[
-              `journey${activeStage ? " has-stage-rail" : ""}`,
-              "min-w-0",
-              activeStage && "lg:grid lg:grid-cols-[168px_minmax(0,_1fr)] lg:gap-4 lg:items-start",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-          >
-            {activeStage && (
-              <header
-                className={
-                  "journey-stage-heading min-w-0 mb-2.5 [&_>_.muted]:m-0 [&_>_.muted]:text-[12px] lg:[grid-column:1_/_-1] lg:m-0"
-                }
-              >
+          <section className="journey min-w-0">
+            <header className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              {activeStage ? (
                 <JourneyBreadcrumb
                   base={base}
                   activeNode={activeNode}
                   href={href}
                   activeStage={activeStage}
                 />
-                <div
-                  className={
-                    "stage-heading-row flex items-center justify-between gap-4 [&_.progress-ring]:w-8 [&_.progress-ring]:h-8 [&_.progress-ring_span]:w-6.75 [&_.progress-ring_span]:h-6.75 [&_.progress-ring_span]:text-[17px] [&_.journey-progress-controls]:gap-2 [&_.journey-progress-controls_.miniview-icon]:w-8 [&_.journey-progress-controls_.miniview-icon]:h-8 [&_.journey-progress-controls_.miniview-icon]:min-h-8 [&_.journey-progress-controls_.miniview-icon]:min-w-8 [&_.journey-progress-controls_.miniview-icon]:p-0 [&_.journey-progress-controls_.miniview-icon]:rounded-[6px] [&_.miniview-icon_svg]:w-4.5 [&_.miniview-icon_svg]:h-4.5 pointer-coarse:[&_.journey-progress-controls_.miniview-icon]:w-11 pointer-coarse:[&_.journey-progress-controls_.miniview-icon]:h-11 pointer-coarse:[&_.journey-progress-controls_.miniview-icon]:min-w-11 pointer-coarse:[&_.journey-progress-controls_.miniview-icon]:min-h-11"
-                  }
-                >
-                  <h2
-                    className={
-                      "font-sans font-medium lg:compact:text-[13px] tracking-[-0.2px] min-w-0 m-0 text-[14px] leading-[1.3] compact:text-[13px]"
-                    }
-                  >
-                    {t(activeStage.question)}
-                  </h2>
-                  {progressControls}
-                </div>
-              </header>
-            )}
-            {activeStage && (
-              <StageRailNav flow={flow} guidance={guidance} href={href} activeStage={activeStage} />
-            )}
-            <div
-              className={
-                "journey-content [&_>_.button.secondary]:text-[11px] [&_>_.button.secondary]:min-h-7.5 [&_>_.button.secondary]:py-1.5 [&_>_.button.secondary]:px-2.5 pointer-coarse:[&_>_.button.secondary]:min-h-11 min-w-0"
-              }
-            >
-              {!activeStage ? (
-                <>
-                  <p
-                    className={
-                      "journey-hint text-[11px] text-muted my-3 mx-0 lg:compact:text-[11px] lg:compact:my-1.5"
-                    }
-                  >
-                    {t("Select a stage to view its questions.")}{" "}
-                  </p>
-                  <ol className="stage-list list-none p-0 mt-2 mb-3 mx-0">
-                    {flow.stages.map((stage, i) => {
-                      const coverage = stageCoverage(stage, guidance);
-                      const { answered: count, total } = coverage;
-                      return (
-                        <li key={stage.id}>
-                          <Link
-                            href={
-                              productionStages.includes(stage.id)
-                                ? `${base}?view=tasks`
-                                : href(stage.id)
-                            }
-                            className={
-                              "stage-card flex gap-3 items-center min-h-24 py-4 px-3 border border-line rounded-[8px] min-w-0 max-w-full [background:linear-gradient(115deg,_var(--theme-surface,#20332a),_var(--color-panel))] hover:[border-color:var(--theme-border,#9eb97b)] lg:compact:min-h-22 lg:compact:py-3 lg:compact:gap-2"
-                            }
-                          >
-                            <span
-                              className={
-                                "stage-number [font:10.5px_monospace] text-lime pt-0.5 shrink-0 lg:compact:pt-0 lg:compact:text-[11px]"
-                              }
-                            >
-                              {String(i + 1).padStart(2, "0")}
-                            </span>
-                            <div
-                              className={
-                                "flex-1 min-w-0 lg:compact:grid lg:compact:grid-cols-[minmax(0,_1fr)_auto] lg:compact:items-baseline lg:compact:gap-x-3 lg:compact:gap-y-0.5"
-                              }
-                            >
-                              <span
-                                className={
-                                  "stage-label text-[11px] text-lime uppercase tracking-[1.2px] break-words lg:compact:col-start-1 lg:compact:row-start-1 lg:compact:text-[11px] lg:compact:tracking-[0.8px] lg:compact:leading-[1.2]"
-                                }
-                              >
-                                {t(stage.name)}
-                              </span>
-                              <h2
-                                className={
-                                  "font-sans font-medium text-[15px] leading-[1.3] mt-1 mx-0 mb-1.5 tracking-[-0.3px] min-w-0 break-words max-[700px]:text-[14px] lg:compact:col-span-2 lg:compact:col-start-1 lg:compact:row-start-2 lg:compact:text-[12.5px] lg:compact:m-0 lg:compact:leading-[1.25] lg:compact:tracking-[-0.15px]"
-                                }
-                              >
-                                {t(stage.question)}
-                              </h2>
-                              <small
-                                className={
-                                  "text-[11px] text-muted break-words lg:compact:col-start-2 lg:compact:row-start-1 lg:compact:text-right lg:compact:leading-[1.2]"
-                                }
-                              >
-                                {t(stageLabel(coverage))} · {count}/{total}{" "}
-                                {t("questions answered")}{" "}
-                              </small>
-                              <div
-                                className="stage-progress h-1.5 bg-line rounded-full overflow-hidden col-span-full mt-2"
-                                role="progressbar"
-                                aria-label={`${t(stage.name)} · ${t("questions answered")}`}
-                                aria-valuemin={0}
-                                aria-valuemax={total || 1}
-                                aria-valuenow={count}
-                                aria-valuetext={`${count} / ${total} ${t("questions answered")}`}
-                              >
-                                <span
-                                  className="block h-full bg-lime rounded-full"
-                                  style={{
-                                    width: `${total ? (count / total) * 100 : 0}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-                            <span
-                              className={
-                                "stage-arrow ml-auto shrink-0 text-lime [&_svg]:w-3.5 [&_svg]:h-3.5"
-                              }
-                              aria-hidden="true"
-                            >
-                              <Icon name="arrowUpRight" />
-                            </span>
-                          </Link>
-                          {productionStages.includes(stage.id) && (
-                            <div className="flex gap-3 text-xs py-1">
-                              <Link href={`${base}?view=tasks`}>{t("Open milestone boards")}</Link>
-                              <Link href={href(stage.id)}>
-                                {t("Earlier stage questions and answers")}
-                              </Link>
-                            </div>
-                          )}
-                          {i < flow.stages.length - 1 && (
-                            <div
-                              className="stage-connector flex items-center h-7 pl-3 text-lime"
-                              aria-hidden="true"
-                            >
-                              <Icon name="arrowDown" size={24} />
-                            </div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                  {next && (
-                    <Link
-                      className={
-                        "button secondary lg:compact:min-h-8.5 lg:compact:py-2 lg:compact:px-3 lg:compact:text-[12px] lg:compact:rounded-[7px] rounded-[9px] inline-flex items-center justify-center gap-3 min-h-12 py-3.25 px-5.5 font-bold cursor-pointer [transition:background_0.15s,_transform_0.15s] hover:[transform:translateY(-1px)] bg-[var(--theme-selected,#344c39)] text-lime border border-[var(--theme-border,#658451)] hover:[background:var(--theme-selected,#456248)]"
-                      }
-                      href={href(next.stage.id, next.node.id)}
-                    >
-                      {t("Next unanswered question:")} {t(next.node.label)}{" "}
-                      <Icon name="arrowUpRight" />
-                    </Link>
-                  )}
-                </>
               ) : (
-                <>
-                  {activeNode ? (
-                    <AnswerEditor
-                      readOnly={readOnly}
-                      key={activeNode.id}
-                      projectId={projectId}
-                      node={activeNode}
-                      answer={current}
-                      history={history}
-                      hasOlderHistory={hasOlderHistory}
-                      historyBefore={historyBefore}
-                      names={names}
-                      backHref={href(activeStage.id)}
-                    />
-                  ) : (
-                    <section
-                      className={
-                        "stage-expanded [&_>_h2]:text-[15px] [&_>_h2]:mt-4 lg:compact:[&_>_h2]:mt-3 lg:compact:[&_>_h2]:mx-0 lg:compact:[&_>_h2]:mb-2 lg:compact:[&_>_.muted]:my-2 lg:compact:[&_>_.muted]:mx-0"
-                      }
-                    >
-                      <StageNodeTree
-                        activeStage={activeStage}
-                        answerById={answerById}
-                        href={href}
-                      />
-                      {activeStage.revisit && (
-                        <p className="loop-links text-[12px] text-muted my-6 mx-0 lg:compact:my-3">
-                          {t(activeStage.revisit.prompt)}{" "}
-                          <Link
-                            href={href(activeStage.revisit.stage, activeStage.revisit.node)}
-                            className="text-lime underline"
-                          >
-                            {t(activeStage.revisit.label)}
-                          </Link>
-                        </p>
-                      )}
-                      {review && (
-                        <div
-                          className={
-                            "review-note text-[13px] bg-[var(--theme-warning,#3c3e28)] p-3.75 rounded-[8px] lg:compact:p-2.5 lg:compact:my-2.5 lg:compact:mx-0"
-                          }
-                        >
-                          <strong>
-                            {review.reviewed
-                              ? t("✓ Stage reviewed")
-                              : t("↶ Revisit this review after earlier changes")}
-                          </strong>
-                          <p
-                            className={
-                              "preserve-lines whitespace-pre-wrap wrap-anywhere mt-3 mx-0 mb-0"
-                            }
-                          >
-                            {review.rationale}
-                          </p>
-                        </div>
-                      )}
-                      {!readOnly && (
-                        <StageReviewForm
-                          projectId={projectId}
-                          stageId={activeStage.id}
-                          contentRevision={guidance.contentRevision}
-                        />
-                      )}
-                    </section>
-                  )}
-                </>
+                <h2 className="text-base font-semibold">
+                  {t(allQuestions ? "All questions" : "Project stages")}
+                </h2>
               )}
-            </div>
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                {allQuestions && (
+                  <Link className="underline" href={base}>
+                    {t("All stages")}
+                  </Link>
+                )}
+                {!allQuestions && (
+                  <Link className="underline" href={projectPageHref(base, { view: "questions" })}>
+                    {t("All questions")}
+                  </Link>
+                )}
+                {mapButton}
+              </div>
+            </header>
+            {activeStage && (
+              <details key={activeStage.id} className="mb-3 border-b border-line">
+                <summary className="cursor-pointer w-fit min-w-11 py-2 text-sm pointer-coarse:min-h-11">
+                  {t("Switch stage")}
+                </summary>
+                <StageTable guidance={guidance} base={base} currentStage={activeStage.id} />
+              </details>
+            )}
+            {activeStage && activeNode ? (
+              <AnswerEditor
+                readOnly={readOnly}
+                key={activeNode.id}
+                projectId={projectId}
+                node={activeNode}
+                answer={current}
+                history={history}
+                hasOlderHistory={hasOlderHistory}
+                historyBefore={historyBefore}
+                names={names}
+                backHref={href(activeStage.id)}
+              />
+            ) : activeStage ? (
+              <>
+                <p className="mb-2 text-sm text-muted">{t(activeStage.question)}</p>
+                <QuestionTable
+                  stages={[activeStage]}
+                  answerById={answerById}
+                  base={base}
+                  readOnly={readOnly}
+                />
+                {productionStages.includes(activeStage.id) && (
+                  <Link
+                    className="inline-block my-2 text-sm underline"
+                    href={projectPageHref(base, { view: "tasks" })}
+                  >
+                    {t("Open milestone boards")}
+                  </Link>
+                )}
+                {activeStage.revisit && (
+                  <p className="loop-links text-[12px] text-muted my-6 mx-0 lg:compact:my-3">
+                    {t(activeStage.revisit.prompt)}{" "}
+                    <Link
+                      href={href(activeStage.revisit.stage, activeStage.revisit.node)}
+                      className="text-lime underline"
+                    >
+                      {t(activeStage.revisit.label)}
+                    </Link>
+                  </p>
+                )}
+                {review && (
+                  <div
+                    className={
+                      "review-note text-[13px] bg-[var(--theme-warning,#3c3e28)] p-3.75 rounded-[8px] lg:compact:p-2.5 lg:compact:my-2.5 lg:compact:mx-0"
+                    }
+                  >
+                    <strong>
+                      {review.reviewed
+                        ? t("✓ Stage reviewed")
+                        : t("↶ Revisit this review after earlier changes")}
+                    </strong>
+                    <p
+                      className={"preserve-lines whitespace-pre-wrap wrap-anywhere mt-3 mx-0 mb-0"}
+                    >
+                      {review.rationale}
+                    </p>
+                  </div>
+                )}
+                {!readOnly && (
+                  <StageReviewForm
+                    projectId={projectId}
+                    stageId={activeStage.id}
+                    contentRevision={guidance.contentRevision}
+                  />
+                )}
+              </>
+            ) : allQuestions ? (
+              <QuestionTable
+                stages={flow.stages}
+                answerById={answerById}
+                base={base}
+                readOnly={readOnly}
+                groupByStage
+              />
+            ) : (
+              <>
+                <StageTable guidance={guidance} base={base} />
+                {next && (
+                  <Link
+                    className="mt-3 inline-block text-sm underline"
+                    href={href(next.stage.id, next.node.id)}
+                  >
+                    {t("Next unanswered question:")} {t(next.node.label)}
+                  </Link>
+                )}
+              </>
+            )}
           </section>
         </ProjectWork>
       </div>
@@ -462,7 +331,6 @@ export function Journey({
                   {t(guidance.projectState.replaceAll("_", " "))}
                 </small>
               </div>
-              {!activeStage && progressControls}
             </div>
             <div
               className={

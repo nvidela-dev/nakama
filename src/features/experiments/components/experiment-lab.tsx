@@ -125,6 +125,7 @@ export function ExperimentLab({
 }: Props) {
   const t = useT();
   const [items, setItems] = useState(initial),
+    [layout, setLayout] = useState<"table" | "board">("table"),
     [selected, setSelected] = useState(initialExperiment ?? ""),
     [creating, setCreating] = useState(!readOnly && startNew),
     [message, setMessage] = useState(""),
@@ -274,7 +275,8 @@ export function ExperimentLab({
                 setMessage("");
               }}
             >
-              <Icon name="arrowLeft" /> {t("Back to board")}
+              <Icon name="arrowLeft" />{" "}
+              {t(layout === "board" ? "Back to board" : "Back to experiments")}
             </Button>
           ) : (
             !readOnly && (
@@ -345,15 +347,78 @@ export function ExperimentLab({
         </section>
       )}
       {!creating && !e && (
-        <ExperimentBoard
-          experiments={items}
-          disabled={busy}
-          onOpen={(id) => {
-            selectExperiment(id);
-            setMessage("");
-            setBrief("");
-          }}
-        />
+        <>
+          <div
+            role="group"
+            aria-label={t("Experiment views")}
+            className="flex gap-2 border-b border-line"
+          >
+            {(["table", "board"] as const).map((view) => (
+              <Button
+                key={view}
+                variant="ghost"
+                aria-pressed={layout === view}
+                onClick={() => setLayout(view)}
+              >
+                {t(view === "table" ? "Table" : "Board")}
+              </Button>
+            ))}
+          </div>
+          {layout === "board" ? (
+            <ExperimentBoard
+              experiments={items}
+              disabled={busy}
+              onOpen={(id) => {
+                selectExperiment(id);
+                setBrief("");
+                setMessage("");
+              }}
+            />
+          ) : (
+            <table className="w-full table-fixed text-left text-sm">
+              <caption className="sr-only">{t("Experiments")}</caption>
+              <thead className="border-b border-line text-xs text-muted">
+                <tr>
+                  <th className="py-2" scope="col">
+                    {t("Experiment")}
+                  </th>
+                  <th className="w-24 py-2" scope="col">
+                    {t("Stage")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <th scope="row" className="py-1 pr-3 text-left font-normal">
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        disabled={busy}
+                        className="min-h-11 min-w-11 cursor-pointer text-left underline wrap-anywhere"
+                        onClick={() => {
+                          selectExperiment(item.id);
+                          setMessage("");
+                          setBrief("");
+                        }}
+                      >
+                        {item.plans.at(-1)?.definition.claim ?? t("Experiment")}
+                      </Button>
+                    </th>
+                    <td>{t(iterationStages[item.stage])}</td>
+                  </tr>
+                ))}
+                {!items.length && (
+                  <tr>
+                    <td colSpan={2} className="py-3 text-muted">
+                      {t("No experiments yet")}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
+        </>
       )}
       <div className="grid min-w-0">
         {!creating && e && plan && (

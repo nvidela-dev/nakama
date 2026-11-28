@@ -432,7 +432,12 @@ test("workspace upgrade normalizes legacy section comments and retains their sco
     );
     assert.ok(captured.rows.length > 0);
     const label = required(
-      (await projectService(db).people(actor, project)).members[0],
+      (
+        await sql.query<{ display_name: string }>(
+          "SELECT display_name FROM project_memberships WHERE project_id=$1 AND user_id=$2",
+          [project, actor.userId],
+        )
+      ).rows[0],
     ).display_name;
     assert.ok(captured.rows.every((row) => row.author_name === label));
     await projectService(db).deleteProject(actor, project, "Legacy comments");

@@ -3,14 +3,18 @@ import Link from "next/link";
 import { useT } from "@/shared/i18n/provider";
 import { useLocale } from "@/shared/i18n/provider";
 import { formatDate } from "@/shared/i18n/date";
-import { questionEvidenceUrl,type Revision } from "../model/types";
+import { questionEvidenceUrl, type Revision } from "../model/types";
 
 export function AnswerHistory({
-  history,projectId,nodeId,
+  history,
+  projectId,
+  nodeId,
   olderHref,
   latestHref,
 }: {
-  history: Revision[];projectId:string;nodeId:string;
+  history: Revision[];
+  projectId: string;
+  nodeId: string;
   olderHref?: string | undefined;
   latestHref?: string | undefined;
 }) {
@@ -51,16 +55,16 @@ export function AnswerHistory({
           <p className={"preserve-lines whitespace-pre-wrap wrap-anywhere text-[12px] m-0"}>
             {r.content || t("(No text)")}
           </p>
-              {r.evidence && (
-                <a
-                  className="text-lime underline break-all"
-                  href={questionEvidenceUrl(projectId, nodeId, r.evidence.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {r.evidence.name}
-                </a>
-              )}
+          {r.evidence && (
+            <a
+              className="text-lime underline break-all"
+              href={questionEvidenceUrl(projectId, nodeId, r.evidence.id)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {r.evidence.name}
+            </a>
+          )}
         </article>
       ))}
       {latestHref && <Link href={latestHref}>{t("Latest revisions")}</Link>}{" "}

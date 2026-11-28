@@ -52,7 +52,7 @@ export function ArtifactLibrary({
   const [filters, setFilters] = useState(emptyArtifactFilters);
   const { search, kind, status, project } = filters;
   const [editing, setEditing] = useState(false);
-  const editableProjects = projects.filter(p => p.role !== "viewer");
+  const editableProjects = projects.filter((p) => p.role !== "viewer");
   const searchQuery = useDeferredValue(search.trim().toLowerCase());
   const visible = useMemo(
     () =>

@@ -553,3 +553,7 @@ Retain previous outputs when files are replaced or the output changes on the sam
 Each Exploration uses a Lab board. A new experiment starts in To Do, followed by Planning, Trying it, Reviewing evidence and Next decision. Members can revisit a stage. Opening a card brings together its checklist, plans, runs, evidence, reflections and decisions. Independent project tasks and milestone boards retain their records. An experiment milestone remains a label. Results belong to the Exploration that produced them.
 
 An owner or member can confirm permanent deletion of one experiment and its dependent records. Other experiments and Exploration records stay available. Automatic invitation emails, larger artifact uploads, self-service account deletion, reusable outcomes and experiment scheduling remain deferred.
+
+## Exploration tables · 2026-11-28
+
+Explorations use compact tables like Consultancy and Job Search. Each stage links to its questions and shows the percentage of its questions marked answered. The complete question register groups rows by stage and shows saved answers alongside the prompts. Stage-specific views group questions, activities and decisions. The map and experiment board remain optional views.

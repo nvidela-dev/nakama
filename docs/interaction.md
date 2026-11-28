@@ -1,14 +1,12 @@
 # Visual and interaction direction
 
-**Confirmed direction:** spatial, 3D, chill, piratey/hackery, lovely and satisfying with friends. Named stages expand into downward trees; nodes open readable guidance and answers. Specific theme assets, palettes, metaphors, and rendering technology remain proposals.
+Explorations use a table register, a linked stage table and a two-column Question and Answer table. The optional map provides a spatial view of the same records.
 
 ## Navigation contract
 
-1. Project overview: name, purpose, flow, members, named stages, progress, and a suggested next action.
-2. Expanded stage: downward question/activity tree, visible branches and outcomes, clear current location, and stage discussion.
-3. Open node: plain-language question, optional example, answer editor, save state, relevant learning/evidence, and node discussion. Close/back returns to the same stage location.
-
-A persistent breadcrumb and simple stage list accompany spatial navigation. Direct links identify a stage/node without bypassing access checks. Project-level comments live in a clearly labeled discussion area. The project menu offers context export once implemented.
+1. The overview links to every stage and shows its answered-question count and completion percentage.
+2. All questions groups the complete register by stage. Opening one stage shows its questions, activities and decisions in sections. Switch stage opens the linked stage list.
+3. Each answer opens its existing editor or read-only detail, examples, evidence, history and discussion. Saving returns to the stage and updates its table.
 
 ## Copy and feedback
 

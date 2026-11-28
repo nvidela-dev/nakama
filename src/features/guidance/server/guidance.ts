@@ -18,7 +18,12 @@ import { queryRows } from "@/server/database/query";
 import { recordActivity } from "@/server/database/activity-log";
 import { z } from "zod";
 import type { Database, Queryable } from "@/server/database/database";
-import { withProjectRead, type ProjectRead, membership, requireProjectEditor } from "@/server/database/membership";
+import {
+  withProjectRead,
+  type ProjectRead,
+  membership,
+  requireProjectEditor,
+} from "@/server/database/membership";
 import { ProjectError } from "@/shared/contracts/errors";
 import { type Actor } from "@/shared/contracts/actor";
 import {
@@ -91,7 +96,7 @@ export async function readHistory(
   nodeId: string,
   before?: string,
   knownFlow?: Flow,
-):Promise<Revision[]> {
+): Promise<Revision[]> {
   const flow = knownFlow ?? (await selectedFlow(tx, projectId)).flow;
   const revision = before === undefined ? null : Number(before);
   if (
@@ -108,10 +113,14 @@ export async function readHistory(
   );
   if (!history.length) return history;
   const evidence = new Map(
-    (await readQuestionEvidence(tx, projectId, nodeId,history.map(entry=>entry.revision))).map(({ revision, ...file }) => [
-      revision,
-      file,
-    ]),
+    (
+      await readQuestionEvidence(
+        tx,
+        projectId,
+        nodeId,
+        history.map((entry) => entry.revision),
+      )
+    ).map(({ revision, ...file }) => [revision, file]),
   );
   return history.map((entry) => {
     const file = evidence.get(entry.revision);

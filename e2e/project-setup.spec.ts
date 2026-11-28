@@ -91,8 +91,10 @@ test("single-button project setup, compact type grid, retained drafts, atomic se
   await expect(dialog.getByLabel("Project name", { exact: true })).toHaveValue(name);
   await dialog.getByRole("button", { name: "Create project", exact: true }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-  await expect(page.locator(".stage-card")).toHaveCount(5);
-  await expect(page.locator(".stage-card").first()).toContainText("All questions answered");
+  await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
+  await expect(page.locator(".journey table tbody tr").first()).toContainText(
+    "All questions answered",
+  );
   await expect(page.locator(".project-sidebar > details").first()).toHaveAttribute("open", "");
   await expect(page.getByRole("region", { name: "Experiment cycle", exact: true })).toHaveCount(0);
   await page.getByRole("tab", { name: "To-do", exact: true }).click();

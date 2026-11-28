@@ -265,6 +265,7 @@ export default async function ProjectPage({
       </PageHeading>
       {guidance ? (
         <Journey
+          allQuestions={query.view === "questions"}
           readOnly={readOnly}
           productionStages={productionStages[guidance.flow.id]}
           wideWork={focusedWork}

@@ -6,9 +6,9 @@ import type { ActionState } from "@/shared/contracts/action-state";
 import { Feedback } from "@/shared/ui/feedback";
 import { useT } from "@/shared/i18n/provider";
 
-import { Input,Select } from "@/shared/ui/controls";
+import { Input, Select } from "@/shared/ui/controls";
 import { Dialog } from "@/shared/ui/dialog";
-import { useState,useActionState } from "react";
+import { useState, useActionState } from "react";
 import { managePerson } from "@/features/collaboration/invitation-actions";
 const initial: ActionState = {};
 export function AccessButton({

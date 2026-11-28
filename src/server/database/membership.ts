@@ -29,7 +29,8 @@ export async function membership(
 }
 export async function requireProjectEditor(tx: Queryable, actor: Actor, projectId: string) {
   const member = await membership(tx, actor, projectId);
-  if (member.role === "viewer") throw new ProjectError("You have read-only access to this project.");
+  if (member.role === "viewer")
+    throw new ProjectError("You have read-only access to this project.");
   return member;
 }
 /** Only the signed-in member's active roster entries can change. */
@@ -75,7 +76,10 @@ export async function lockProject(
   projectId: string,
   mode: "read" | "write",
 ) {
-  const member = mode === "write" ? await requireProjectEditor(tx,person,projectId) : await membership(tx,person,projectId);
+  const member =
+    mode === "write"
+      ? await requireProjectEditor(tx, person, projectId)
+      : await membership(tx, person, projectId);
   await tx.query(
     mode === "write"
       ? "SELECT id FROM projects WHERE id=$1 FOR UPDATE"

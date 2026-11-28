@@ -32,7 +32,7 @@ const projectInput = z.object({
 });
 
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
-const projectInvitationRole = z.enum(["member","viewer"]);
+const projectInvitationRole = z.enum(["member", "viewer"]);
 export async function readProject({ tx, projectId, role }: ProjectRead) {
   const rows = await queryRows(
     tx,

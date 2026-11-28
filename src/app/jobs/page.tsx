@@ -451,98 +451,147 @@ async function JobsContent({
           )}
         </>
       ) : (
-        <div className="min-w-0 overflow-x-auto rounded-lg border border-line">
-          <table
-            aria-label={t("Leads backlog")}
-            className="w-full border-collapse text-left text-sm"
-          >
-            <thead className="bg-panel text-muted">
-              <tr>
-                {sortableHeader("match", "Résumé match")}
-                {sortableHeader("date", "Date found")}
-                {["Role", "Source", "Last source check", "Availability", "Relevance"].map((h) => (
-                  <th key={h} scope="col" className="px-3 py-2 font-medium">
-                    {t(h)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            {Array.from(groups, ([weeks, leads]) => (
-              <tbody key={weeks ?? "unknown"}>
-                {sort === "date" && (
-                  <tr>
-                    <th
-                      scope="rowgroup"
-                      colSpan={7}
-                      className="border-y border-line bg-panel px-3 py-2"
+        <>
+          <section aria-label={t("Leads backlog")} className="min-w-0 min-[641px]:hidden">
+            <nav aria-label={t("Sort leads")} className="flex flex-wrap gap-2 text-sm">
+              {(
+                [
+                  ["date", "Date found"],
+                  ["match", "Résumé match"],
+                ] as const
+              ).map(([key, label]) => (
+                <Link
+                  key={key}
+                  className="inline-flex min-h-11 min-w-11 items-center gap-1 px-1 underline"
+                  href={path({
+                    sort: key,
+                    direction: sort === key && direction === "desc" ? "asc" : "",
+                    page: "",
+                  })}
+                  aria-current={sort === key ? "true" : undefined}
+                >
+                  {t(label)} {sort === key && (direction === "asc" ? "↑" : "↓")}
+                </Link>
+              ))}
+            </nav>
+            <ul className="divide-y divide-line">
+              {rows.map((role) => {
+                const match = matches.get(role.id);
+                return (
+                  <li key={role.id}>
+                    <Link
+                      prefetch={false}
+                      href={path({ role: role.id })}
+                      className="grid min-h-11 w-full gap-0.5 py-3 wrap-anywhere"
                     >
-                      <span
-                        className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${weekColors(weeks)}`}
-                      >
-                        {t(weekLabel(weeks), { count: weeks ?? 0 })}
-                      </span>
+                      <strong className="text-sm underline">{role.title}</strong>
+                      <span className="text-sm">{role.company}</span>
+                      <small className="text-xs text-muted">
+                        {role.stage ? t(jobStages[role.stage]) : t("Leads backlog")} ·{" "}
+                        {t(weekLabel(weeksSinceFound(role.found_on, today)), {
+                          count: weeksSinceFound(role.found_on, today) ?? 0,
+                        })}
+                        {match?.status === "scored" && ` · ${t("Résumé match")} ${match.percent}%`}
+                      </small>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+          <div className="hidden min-[641px]:block min-w-0 overflow-x-auto rounded-lg border border-line">
+            <table
+              aria-label={t("Leads backlog")}
+              className="w-full border-collapse text-left text-sm"
+            >
+              <thead className="bg-panel text-muted">
+                <tr>
+                  {sortableHeader("match", "Résumé match")}
+                  {sortableHeader("date", "Date found")}
+                  {["Role", "Source", "Last source check", "Availability", "Relevance"].map((h) => (
+                    <th key={h} scope="col" className="px-3 py-2 font-medium">
+                      {t(h)}
                     </th>
-                  </tr>
-                )}
-                {leads.map((r) => {
-                  const href = sourceLink(r.url);
-                  const age = weeksSinceFound(r.found_on, today);
-                  return (
-                    <tr key={r.id} className="border-t border-line align-top">
-                      <td className="min-w-36 px-3 py-2">
-                        <ResumeMeter match={matches.get(r.id)!} t={t} />
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2 font-medium tabular-nums">
-                        {r.found_on ? (
-                          <time
-                            dateTime={r.found_on}
-                            className={`inline-block rounded px-2 py-0.5 ${weekColors(age)}`}
-                          >
-                            {r.found_on}
-                          </time>
-                        ) : (
-                          "—"
-                        )}
-                        {sort === "match" && (
-                          <span className="block text-xs font-normal text-muted">
-                            {t(weekLabel(age), { count: age ?? 0 })}
-                          </span>
-                        )}
-                      </td>
-                      <td className="min-w-52 px-3 py-2">
-                        <Link
-                          className="font-semibold"
-                          prefetch={false}
-                          href={path({ role: r.id })}
+                  ))}
+                </tr>
+              </thead>
+              {Array.from(groups, ([weeks, leads]) => (
+                <tbody key={weeks ?? "unknown"}>
+                  {sort === "date" && (
+                    <tr>
+                      <th
+                        scope="rowgroup"
+                        colSpan={7}
+                        className="border-y border-line bg-panel px-3 py-2"
+                      >
+                        <span
+                          className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${weekColors(weeks)}`}
                         >
-                          {r.title}
-                        </Link>
-                        <p className="text-muted">
-                          {r.company}
-                          {r.stage ? " · " + t(jobStages[r.stage]) : ""}
-                        </p>
-                      </td>
-                      <td className="max-w-52 px-3 py-2 wrap-anywhere">
-                        {href ? (
-                          <a href={href} rel="noreferrer" target="_blank">
-                            {new URL(href).hostname} ↗
-                          </a>
-                        ) : (
-                          t("Unknown")
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2">{r.last_checked ?? "—"}</td>
-                      <td className="px-3 py-2">{t(availabilityLabels[r.availability])}</td>
-                      <td className="max-w-72 px-3 py-2">
-                        <span className="line-clamp-2">{r.relevance ?? "—"}</span>
-                      </td>
+                          {t(weekLabel(weeks), { count: weeks ?? 0 })}
+                        </span>
+                      </th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            ))}
-          </table>
-        </div>
+                  )}
+                  {leads.map((r) => {
+                    const href = sourceLink(r.url);
+                    const age = weeksSinceFound(r.found_on, today);
+                    return (
+                      <tr key={r.id} className="border-t border-line align-top">
+                        <td className="min-w-36 px-3 py-2">
+                          <ResumeMeter match={matches.get(r.id)!} t={t} />
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 font-medium tabular-nums">
+                          {r.found_on ? (
+                            <time
+                              dateTime={r.found_on}
+                              className={`inline-block rounded px-2 py-0.5 ${weekColors(age)}`}
+                            >
+                              {r.found_on}
+                            </time>
+                          ) : (
+                            "—"
+                          )}
+                          {sort === "match" && (
+                            <span className="block text-xs font-normal text-muted">
+                              {t(weekLabel(age), { count: age ?? 0 })}
+                            </span>
+                          )}
+                        </td>
+                        <td className="min-w-52 px-3 py-2">
+                          <Link
+                            className="font-semibold"
+                            prefetch={false}
+                            href={path({ role: r.id })}
+                          >
+                            {r.title}
+                          </Link>
+                          <p className="text-muted">
+                            {r.company}
+                            {r.stage ? " · " + t(jobStages[r.stage]) : ""}
+                          </p>
+                        </td>
+                        <td className="max-w-52 px-3 py-2 wrap-anywhere">
+                          {href ? (
+                            <a href={href} rel="noreferrer" target="_blank">
+                              {new URL(href).hostname} ↗
+                            </a>
+                          ) : (
+                            t("Unknown")
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2">{r.last_checked ?? "—"}</td>
+                        <td className="px-3 py-2">{t(availabilityLabels[r.availability])}</td>
+                        <td className="max-w-72 px-3 py-2">
+                          <span className="line-clamp-2">{r.relevance ?? "—"}</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              ))}
+            </table>
+          </div>
+        </>
       )}
       {!total && (
         <p className="text-muted">

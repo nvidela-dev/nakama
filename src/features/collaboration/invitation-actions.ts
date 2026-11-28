@@ -22,7 +22,12 @@ export async function invitePerson(
 ): Promise<InviteActionState> {
   return runAction("invitation.create", async (person) => {
     try {
-      const { token } = await issueApprovedInvitation(person, projectId, field(data, "email"), field(data,"role") || "member");
+      const { token } = await issueApprovedInvitation(
+        person,
+        projectId,
+        field(data, "email"),
+        field(data, "role") || "member",
+      );
       revalidatePath(`/projects/${projectId}`);
       return {
         token,

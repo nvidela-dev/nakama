@@ -28,7 +28,7 @@ test("owner edits project metadata, preserves guided answers, and confirms delet
   ).toBeVisible();
   await expect(form.getByRole("status")).toHaveText("Project updated.");
   await page.getByRole("button", { name: /Creative/ }).click();
-  await expect(page.locator(".stage-card")).toHaveCount(5);
+  await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
   // Reopen after a reload to test persisted project values and a fresh revision snapshot.
   await page.reload();
   await page.getByRole("button", { name: "Project actions", exact: true }).click();

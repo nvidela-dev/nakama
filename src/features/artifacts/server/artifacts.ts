@@ -5,10 +5,7 @@ import { normalizeFilename, truncateFilename } from "@/shared/contracts/download
 import { listPage, listPageSize, readListCursor } from "@/server/database/list-page";
 import { emptyArtifactFilters, type ArtifactPage } from "../model";
 import { selectedFlowSchema } from "@/features/guidance/server/schemas";
-import {
-  artifactRowSchema,
-  artifactFileSchema,
-} from "@/features/artifacts/server/schemas";
+import { artifactRowSchema, artifactFileSchema } from "@/features/artifacts/server/schemas";
 import { countSchema } from "@/server/database/row-schemas";
 import {
   artifactKindSchema,
@@ -124,7 +121,7 @@ async function detail(
     )
   )[0];
   if (!artifact) throw new ProjectError("Artifact not found.");
-  const {files,tasks,markdown_bytes,...metadata} = artifact;
+  const { files, tasks, markdown_bytes, ...metadata } = artifact;
   const markdown = markdown_bytes ? Buffer.from(markdown_bytes).toString("utf8") : null;
   const shirt =
     artifact.kind === "image"
@@ -586,7 +583,13 @@ export function artifactService(db: Database) {
         if (current.kind === "image" && current.files.length >= 6)
           throw new ProjectError("An image artifact can contain up to six images.");
         await snapshot(tx, person, current);
-        if (current.kind === "markdown") await retireFiles(tx,projectId,artifactId,current.files.map(file=>file.id));
+        if (current.kind === "markdown")
+          await retireFiles(
+            tx,
+            projectId,
+            artifactId,
+            current.files.map((file) => file.id),
+          );
         await tx.query(
           "INSERT INTO artifact_files(id,project_id,artifact_id,name,media_type,data,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)",
           [

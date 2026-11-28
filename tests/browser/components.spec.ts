@@ -761,6 +761,8 @@ test.describe("touch layout checks", () => {
       await page.goto(
         "/iframe.html?id=features-experiments-lab--changed-context&viewMode=story&globals=a11y.manual:!true;locale:es",
       );
+      await expect(page.getByRole("table", { name: "Experimentos" })).toBeVisible();
+      await page.getByRole("button", { name: "Tablero", exact: true }).tap();
       const board = page.getByRole("region", { name: "Tablero de experimentos" });
       await expect(board.getByRole("heading")).toHaveCount(5);
       const card = board.getByRole("button", {

@@ -73,13 +73,24 @@ export async function insertQuestionEvidence(
   );
 }
 
-const evidenceSchema = z.object({id,name:z.string(),media_type:artifactMediaTypeSchema,size:positive,revision:positive});
-export function readQuestionEvidence(tx: Queryable, projectId: string, nodeId: string,revisions:number[]) {
+const evidenceSchema = z.object({
+  id,
+  name: z.string(),
+  media_type: artifactMediaTypeSchema,
+  size: positive,
+  revision: positive,
+});
+export function readQuestionEvidence(
+  tx: Queryable,
+  projectId: string,
+  nodeId: string,
+  revisions: number[],
+) {
   return queryRows(
     tx,
     evidenceSchema,
     "SELECT id,name,media_type,size,revision FROM question_evidence WHERE project_id=$1 AND node_id=$2 AND revision=ANY($3::integer[])",
-    [projectId, nodeId,revisions],
+    [projectId, nodeId, revisions],
   );
 }
 

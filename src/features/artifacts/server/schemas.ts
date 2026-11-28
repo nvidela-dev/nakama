@@ -38,7 +38,7 @@ export const artifactBytesSchema = z.object({ data: z.instanceof(Uint8Array) }) 
 >;
 
 export const artifactDetailRowSchema = artifactRowSchema.extend({
-  files: z.array(artifactFileSchema.extend({author:z.string().nullable()})),
-  markdown_bytes:z.instanceof(Uint8Array).nullable(),
+  files: z.array(artifactFileSchema.extend({ author: z.string().nullable() })),
+  markdown_bytes: z.instanceof(Uint8Array).nullable(),
   tasks: z.array(artifactTaskSchema),
 }) satisfies z.ZodType<Omit<ArtifactDetail, "markdown" | "shirt">>;

@@ -25,7 +25,8 @@ const MarkdownReader = dynamic(
 );
 
 export function ArtifactOutputPanel({
-  artifact,readOnly=false,
+  artifact,
+  readOnly = false,
   images,
   pending,
   upload,
@@ -35,7 +36,8 @@ export function ArtifactOutputPanel({
   setImage,
   onRemove,
 }: {
-  artifact: ArtifactDetail;readOnly?:boolean;
+  artifact: ArtifactDetail;
+  readOnly?: boolean;
   images: ArtifactDetail["files"];
   pending: boolean;
   upload: React.RefObject<HTMLInputElement | null>;
@@ -145,7 +147,12 @@ export function ArtifactOutputPanel({
                     </span>
                   </Button>
                   <figcaption className={"flex flex-wrap items-center gap-3 py-2 text-[11px]"}>
-                    <span className={"[flex:1_1_100%] wrap-anywhere text-muted"}>{file.name} {file.author && <small>{t("Uploaded by {name}",{name:file.author})}</small>}</span>
+                    <span className={"[flex:1_1_100%] wrap-anywhere text-muted"}>
+                      {file.name}{" "}
+                      {file.author && (
+                        <small>{t("Uploaded by {name}", { name: file.author })}</small>
+                      )}
+                    </span>
                     <a
                       href={
                         artifactFileUrl(artifact.project_id, artifact.id, file.id) + "?download=1"
@@ -157,15 +164,17 @@ export function ArtifactOutputPanel({
                     >
                       {t("Download")}
                     </a>
-                    {!readOnly && <Button
-                      type="button"
-                      variant="ghost"
-                      className={"min-h-11 hover:[background:var(--theme-overlay,#ffffff0a)]"}
-                      disabled={pending}
-                      onClick={() => setRemoveFile(file.id)}
-                    >
-                      {t("Remove")}
-                    </Button>}
+                    {!readOnly && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className={"min-h-11 hover:[background:var(--theme-overlay,#ffffff0a)]"}
+                        disabled={pending}
+                        onClick={() => setRemoveFile(file.id)}
+                      >
+                        {t("Remove")}
+                      </Button>
+                    )}
                   </figcaption>
                 </figure>
               ))}
@@ -178,7 +187,12 @@ export function ArtifactOutputPanel({
                   "artifact-file-heading flex items-center justify-between gap-3 flex-wrap mb-5.5 text-[12px] wrap-anywhere"
                 }
               >
-                <span>{artifact.files[0].name} {artifact.files[0].author && <small>{t("Uploaded by {name}",{name:artifact.files[0].author})}</small>}</span>
+                <span>
+                  {artifact.files[0].name}{" "}
+                  {artifact.files[0].author && (
+                    <small>{t("Uploaded by {name}", { name: artifact.files[0].author })}</small>
+                  )}
+                </span>
                 <ButtonLink
                   variant="secondary"
 
@@ -214,32 +228,34 @@ export function ArtifactOutputPanel({
               </p>
             </div>
           )}
-          {!readOnly && <div className={"artifact-upload mt-6 grid gap-2 p-4 border border-line rounded-[8px]"}>
-            <label htmlFor="artifact-upload">
-              {t(artifact.kind === "image" ? "Upload images" : "Upload / replace Markdown")}
-            </label>
-            <Input
-              ref={upload}
-              id="artifact-upload"
-              type="file"
-              disabled={pending}
-              multiple={artifact.kind === "image"}
-              accept={
-                artifact.kind === "image"
-                  ? "image/png,image/jpeg,image/webp,image/gif"
-                  : ".md,.markdown,text/markdown"
-              }
-              onChange={(event) => uploadFiles(Array.from(event.target.files ?? []))}
-              className={"max-w-full"}
-            />
-            <small className={"text-[11px] text-muted"}>
-              {t(
-                artifact.kind === "image"
-                  ? "Up to six PNG, JPEG, WebP, or GIF images, 2 MB each."
-                  : "UTF-8 .md or .markdown, up to 500 KB. A new upload replaces the previous document.",
-              )}
-            </small>
-          </div>}
+          {!readOnly && (
+            <div className={"artifact-upload mt-6 grid gap-2 p-4 border border-line rounded-[8px]"}>
+              <label htmlFor="artifact-upload">
+                {t(artifact.kind === "image" ? "Upload images" : "Upload / replace Markdown")}
+              </label>
+              <Input
+                ref={upload}
+                id="artifact-upload"
+                type="file"
+                disabled={pending}
+                multiple={artifact.kind === "image"}
+                accept={
+                  artifact.kind === "image"
+                    ? "image/png,image/jpeg,image/webp,image/gif"
+                    : ".md,.markdown,text/markdown"
+                }
+                onChange={(event) => uploadFiles(Array.from(event.target.files ?? []))}
+                className={"max-w-full"}
+              />
+              <small className={"text-[11px] text-muted"}>
+                {t(
+                  artifact.kind === "image"
+                    ? "Up to six PNG, JPEG, WebP, or GIF images, 2 MB each."
+                    : "UTF-8 .md or .markdown, up to 500 KB. A new upload replaces the previous document.",
+                )}
+              </small>
+            </div>
+          )}
           {!readOnly && removeFile && (
             <div className={"artifact-remove-confirm border border-pink p-3 mt-3 text-[12px]"}>
               <p className={"mb-[1em] mt-0"}>

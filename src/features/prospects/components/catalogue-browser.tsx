@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { CatalogueToolbar } from "./catalogue-toolbar";
+import { Select } from "@/shared/ui/controls";
 import { Feedback } from "@/shared/ui/feedback";
 import { useT } from "@/shared/i18n/provider";
 import type { ActionState } from "@/shared/contracts/action-state";
@@ -47,6 +48,8 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
   const count = Object.values(listing.counts).reduce((a, b) => a + b, 0);
   const legacyLane = (listing.counts.in_progress ?? 0) > 0;
   const boardStages = legacyLane ? [...availableStages, "in_progress" as const] : availableStages;
+  const [selectedLane, setSelectedLane] = useState<BusinessCard["status"]>();
+  const lane = boardStages.find((stage) => stage === selectedLane) ?? boardStages[0];
   function move(card: BusinessCard, status: SalesStage) {
     if (
       pending ||
@@ -57,9 +60,14 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
       return;
     start(async () => {
       try {
-        setFeedback(
-          await updateProspect({ type: "stage", id: card.id, revision: card.revision, status }),
-        );
+        const result = await updateProspect({
+          type: "stage",
+          id: card.id,
+          revision: card.revision,
+          status,
+        });
+        setFeedback(result);
+        if (result.success) setSelectedLane(status);
       } catch {
         setFeedback({ error: "Unable to save. Please try again." });
       }
@@ -124,6 +132,29 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
             .join(" · ")}
         </span>
         <SalesSummary summary={card} t={t} compact />
+        {card.status !== "assess_fit" && (
+          <label className="grid gap-1 text-xs">
+            {t("Move to stage")}
+            <Select
+              aria-label={t("Move {name} to stage", { name: card.name })}
+              className="min-h-11 min-w-0 w-full rounded border border-line bg-panel p-2"
+              disabled={pending}
+              value={card.status}
+              onChange={(event) => move(card, event.target.value as SalesStage)}
+            >
+              {boardStages
+                .filter(
+                  (stage) =>
+                    stage === card.status || (stage !== "assess_fit" && stage !== "in_progress"),
+                )
+                .map((stage) => (
+                  <option key={stage} value={stage}>
+                    {t(statusLabel[stage])}
+                  </option>
+                ))}
+            </Select>
+          </label>
+        )}
       </li>
     );
   }
@@ -151,7 +182,21 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
       <Feedback state={feedback} />
       {board ? (
         <div className="overflow-x-auto pb-3" tabIndex={0} role="region" aria-label={t("My board")}>
-          <div className="grid grid-flow-col auto-cols-[minmax(13.5rem,1fr)] gap-3">
+          <label className="mb-2 grid gap-1 text-xs min-[641px]:hidden">
+            {t("Board stage")}
+            <Select
+              className="min-h-11 w-full rounded border border-line bg-panel p-2"
+              value={lane}
+              onChange={(event) => setSelectedLane(event.target.value as BusinessCard["status"])}
+            >
+              {boardStages.map((stage) => (
+                <option value={stage} key={stage}>
+                  {t(statusLabel[stage])} ({listing.counts[stage] ?? 0})
+                </option>
+              ))}
+            </Select>
+          </label>
+          <div className="grid gap-3 min-[641px]:grid-flow-col min-[641px]:auto-cols-[minmax(13.5rem,1fr)]">
             {boardStages.map((stage) => {
               const cards = listing.cards.filter((c) => c.status === stage),
                 total = listing.counts[stage] ?? 0;
@@ -171,7 +216,7 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
                     setHover(null);
                     setDragged(null);
                   }}
-                  className={`min-w-0 min-h-36 rounded-xl border p-2.5 bg-[var(--theme-surface)] ${hover === stage ? "border-lime" : "border-line"}`}
+                  className={`${lane === stage ? "" : "max-[640px]:hidden"} min-w-0 min-h-36 rounded-xl border p-2.5 bg-[var(--theme-surface)] ${hover === stage ? "border-lime" : "border-line"}`}
                 >
                   <h3 className="mb-3 flex justify-between gap-2 font-semibold">
                     <span>{t(statusLabel[stage])}</span>
@@ -232,6 +277,30 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
                   <td className="p-2">{t(statusLabel[card.status])}</td>
                   <td className="p-2">
                     <SalesSummary summary={card} t={t} compact />
+                    {card.status !== "assess_fit" && (
+                      <label className="grid gap-1 text-xs">
+                        {t("Move to stage")}
+                        <Select
+                          aria-label={t("Move {name} to stage", { name: card.name })}
+                          className="min-h-11 min-w-0 w-full rounded border border-line bg-panel p-2"
+                          disabled={pending}
+                          value={card.status}
+                          onChange={(event) => move(card, event.target.value as SalesStage)}
+                        >
+                          {boardStages
+                            .filter(
+                              (stage) =>
+                                stage === card.status ||
+                                (stage !== "assess_fit" && stage !== "in_progress"),
+                            )
+                            .map((stage) => (
+                              <option key={stage} value={stage}>
+                                {t(statusLabel[stage])}
+                              </option>
+                            ))}
+                        </Select>
+                      </label>
+                    )}
                   </td>
                   <td className="p-2">
                     {(card.mine || (owner && card.unassigned)) && !card.on_board && (

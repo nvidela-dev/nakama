@@ -31,7 +31,7 @@ test("private capture, invitation, guided editing, conflict, and removal on real
   await page.reload();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Creative/ }).click();
-  await expect(page.locator(".stage-card")).toHaveCount(5);
+  await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
   await page.locator(".project-people-panel > summary").click();
   await page.getByLabel("Approved person").selectOption(friendEmail);
   await page.getByRole("button", { name: "Create invitation link" }).click();
@@ -60,7 +60,7 @@ test("private capture, invitation, guided editing, conflict, and removal on real
   await page.getByLabel("Where does this stand?").selectOption("answered");
   await page.getByRole("button", { name: "Save answer" }).click();
   await expect(page).toHaveURL(`${projectPath}?stage=imagine`);
-  await expect(page.locator(".node-tree")).toBeVisible();
+  await expect(page.locator(".journey table:visible")).toBeVisible();
   await friend
     .getByLabel("Your answer, learning, or uncertainty")
     .fill("A friend’s different draft.");
@@ -73,7 +73,7 @@ test("private capture, invitation, guided editing, conflict, and removal on real
   await friend.getByRole("button", { name: "Keep my version" }).click();
   await friend.getByRole("button", { name: "Save answer" }).click();
   await expect(friend).toHaveURL(`${projectPath}?stage=imagine`);
-  await expect(friend.locator(".node-tree")).toBeVisible();
+  await expect(friend.locator(".journey table:visible")).toBeVisible();
   await friend.goto(nodePath);
   await expect(friend.getByLabel("Your answer, learning, or uncertainty")).toHaveValue(
     "A friend’s different draft.",

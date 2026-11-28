@@ -190,7 +190,7 @@ test("browser tasks, explicit subtree operations, conflicts, and preserved guide
   await expect(list.locator(".task-number").first()).toHaveText("1");
   await page.getByRole("tab", { name: "Project flow", exact: true }).click();
   await page.getByRole("button", { name: /Creative/ }).click();
-  await expect(page.locator(".stage-card")).toHaveCount(5);
+  await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
   for (const width of [1440, 2048, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     const workspace = await page.locator(".workspace-columns").boundingBox();

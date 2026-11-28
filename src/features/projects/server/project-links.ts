@@ -3,7 +3,11 @@ import { projectLinkSchema } from "./schemas";
 import { queryRows } from "@/server/database/query";
 import { z } from "zod";
 import type { Database } from "@/server/database/database";
-import { withProjectRead, type ProjectRead, requireProjectEditor } from "@/server/database/membership";
+import {
+  withProjectRead,
+  type ProjectRead,
+  requireProjectEditor,
+} from "@/server/database/membership";
 import { ProjectError } from "@/shared/contracts/errors";
 import { type Actor } from "@/shared/contracts/actor";
 import type { ProjectLinks } from "@/features/projects/model";
@@ -41,7 +45,8 @@ export function projectLinksService(db: Database) {
     await db.transaction(async (tx) => {
       // Serialize graph edits so concurrent opposite edges cannot both pass the cycle check.
       if (!remove) await tx.query("SELECT pg_advisory_xact_lock(734922)");
-      for (const id of [...new Set([sourceId, childId])].sort()) await requireProjectEditor(tx, person, id);
+      for (const id of [...new Set([sourceId, childId])].sort())
+        await requireProjectEditor(tx, person, id);
       if (sourceId === childId) throw new ProjectError("A project cannot spawn itself.");
       if (remove) {
         await tx.query("DELETE FROM project_links WHERE source_id=$1 AND child_id=$2", [

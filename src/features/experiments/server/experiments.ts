@@ -288,7 +288,7 @@ export function experimentService(db: Database) {
       }),
     create: (actor: Actor, projectId: string, input: unknown) =>
       db.transaction(async (tx) => {
-        await lockProject(tx, actor, projectId,"write");
+        await lockProject(tx, actor, projectId, "write");
         await requireReady(tx);
         const plan = planSchema.safeParse(input);
         if (!plan.success) throw new ProjectError("Enter a claim, method and success criteria.");
@@ -307,7 +307,7 @@ export function experimentService(db: Database) {
       }),
     change: (actor: Actor, projectId: string, id: string, revision: number, input: unknown) =>
       db.transaction(async (tx) => {
-        await lockProject(tx, actor, projectId,"write");
+        await lockProject(tx, actor, projectId, "write");
         await requireReady(tx);
         const current = (await snapshot(tx, projectId)).find((e) => e.id === id);
         if (!current) throw new ProjectError("Experiment not found.");
@@ -476,7 +476,7 @@ export function experimentService(db: Database) {
       }),
     brief: (actor: Actor, projectId: string, id: string, runId: string) =>
       db.transaction(async (tx) => {
-        await lockProject(tx, actor, projectId,"read");
+        await lockProject(tx, actor, projectId, "read");
         await requireReady(tx);
         const e = (await snapshot(tx, projectId)).find((e) => e.id === id);
         const r = e?.runs.find((r) => r.id === runId);
