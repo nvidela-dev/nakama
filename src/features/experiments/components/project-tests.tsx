@@ -21,11 +21,13 @@ export function ProjectTests({
   questions,
   prompts,
   names,
+  readOnly = false,
 }: {
   projectId: string;
   questions: { id: string; label: string; stageId: string }[];
   prompts?: ExperimentPrompts | undefined;
   names: Record<string, string | null>;
+  readOnly?: boolean;
 }) {
   const t = useT();
   const active = useSearchParams().get("view") === "tests";
@@ -56,6 +58,7 @@ export function ProjectTests({
         questions={questions}
         prompts={prompts}
         names={names}
+        readOnly={readOnly}
         save={saveExperiment}
         reload={reloadExperiments}
         exportBrief={exportExperimentBrief}

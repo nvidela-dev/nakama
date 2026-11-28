@@ -16,6 +16,7 @@ export function Discussion({
   comments,
   userId,
   owner,
+  readOnly = false,
   olderHref,
   latestHref,
 }: {
@@ -25,6 +26,7 @@ export function Discussion({
   comments: Page<Comment>;
   userId: string;
   owner: boolean;
+  readOnly?: boolean;
   olderHref?: string | undefined;
   latestHref?: string | undefined;
 }) {
@@ -70,6 +72,7 @@ export function Discussion({
               projectId={projectId}
               userId={userId}
               owner={owner}
+              readOnly={readOnly}
             />
           ))}
         </ol>
@@ -86,14 +89,16 @@ export function Discussion({
           {t("Older comments")}
         </Link>
       )}
-      <CommentComposer
-        action={action}
-        content={content}
-        onContentChange={setContent}
-        pending={pending}
-        state={state}
-        loadReferences={loadReferences}
-      />
+      {!readOnly && (
+        <CommentComposer
+          action={action}
+          content={content}
+          onContentChange={setContent}
+          pending={pending}
+          state={state}
+          loadReferences={loadReferences}
+        />
+      )}
     </Panel>
   );
 }

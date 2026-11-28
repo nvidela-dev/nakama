@@ -2,7 +2,7 @@
 import { ArtifactOutputPanel } from "./artifact-output-panel";
 import { artifactUploadByteLimit } from "@/features/artifacts/model";
 import { ConflictBanner } from "@/shared/ui/form-patterns";
-import { StatusMessage } from "@/shared/ui/panel";
+import { Panel,StatusMessage } from "@/shared/ui/panel";
 import { ConfirmByName } from "@/shared/ui/form-patterns";
 import { ArtifactLightbox } from "./artifact-lightbox";
 import { ArtifactTaskListForm } from "./artifact-task-list-form";
@@ -45,9 +45,11 @@ const draftOf = (a: ArtifactDetail) => ({
 export function ArtifactEditor({
   initial,
   stages,
+  readOnly = false,
 }: {
   initial: ArtifactDetail;
   stages: { id: string; name: string }[];
+  readOnly?: boolean;
 }) {
   const t = useT(),
     router = useRouter();
@@ -177,7 +179,52 @@ export function ArtifactEditor({
         "artifact-detail grid grid-cols-[minmax(0,_1fr)_340px] gap-6 items-start max-[1000px]:grid-cols-[minmax(0,_1fr)]"
       }
     >
-      {shirtDraft && artifact.shirt ? (
+      {!!artifact.versions?.length && (
+        <Panel className="min-w-0 col-span-full">
+          <details>
+            <summary className="cursor-pointer">{t("Version history")}</summary>
+            <ol className="space-y-3 pt-3">
+              {artifact.versions.map((version) => (
+                <li key={version.version}>
+                  <strong>
+                    {t("Version")} {version.version}
+                  </strong>
+                  {version.github_url && (
+                    <a
+                      className="ml-2 underline"
+                      href={version.github_url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t("Open")}
+                    </a>
+                  )}
+                  <ul className="space-y-1">
+                    {version.files.map((file) => (
+                      <li key={file.id}>
+                        <a
+                          className="underline break-all"
+                          href={artifactFileUrl(artifact.project_id, artifact.id, file.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {file.name}
+                        </a>
+                        {file.author && (
+                          <small className="ml-2">
+                            {t("Uploaded by {name}", { name: file.author })}
+                          </small>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </Panel>
+      )}
+      {!readOnly && shirtDraft && artifact.shirt ? (
         <ShirtStudio
           artifact={artifact}
           design={shirtDraft}
@@ -189,7 +236,7 @@ export function ArtifactEditor({
           onRemove={(file) => run("remove-file", file)}
         />
       ) : (
-        <ArtifactOutputPanel
+        <ArtifactOutputPanel readOnly={readOnly}
           artifact={artifact}
           images={images}
           pending={pending}
@@ -201,6 +248,21 @@ export function ArtifactEditor({
           onRemove={(id) => run("remove-file", id)}
         />
       )}
+      {readOnly ? (
+        <Panel>
+          <h2>{t("Details")}</h2>
+          <p className="whitespace-pre-wrap wrap-anywhere">{artifact.description}</p>
+          {artifact.tasks.length > 0 && (
+            <ul className="grid gap-1 pl-4">
+              {artifact.tasks.map((task) => (
+                <li key={task.id}>
+                  {task.title} · {t(task.status)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      ) : (
       <aside
         className={
           "artifact-details-column min-w-0 grid gap-4.5 max-[1000px]:grid-cols-[repeat(auto-fit,_minmax(min(100%,_280px),_1fr))]"
@@ -257,7 +319,7 @@ export function ArtifactEditor({
         >
           <summary
             className={
-              "focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-lime focus-visible:outline-offset-5 cursor-pointer text-pink"
+              "artifact-danger border-t border-t-line pt-3.5 text-[12px] max-[1000px]:[grid-column:1/-1]"
             }
           >
             {t("Delete artifact")}
@@ -284,7 +346,7 @@ export function ArtifactEditor({
             />
           </FormStack>
         </details>
-      </aside>
+      </aside>)}
       <ArtifactLightbox
         image={image}
         closeImage={closeImage}

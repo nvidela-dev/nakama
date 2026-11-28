@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { saveAnswer, type GuidanceActionState } from "../actions";
 import type { FlowNode, NodeStatus } from "../model/flows";
+import { Input } from "@/shared/ui/controls";
 import type { Answer, Revision } from "../model/types";
 const initial: GuidanceActionState = {};
 export function AnswerEditor({
@@ -27,6 +28,7 @@ export function AnswerEditor({
   historyBefore,
   names,
   backHref,
+  readOnly = false,
 }: {
   projectId: string;
   node: FlowNode;
@@ -36,6 +38,7 @@ export function AnswerEditor({
   historyBefore?: string | undefined;
   names: Record<string, string>;
   backHref: string;
+  readOnly?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -46,8 +49,11 @@ export function AnswerEditor({
   const [dirty, setDirty] = useState(false);
   const [reconciled, setReconciled] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const evidenceInput = useRef<HTMLInputElement>(null);
+  const [evidence, setEvidence] = useState<File | null>(null);
   const [state, action, pending] = useActionState(
     async (previous: GuidanceActionState, data: FormData) => {
+      if (evidence) data.set("evidence", evidence);
       const result = await saveAnswer(projectId, node.id, previous, data);
       if (result.savedRevision) {
         setRevision(result.savedRevision);
@@ -113,6 +119,26 @@ export function AnswerEditor({
           {t("Something earlier changed. Revisit this answer with what you know now.")}{" "}
         </p>
       )}
+      {readOnly ? (
+        answer ? (
+          <div className="grid gap-2">
+            <strong>
+              {t(answer.status)} · {t("Revision")} {answer.revision}
+            </strong>
+            <small className="text-muted">
+              {t("Saved by {name}", { name: names[answer.updated_by] ?? t("a former member") })}
+            </small>
+            {answer.choice && (
+              <p>
+                {t("Direction:")} {t(answer.choice)}
+              </p>
+            )}
+            <p className="whitespace-pre-wrap wrap-anywhere">{answer.content || t("(No text)")}</p>
+          </div>
+        ) : (
+          <p>{t("unanswered")}</p>
+        )
+      ) : (
       <FormStack
         action={action}
         className="answer-form [&_label]:text-[13px] [&_label]:text-ink lg:compact:[&_#answer]:min-h-37.5 min-w-0 [&_>_textarea]:w-full [&_>_textarea]:min-w-0 [&_>_textarea]:max-w-full [&_>_select]:w-full [&_>_select]:min-w-0 [&_>_select]:max-w-full"
@@ -142,6 +168,37 @@ export function AnswerEditor({
             setDirty(true);
           }}
         />
+          <label>
+            {t("Attach evidence")}
+            <Input
+              type="file"
+              ref={evidenceInput}
+              name="evidence"
+              aria-describedby="answer-evidence-limits"
+              accept=".md,.markdown,.png,.jpg,.jpeg,.webp,.gif"
+              disabled={pending}
+              onChange={(event) => {
+                setEvidence(event.target.files?.[0] ?? null);
+                setDirty(true);
+              }}
+            />
+          </label>
+          <small id="answer-evidence-limits" className="text-muted">
+            {t("Images up to 2 MB or Markdown up to 500 KB. Evidence is attached when you save.")}
+          </small>
+          {evidence && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending}
+              onClick={() => {
+                setEvidence(null);
+                if (evidenceInput.current) evidenceInput.current.value = "";
+              }}
+            >
+              {t("Remove pending evidence")} · {evidence.name}
+            </Button>
+          )}
         <Feedback
           state={{
             ...(state.error ? { error: state.error } : {}),
@@ -216,9 +273,9 @@ export function AnswerEditor({
             {pending ? t("Saving") : dirty ? t("Unsaved changes") : t("Up to date")}
           </span>
         </div>
-      </FormStack>
+      </FormStack>)}
       {(history.length > 0 || historyBefore) && (
-        <AnswerHistory
+        <AnswerHistory projectId={projectId} nodeId={node.id}
           latestHref={historyBefore ? projectPageHref(backHref, { node: node.id }) : undefined}
           olderHref={
             hasOlderHistory

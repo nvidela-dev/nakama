@@ -25,6 +25,7 @@ const empty: Plan = {
   nodeId: "",
 };
 type Props = {
+  readOnly?: boolean;
   projectId: string;
   initial: Experiment[];
   questions: { id: string; label: string; stageId: string }[];
@@ -108,6 +109,7 @@ export function ExperimentLab({
   initialNode,
   initialClaim = "",
   startNew = false,
+  readOnly = false,
   prompts,
   names = {},
   save,
@@ -117,7 +119,7 @@ export function ExperimentLab({
   const t = useT();
   const [items, setItems] = useState(initial),
     [selected, setSelected] = useState(initial[0]?.id ?? ""),
-    [creating, setCreating] = useState(startNew || !initial.length),
+    [creating, setCreating] = useState(!readOnly && (startNew || !initial.length)),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [brief, setBrief] = useState("");
@@ -158,6 +160,7 @@ export function ExperimentLab({
     children: ReactNode,
     reset = true,
   ) {
+    if (readOnly) return null;
     return (
       <form
         className="grid gap-3"
@@ -238,9 +241,11 @@ export function ExperimentLab({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setCreating(!creating)}>
-            {t(creating ? "Close new iteration" : "New iteration")}
-          </Button>
+          {!readOnly && (
+            <Button onClick={() => setCreating(!creating)}>
+              {t(creating ? "Close new iteration" : "New iteration")}
+            </Button>
+          )}
           <Button
             variant="secondary"
             disabled={busy}
@@ -305,7 +310,7 @@ export function ExperimentLab({
           )}
         </p>
       </details>
-      {creating && (
+      {!readOnly && creating && (
         <section className="rounded-[18px] border border-line p-4 bg-panel">
           <h3 className="text-[18px] mb-3">{t("Plan an iteration")}</h3>
           <LabPath />

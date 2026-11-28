@@ -74,6 +74,13 @@ export function InviteForm({ projectId, candidates }: { projectId: string; candi
           </option>
         ))}
       </Select>
+      <label>
+        {t("Project role")}
+        <Select name="role" defaultValue="member" disabled={pending || !candidates.length}>
+          <option value="member">{t("Collaborator")}</option>
+          <option value="viewer">{t("Viewer")}</option>
+        </Select>
+      </label>
       {!candidates.length && (
         <p className={"muted m-0 text-muted text-[11px]"}>
           {t("No approved people available to invite.")}

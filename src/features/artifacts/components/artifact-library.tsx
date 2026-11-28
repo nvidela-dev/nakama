@@ -29,13 +29,20 @@ export function ArtifactLibrary({
   pageStatus,
   searching = false,
   hasFilters = false,
+  readOnly = false,
 }: {
   filterControls?: ReactNode;
   pageStatus?: ReactNode;
   searching?: boolean;
   hasFilters?: boolean;
+  readOnly?: boolean;
   items: ArtifactCard[];
-  projects: { id: string; name: string; flow_id?: string | null }[];
+  projects: {
+    id: string;
+    name: string;
+    flow_id?: string | null;
+    role?: "owner" | "member" | "viewer";
+  }[];
   projectId?: string;
   stages?: { id: string; name: string }[];
   stageId?: string | undefined;
@@ -45,6 +52,7 @@ export function ArtifactLibrary({
   const [filters, setFilters] = useState(emptyArtifactFilters);
   const { search, kind, status, project } = filters;
   const [editing, setEditing] = useState(false);
+  const editableProjects = projects.filter(p => p.role !== "viewer");
   const searchQuery = useDeferredValue(search.trim().toLowerCase());
   const visible = useMemo(
     () =>
@@ -93,14 +101,17 @@ export function ArtifactLibrary({
             {t("Plans, designs, documents, and software produced by your projects.")}
           </p>
         </div>
-        <Button
-          type="button"
-          disabled={!projects.length}
-          onClick={() => setEditing(true)}
-          className={"max-[700px]:w-full"}
-        >
-          {t("New artifact")}
-        </Button>
+        {!readOnly && editableProjects.length > 0 && (
+          <Button
+            type="button"
+            ref={opener}
+            disabled={!projects.length}
+            onClick={() => setEditing(true)}
+            className={"max-[700px]:w-full"}
+          >
+            {t("New artifact")}
+          </Button>
+        )}
       </div>
       {filterControls ?? (
         <ArtifactFilterControls
@@ -140,10 +151,10 @@ export function ArtifactLibrary({
           ))}
         </div>
       )}
-      {editing && (
+      {!readOnly && editing && (
         <CreateArtifactDialog
           items={items}
-          projects={projects}
+          projects={editableProjects}
           projectId={projectId}
           stages={stages}
           stageId={stageId}

@@ -1,11 +1,11 @@
 import { artifactUploadByteLimit } from "@/features/artifacts/model";
 import { artifactDetailRowSchema } from "./schemas";
 import { lockProject } from "@/server/database/membership";
+import { normalizeFilename, truncateFilename } from "@/shared/contracts/download-filename";
 import { listPage, listPageSize, readListCursor } from "@/server/database/list-page";
 import { emptyArtifactFilters, type ArtifactPage } from "../model";
 import { selectedFlowSchema } from "@/features/guidance/server/schemas";
 import {
-  artifactBytesSchema,
   artifactRowSchema,
   artifactFileSchema,
 } from "@/features/artifacts/server/schemas";
@@ -51,6 +51,56 @@ export class ArtifactConflictError extends ProjectError {
     );
   }
 }
+const versionSchema = z.object({
+  version: z.number().int().positive(),
+  files: z.array(artifactFileSchema.extend({ author: z.string().nullable() })),
+  github_url: z.string().nullable(),
+});
+async function versions(tx: Queryable, projectId: string, artifactId: string) {
+  return queryRows(
+    tx,
+    versionSchema,
+    `SELECT v.version,v.github_url,
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.name,'media_type',f.media_type,'size',f.size,'author',COALESCE(m.display_name,former.display_name)) ORDER BY ids.position)
+        FROM unnest(v.file_ids) WITH ORDINALITY AS ids(id,position)
+        JOIN LATERAL (
+          SELECT id,name,media_type,size,created_by FROM artifact_files WHERE project_id=v.project_id AND artifact_id=v.artifact_id AND id=ids.id
+          UNION ALL
+          SELECT id,name,media_type,size,created_by FROM artifact_retired_files WHERE project_id=v.project_id AND artifact_id=v.artifact_id AND id=ids.id
+        ) f ON true
+        LEFT JOIN project_memberships m ON m.project_id=v.project_id AND m.user_id=f.created_by
+        LEFT JOIN project_former_members former ON former.project_id=v.project_id AND former.user_id=f.created_by),'[]'::jsonb) AS files
+    FROM artifact_versions v WHERE v.project_id=$1 AND v.artifact_id=$2 ORDER BY v.version DESC`,
+    [projectId, artifactId],
+  );
+}
+async function snapshot(tx: Queryable, person: Actor, current: ArtifactDetail) {
+  if (!current.github_url && !current.files.length) return;
+  await tx.query(
+    `INSERT INTO artifact_versions (project_id,artifact_id,version,file_ids,github_url,superseded_by)
+    SELECT $1,$2,COALESCE(MAX(version),0)+1,$3,$4,$5
+    FROM artifact_versions WHERE project_id=$1 AND artifact_id=$2`,
+    [
+      current.project_id,
+      current.id,
+      current.files.map((f) => f.id),
+      current.github_url,
+      person.userId,
+    ],
+  );
+}
+async function retireFiles(tx: Queryable, projectId: string, artifactId: string, ids: string[]) {
+  if (!ids.length) return;
+  await tx.query(
+    `WITH retired AS (
+       DELETE FROM artifact_files WHERE project_id=$1 AND artifact_id=$2 AND id=ANY($3::uuid[])
+       RETURNING id,project_id,artifact_id,name,media_type,data,created_at,created_by
+     )
+     INSERT INTO artifact_retired_files (id,project_id,artifact_id,name,media_type,data,created_at,created_by)
+     SELECT id,project_id,artifact_id,name,media_type,data,created_at,created_by FROM retired`,
+    [projectId, artifactId, ids],
+  );
+}
 const columns =
   "a.id,a.project_id,p.name AS project_name,a.flow_id,a.stage_id,a.name,a.description,a.kind,a.status,a.github_url,a.revision,a.updated_at";
 async function detail(
@@ -64,28 +114,18 @@ async function detail(
       tx,
       artifactDetailRowSchema,
       `SELECT ${columns},
-      (SELECT COALESCE(jsonb_agg(jsonb_build_object('id',f.id,'name',f.name,'media_type',f.media_type,'size',f.size) ORDER BY f.created_at,f.id),'[]'::jsonb)
-         FROM artifact_files f WHERE f.project_id=a.project_id AND f.artifact_id=a.id) AS files,
+      (SELECT COALESCE(jsonb_agg(jsonb_build_object('id',f.id,'name',f.name,'media_type',f.media_type,'size',f.size,'author',COALESCE(m.display_name,former.display_name)) ORDER BY f.created_at,f.id),'[]'::jsonb)
+         FROM artifact_files f LEFT JOIN project_memberships m ON m.project_id=f.project_id AND m.user_id=f.created_by LEFT JOIN project_former_members former ON former.project_id=f.project_id AND former.user_id=f.created_by WHERE f.project_id=a.project_id AND f.artifact_id=a.id) AS files,
       (SELECT COALESCE(jsonb_agg(jsonb_build_object('id',t.id,'title',t.title,'status',t.status) ORDER BY t.position),'[]'::jsonb)
-         FROM artifact_tasks t WHERE t.project_id=a.project_id AND t.artifact_id=a.id) AS tasks
+         FROM artifact_tasks t WHERE t.project_id=a.project_id AND t.artifact_id=a.id) AS tasks,
+      (SELECT f.data FROM artifact_files f WHERE a.kind='markdown' AND f.project_id=a.project_id AND f.artifact_id=a.id ORDER BY f.created_at,f.id LIMIT 1) AS markdown_bytes
      FROM project_artifacts a JOIN projects p ON p.id=a.project_id WHERE a.project_id=$1 AND a.id=$2`,
       [projectId, artifactId],
     )
   )[0];
   if (!artifact) throw new ProjectError("Artifact not found.");
-  const { files, tasks } = artifact;
-  let markdown: string | null = null;
-  if (artifact.kind === "markdown" && files.length) {
-    const row = (
-      await queryRows(
-        tx,
-        artifactBytesSchema,
-        "SELECT data FROM artifact_files WHERE project_id=$1 AND artifact_id=$2 AND id=$3",
-        [projectId, artifactId, required(files[0]).id],
-      )
-    )[0];
-    markdown = Buffer.from(required(row).data).toString("utf8");
-  }
+  const {files,tasks,markdown_bytes,...metadata} = artifact;
+  const markdown = markdown_bytes ? Buffer.from(markdown_bytes).toString("utf8") : null;
   const shirt =
     artifact.kind === "image"
       ? ((
@@ -97,7 +137,14 @@ async function detail(
           )
         )[0] ?? null)
       : null;
-  return { ...artifact, tasks, files, markdown, shirt };
+  return {
+    ...metadata,
+    tasks,
+    files,
+    markdown,
+    shirt,
+    versions: await versions(tx, projectId, artifactId),
+  };
 }
 async function lock(
   tx: Queryable,
@@ -113,7 +160,7 @@ async function lock(
   return current;
 }
 async function validateUpload(kind: ArtifactKind, file: { name: string; data: Uint8Array }) {
-  let name = file.name.replace(/[\x00-\x1f\x7f/\\]/g, "_").slice(0, 180);
+  let name = normalizeFilename(file.name);
   if (!name || !file.data.length || file.data.length > artifactUploadByteLimit)
     throw new ProjectError("Choose a file up to 2 MB.");
   let mediaType: ArtifactMediaType;
@@ -153,7 +200,7 @@ async function validateUpload(kind: ArtifactKind, file: { name: string; data: Ui
           name,
         )
       )
-        name = name.replace(/\.[^.]*$/, "").slice(0, 170) + "." + extension;
+        name = truncateFilename(name.replace(/\.[^.]*$/, ""), 170) + "." + extension;
     } catch {
       throw new ProjectError("Choose a valid PNG, JPEG, WebP, or GIF image up to 2 MB.");
     }
@@ -413,6 +460,9 @@ export function artifactService(db: Database) {
           current.shirt?.layout.ink?.some((s) => s.tool === "paint"),
         );
         const flowId = await stageFlow(tx, projectId, data.stageId);
+        if (current.kind === "software" && url !== current.github_url) {
+          await snapshot(tx, person, current);
+        }
         await tx.query(
           "UPDATE project_artifacts SET name=$3,description=$4,flow_id=$5,stage_id=$6,status=$7,github_url=$8 WHERE project_id=$1 AND id=$2",
           [
@@ -533,13 +583,10 @@ export function artifactService(db: Database) {
       const { name, mediaType } = await validateUpload(kind, file);
       return db.transaction(async (tx) => {
         const current = await lock(tx, person, projectId, artifactId, revision);
-        if (current.kind === "markdown")
-          await tx.query("DELETE FROM artifact_files WHERE project_id=$1 AND artifact_id=$2", [
-            projectId,
-            artifactId,
-          ]);
-        else if (current.files.length >= 6)
+        if (current.kind === "image" && current.files.length >= 6)
           throw new ProjectError("An image artifact can contain up to six images.");
+        await snapshot(tx, person, current);
+        if (current.kind === "markdown") await retireFiles(tx,projectId,artifactId,current.files.map(file=>file.id));
         await tx.query(
           "INSERT INTO artifact_files(id,project_id,artifact_id,name,media_type,data,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)",
           [
@@ -575,10 +622,8 @@ export function artifactService(db: Database) {
           current.files.length - 1,
           current.shirt?.layout.ink?.some((s) => s.tool === "paint"),
         );
-        await tx.query(
-          "DELETE FROM artifact_files WHERE project_id=$1 AND artifact_id=$2 AND id=$3",
-          [projectId, artifactId, fileId],
-        );
+        await snapshot(tx, person, current);
+        await retireFiles(tx, projectId, artifactId, [fileId]);
         return updated(tx, person, projectId, artifactId);
       }),
     file: (person: Actor, projectId: string, artifactId: string, fileId: string) =>
@@ -590,7 +635,9 @@ export function artifactService(db: Database) {
           await queryRows(
             tx,
             artifactFileSchema.extend({ data: z.instanceof(Uint8Array) }),
-            "SELECT id,name,media_type,size,data FROM artifact_files WHERE project_id=$1 AND artifact_id=$2 AND id=$3",
+            `SELECT id,name,media_type,size,data FROM artifact_files WHERE project_id=$1 AND artifact_id=$2 AND id=$3
+            UNION ALL
+            SELECT id,name,media_type,size,data FROM artifact_retired_files WHERE project_id=$1 AND artifact_id=$2 AND id=$3`,
             [projectId, artifactId, fileId],
           )
         )[0];

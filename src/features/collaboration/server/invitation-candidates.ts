@@ -17,7 +17,7 @@ import { whitelistStore } from "@/features/access/server/whitelist";
 
 import { type InviteAudience } from "./invite-audience";
 /** Validate the one selected destination without enumerating every member's email addresses. */
-export async function issueApprovedInvitation(person: Actor, projectId: string, input: string) {
+export async function issueApprovedInvitation(person: Actor, projectId: string, input: string, role: string) {
   const db = database();
   await db.transaction((tx) => membership(tx, person, projectId, true));
   const email = input.trim().toLowerCase();
@@ -37,7 +37,7 @@ export async function issueApprovedInvitation(person: Actor, projectId: string, 
   )) {
     for (const user of page) userIds.push(user.id);
   }
-  return projectService(db).invite(person, projectId, email, userIds);
+  return projectService(db).invite(person, projectId, email, role, userIds);
 }
 export async function approvedInvitees({ person, members }: InviteAudience) {
   return observeAction("identity.candidates", async () => {

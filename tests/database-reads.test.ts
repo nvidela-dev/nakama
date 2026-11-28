@@ -106,7 +106,7 @@ test("services reject malformed notification, invitation, flow, revision, commen
     );
     await assert.rejects(
       artifactService(
-        corrupt(db, "SELECT data FROM artifact_files", "data", "PRIVATE INVALID BYTES"),
+        corrupt(db, "AS markdown_bytes", "markdown_bytes", "PRIVATE INVALID BYTES"),
       ).get(owner, projectId, artifactId),
       decodedError,
     );

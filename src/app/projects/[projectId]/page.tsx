@@ -92,8 +92,16 @@ export default async function ProjectPage({
     links,
     accessibleProjects,
   } = workspace;
+  const readOnly = project.role === "viewer";
+  const contributorNames = Object.fromEntries(
+    [...people.formerMembers, ...people.members].map((member) => [
+      member.user_id,
+      member.display_name,
+    ]),
+  );
   const taskPanel = tasks && (
     <ProjectTasks
+      readOnly={readOnly}
       projectId={projectId}
       initial={tasks}
       artifacts={artifactChoices}
@@ -102,6 +110,7 @@ export default async function ProjectPage({
   );
   const artifactLibrary = artifacts && (
     <ArtifactLibrary
+      readOnly={readOnly}
       items={artifacts}
       projects={[{ id: projectId, name: project.name, flow_id: guidance?.flow.id ?? null }]}
       projectId={projectId}
@@ -112,6 +121,7 @@ export default async function ProjectPage({
   const prompts = guidance ? experimentPrompts[guidance.flow.id] : undefined;
   const tests = (
     <ProjectTests
+      readOnly={readOnly}
       projectId={projectId}
       questions={
         guidance?.flow.stages.flatMap((stage) =>
@@ -120,9 +130,7 @@ export default async function ProjectPage({
             .map((node) => ({ id: node.id, label: t(node.label), stageId: stage.id })),
         ) ?? []
       }
-      names={Object.fromEntries(
-        people.members.map((member) => [member.user_id, member.display_name]),
-      )}
+      names={contributorNames}
       prompts={
         prompts
           ? {
@@ -179,9 +187,12 @@ export default async function ProjectPage({
         owner={project.role === "owner"}
       />
       <ProjectRelations
+        readOnly={readOnly}
         projectId={projectId}
         links={links}
-        projects={accessibleProjects.map(({ id, name }) => ({ id, name }))}
+        projects={accessibleProjects
+          .filter(({ role }) => role !== "viewer")
+          .map(({ id, name }) => ({ id, name }))}
       />
       <ProjectMembersPanel
         projectId={projectId}
@@ -205,6 +216,7 @@ export default async function ProjectPage({
   );
   const discussion = (
     <Discussion
+      readOnly={readOnly}
       key={`${projectId}:${targetStageId ?? "project"}:${targetNodeId ?? "stage"}`}
       projectId={projectId}
       target={target}
@@ -233,6 +245,7 @@ export default async function ProjectPage({
           >
             {project.name}
           </h1>
+          {readOnly && <span className="text-sm text-muted">{t("Viewer · Read-only")}</span>}
           {project.archived && <span className="text-sm text-muted">{t("Archived")}</span>}
         </div>
         <p
@@ -252,6 +265,7 @@ export default async function ProjectPage({
       </PageHeading>
       {guidance ? (
         <Journey
+          readOnly={readOnly}
           productionStages={productionStages[guidance.flow.id]}
           wideWork={focusedWork}
           projectId={projectId}
@@ -261,7 +275,7 @@ export default async function ProjectPage({
           history={history.slice(0, 25)}
           historyBefore={query.historyBefore}
           hasOlderHistory={history.length > 25}
-          names={Object.fromEntries(people.members.map((m) => [m.user_id, m.display_name]))}
+          names={contributorNames}
           sidebar={sidebar}
           discussion={discussion}
           tasks={taskPanel}
@@ -290,7 +304,11 @@ export default async function ProjectPage({
               tests={tests}
               activity={activityPanel}
             >
-              <FlowChooser projectId={projectId} />
+              {readOnly ? (
+                <p>{t("No flow has been selected yet.")}</p>
+              ) : (
+                <FlowChooser projectId={projectId} />
+              )}
             </ProjectWork>
           </div>
           {!focusedWork && (

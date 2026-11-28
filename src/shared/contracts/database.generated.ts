@@ -1,6 +1,6 @@
 // Generated from all SQL migrations by npm run db:types. Do not edit.
 // Database timestamps are Date; int8/numeric remain strings with node-postgres defaults.
-export const ActivityKindValues = ["project_created","project_edited","flow_selected","invitation_created","invitation_revoked","member_joined","member_removed","comment_created","comment_edited","comment_deleted","comment_moderated","task_created","task_edited","task_status_changed","task_deleted","tasks_imported","artifact_created","artifact_updated","artifact_deleted","project_archived","project_restored"] as const;
+export const ActivityKindValues = ["project_created","project_edited","flow_selected","invitation_created","invitation_revoked","member_joined","member_removed","comment_created","comment_edited","comment_deleted","comment_moderated","task_created","task_edited","task_status_changed","task_deleted","tasks_imported","artifact_created","artifact_updated","artifact_deleted","project_archived","project_restored","member_role_changed","ownership_transferred"] as const;
 export type ActivityKind = (typeof ActivityKindValues)[number];
 export const ArtifactKindValues = ["image","markdown","software"] as const;
 export type ArtifactKind = (typeof ArtifactKindValues)[number];
@@ -22,12 +22,14 @@ export const LabProposalStatusValues = ["pending","accepted","edited","rejected"
 export type LabProposalStatus = (typeof LabProposalStatusValues)[number];
 export const LabRunStatusValues = ["running","completed","cancelled"] as const;
 export type LabRunStatus = (typeof LabRunStatusValues)[number];
-export const MembershipRoleValues = ["owner","member"] as const;
+export const MembershipRoleValues = ["owner","member","viewer"] as const;
 export type MembershipRole = (typeof MembershipRoleValues)[number];
 export const MilestoneStatusValues = ["active","completed","archived"] as const;
 export type MilestoneStatus = (typeof MilestoneStatusValues)[number];
 export const NodeStatusValues = ["unanswered","draft","answered","skipped","blocked"] as const;
 export type NodeStatus = (typeof NodeStatusValues)[number];
+export const ProjectInvitationRoleValues = ["member","viewer"] as const;
+export type ProjectInvitationRole = (typeof ProjectInvitationRoleValues)[number];
 export const ProjectStateValues = ["active","parked","finished_enough"] as const;
 export type ProjectState = (typeof ProjectStateValues)[number];
 export const ProspectEventKindValues = ["assignment","call","message","reply","note","membership_ended","profile","stage"] as const;
@@ -63,6 +65,17 @@ export interface DatabaseRows {
     created_by: string;
     size: number;
   };
+  artifact_retired_files: {
+    id: string;
+    project_id: string;
+    artifact_id: string;
+    name: string;
+    media_type: ArtifactMediaType;
+    data: Uint8Array;
+    size: number | null;
+    created_at: Date;
+    created_by: string;
+  };
   artifact_tasks: {
     project_id: string;
     artifact_id: string;
@@ -70,6 +83,15 @@ export interface DatabaseRows {
     position: number;
     title: string;
     status: TaskStatus;
+  };
+  artifact_versions: {
+    project_id: string;
+    artifact_id: string;
+    version: number;
+    file_ids: string[];
+    github_url: string | null;
+    superseded_at: Date;
+    superseded_by: string;
   };
   comment_reads: {
     comment_id: string;
@@ -234,6 +256,11 @@ export interface DatabaseRows {
     selected_by: string;
     selected_at: Date;
   };
+  project_former_members: {
+    project_id: string;
+    user_id: string;
+    display_name: string;
+  };
   project_invitations: {
     id: string;
     project_id: string;
@@ -245,6 +272,7 @@ export interface DatabaseRows {
     accepted_by: string | null;
     accepted_at: Date | null;
     revoked_at: Date | null;
+    role: ProjectInvitationRole;
   };
   project_links: {
     source_id: string;
@@ -434,6 +462,18 @@ export interface DatabaseRows {
     research: unknown;
     linear_url: string | null;
     on_board: boolean;
+  };
+  question_evidence: {
+    id: string;
+    project_id: string;
+    node_id: string;
+    revision: number;
+    name: string;
+    media_type: ArtifactMediaType;
+    data: Uint8Array;
+    size: number | null;
+    created_at: Date;
+    created_by: string;
   };
   shirt_designs: {
     project_id: string;

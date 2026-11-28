@@ -3,7 +3,7 @@ import { AnswerHistory } from "./answer-history";
 export default { title: "Guidance/Answer history" } satisfies Meta;
 export const Revisions = {
   render: () => (
-    <AnswerHistory
+    <AnswerHistory projectId="example" nodeId="idea"
       olderHref="?historyBefore=3"
       history={[
         {

@@ -300,13 +300,13 @@ test("issuing an approved invitation checks current recipient membership inside 
     name: "Invitation scope",
     description: "Test membership during issue.",
   });
-  const first = await service.invite(alice, id, "bob@example.com", ["bob"]);
+  const first = await service.invite(alice, id, "bob@example.com", "member", ["bob"]);
   await service.accept(bob, first.token);
   await assert.rejects(
-    service.invite(alice, id, "bob@example.com", ["bob"]),
+    service.invite(alice, id, "bob@example.com", "member", ["bob"]),
     /already a project member/,
   );
-  await assert.rejects(service.invite(bob, id, "new@example.com", []));
+  await assert.rejects(service.invite(bob, id, "new@example.com", "member", []));
 });
 
 test("signed-in profile refresh changes only active roster labels and keeps historical attribution", async () => {

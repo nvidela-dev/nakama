@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import type { InviteAudience } from "@/features/collaboration/server/invite-audience";
 import { approvedInvitees } from "@/features/collaboration/server/invitation-candidates";
 import type { translator } from "@/shared/i18n/index";
-import { AccessButton } from "@/features/collaboration/components/access-button";
+import { AccessButton,MemberRoleControls } from "@/features/collaboration/components/access-button";
 import { InviteForm } from "@/features/collaboration/components/invite-form";
 async function OwnerInviteForm({
   projectId,
@@ -52,10 +52,10 @@ export function ProjectMembersPanel({
                 <strong className={"text-[11px] leading-[1.4] break-words"}>
                   {m.user_id === userId ? t("You") : m.display_name}
                 </strong>
-                <small className={"text-muted text-[11px] leading-[1.4]"}>{t(m.role)}</small>
+                <small className={"text-muted text-[11px] leading-[1.4]"}>{t(m.role === "member" ? "Collaborator" : m.role === "viewer" ? "Viewer" : "Owner")}</small>
               </div>
-              {owner && m.role === "member" && (
-                <AccessButton projectId={projectId} id={m.user_id} operation="remove" />
+              {owner && m.role !== "owner" && (<> <MemberRoleControls projectId={projectId} id={m.user_id} name={m.display_name} role={m.role} />
+                <AccessButton projectId={projectId} id={m.user_id} operation="remove" /></>
               )}
             </li>
           ))}

@@ -67,6 +67,7 @@ export default async function LabPage({
         </p>
       ) : (
         <ExperimentLab
+          readOnly={project.role === "viewer"}
           save={saveExperiment}
           reload={reloadExperiments}
           exportBrief={exportExperimentBrief}
@@ -86,7 +87,9 @@ export default async function LabPage({
                 }
               : undefined
           }
-          names={Object.fromEntries(people.members.map((m) => [m.user_id, m.display_name]))}
+          names={Object.fromEntries(
+            [...people.formerMembers, ...people.members].map((m) => [m.user_id, m.display_name]),
+          )}
         />
       )}
     </main>

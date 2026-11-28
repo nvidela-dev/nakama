@@ -27,6 +27,11 @@ export async function membership(
     throw new ProjectError("Project not found or access is no longer available.");
   return rows[0];
 }
+export async function requireProjectEditor(tx: Queryable, actor: Actor, projectId: string) {
+  const member = await membership(tx, actor, projectId);
+  if (member.role === "viewer") throw new ProjectError("You have read-only access to this project.");
+  return member;
+}
 /** Only the signed-in member's active roster entries can change. */
 export async function refreshMemberLabel(db: Queryable, actor: Actor, projectId?: string) {
   requireActor(actor);
@@ -70,7 +75,7 @@ export async function lockProject(
   projectId: string,
   mode: "read" | "write",
 ) {
-  const member = await membership(tx, person, projectId);
+  const member = mode === "write" ? await requireProjectEditor(tx,person,projectId) : await membership(tx,person,projectId);
   await tx.query(
     mode === "write"
       ? "SELECT id FROM projects WHERE id=$1 FOR UPDATE"

@@ -1,3 +1,4 @@
+import { encodeDownloadFilename } from "@/shared/contracts/download-filename";
 import { observeAction } from "@/server/observability/request-observability";
 import { telemetry } from "@/server/observability/observability";
 import { actor } from "@/features/access/server/auth";
@@ -16,7 +17,7 @@ export async function GET(
       const file = await artifactService(database()).file(person, projectId, artifactId, fileId);
       const download =
         new URL(request.url).searchParams.has("download") || file.media_type === "text/markdown";
-      const filename = encodeURIComponent(file.name).replace(/'/g, "%27");
+      const filename = encodeDownloadFilename(file.name);
       return new Response(new Uint8Array(file.data), {
         headers: {
           "Content-Type": file.media_type,

@@ -22,7 +22,7 @@ export async function invitePerson(
 ): Promise<InviteActionState> {
   return runAction("invitation.create", async (person) => {
     try {
-      const { token } = await issueApprovedInvitation(person, projectId, field(data, "email"));
+      const { token } = await issueApprovedInvitation(person, projectId, field(data, "email"), field(data,"role") || "member");
       revalidatePath(`/projects/${projectId}`);
       return {
         token,
@@ -46,7 +46,12 @@ export async function managePerson(
         await service.revoke(person, projectId, field(data, "id"));
       else if (field(data, "operation") === "remove")
         await service.remove(person, projectId, field(data, "id"));
-      else throw new ProjectError("Unknown action.");
+      else if (field(data, "operation") === "change-role")
+        await service.changeMemberRole(person, projectId, field(data, "id"), field(data, "role"));
+      else if (field(data, "operation") === "transfer") {
+        await service.transferOwnership(person, projectId, field(data, "id"));
+        revalidatePath("/projects");
+      } else throw new ProjectError("Unknown action.");
       revalidatePath(`/projects/${projectId}`);
       return { success: "Access updated." };
     } catch (error) {

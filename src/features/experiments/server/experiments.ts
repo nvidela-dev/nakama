@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { queryRows, required } from "@/server/database/query";
 import type { Database, Queryable } from "@/server/database/database";
-import { membership } from "@/server/database/membership";
+import { membership, requireProjectEditor } from "@/server/database/membership";
 import { ProjectError } from "@/shared/contracts/errors";
 import { type Actor } from "@/shared/contracts/actor";
 import { flows, isFlowId } from "@/features/guidance/model/flows";
@@ -202,8 +202,8 @@ async function snapshot(tx: Queryable, projectId: string): Promise<Experiment[]>
   );
 }
 async function authorize(tx: Queryable, actor: Actor, projectId: string) {
+  await requireProjectEditor(tx, actor, projectId);
   await tx.query("SELECT id FROM projects WHERE id=$1 FOR UPDATE", [projectId]);
-  await membership(tx, actor, projectId);
 }
 async function savePlan(
   tx: Queryable,
@@ -271,12 +271,12 @@ export function experimentService(db: Database) {
       }),
     available: (actor: Actor, projectId: string) =>
       db.transaction(async (tx) => {
-        await authorize(tx, actor, projectId);
+        await membership(tx, actor, projectId);
         return ready(tx);
       }),
     list: (actor: Actor, projectId: string) =>
       db.transaction(async (tx) => {
-        await authorize(tx, actor, projectId);
+        await membership(tx, actor, projectId);
         await requireReady(tx);
         return snapshot(tx, projectId);
       }),

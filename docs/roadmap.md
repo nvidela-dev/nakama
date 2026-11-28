@@ -545,3 +545,6 @@ The audit branch implements the four phases tracked under [AHA-198](https://line
 ## Collaborator display names · November 23, 2026
 
 The project roster reflects the public Clerk name a member last used in Nakama. A profile rename keeps the names recorded on earlier comments, activity, answer revisions and reviews. Membership continues to use the Clerk user ID.
+## Accepted: artifact versions and question evidence — 2026-11-23
+
+Retain previous outputs when files are replaced or the output changes on the same artifact, with no automatic trimming or expiry. Open earlier output through the current project access boundary. A different artifact always starts a separate history, even for identical filenames. Allow a supported image or Markdown file to be attached while answering a question, atomically with the revision save and with the existing size limits. Current permissions govern both file types; revoked collaborators cannot retrieve a direct link and prior contributions remain attributed for authorized members. These changes require migrations 038 and 039 before deploying matching code.

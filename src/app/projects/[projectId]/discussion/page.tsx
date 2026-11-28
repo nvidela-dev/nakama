@@ -53,6 +53,7 @@ export default async function TaskDiscussion({
         comments={comments}
         userId={person.userId}
         owner={project.role === "owner"}
+        readOnly={project.role === "viewer"}
         olderHref={
           comments.next
             ? `/projects/${projectId}/discussion?commentsBefore=${encodeURIComponent(comments.next)}`

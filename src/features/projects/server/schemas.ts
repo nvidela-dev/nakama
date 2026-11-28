@@ -6,17 +6,18 @@ import { id } from "@/server/database/row-schemas";
 export const invitationSchema = z.object({
   id,
   email: z.string(),
+  role: z.enum(["member","viewer"]),
   expires_at: z.date(),
   accepted_at: z.date().nullable(),
   revoked_at: z.date().nullable(),
 }) satisfies z.ZodType<
   Pick<
     DatabaseRows["project_invitations"],
-    "id" | "email" | "expires_at" | "accepted_at" | "revoked_at"
+    "id" | "email" | "expires_at" | "accepted_at" | "revoked_at" | "role"
   >
 >;
 export const invitationAcceptanceSchema = invitationSchema
-  .pick({ email: true, revoked_at: true })
+  .pick({ email: true, revoked_at: true, role:true })
   .extend({
     project_id: id,
     invited_by: z.string(),
@@ -25,7 +26,7 @@ export const invitationAcceptanceSchema = invitationSchema
   }) satisfies z.ZodType<
   Pick<
     DatabaseRows["project_invitations"],
-    "email" | "revoked_at" | "project_id" | "invited_by" | "accepted_by"
+    "email" | "revoked_at" | "project_id" | "invited_by" | "accepted_by" | "role"
   > & { expired: boolean }
 >;
 

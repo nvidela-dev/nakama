@@ -17,12 +17,12 @@ export function CommentItem({
   comment,
   projectId,
   userId,
-  owner,
+  owner,readOnly=false,
 }: {
   comment: Comment;
   projectId: string;
   userId: string;
-  owner: boolean;
+  owner: boolean;readOnly?:boolean;
 }) {
   const t = useT(),
     locale = useLocale();
@@ -99,7 +99,7 @@ export function CommentItem({
         }).format(new Date(comment.created_at))}
         edited={comment.edited_at ? t("Edited") : undefined}
         actions={
-          !comment.deleted_at &&
+          !readOnly && !comment.deleted_at &&
           !editing &&
           !confirming &&
           (comment.author_id === userId || owner) ? (
@@ -136,7 +136,7 @@ export function CommentItem({
         ) : (
           <>
             {!editing && <CommentText content={comment.content} />}
-            {editing && (
+            {!readOnly && editing && (
               <FormStack action={action} className="comment-edit">
                 <input
                   type="hidden"
@@ -186,7 +186,7 @@ export function CommentItem({
                 </div>
               </FormStack>
             )}
-            {confirming && (
+            {!readOnly && confirming && (
               <form action={action} className="comment-confirm">
                 <p className={"mb-[1em] mt-0"}>
                   {t(

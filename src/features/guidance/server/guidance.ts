@@ -2,6 +2,11 @@ import { lockProject } from "@/server/database/membership";
 import type { Flow } from "../model/flows";
 import { scopedDatabase } from "@/server/database/database";
 import {
+  readQuestionEvidence,
+  insertQuestionEvidence,
+  validatedQuestionEvidence,
+} from "./question-evidence";
+import {
   selectedFlowSchema,
   answerSchema,
   revisionSchema,
@@ -13,7 +18,7 @@ import { queryRows } from "@/server/database/query";
 import { recordActivity } from "@/server/database/activity-log";
 import { z } from "zod";
 import type { Database, Queryable } from "@/server/database/database";
-import { withProjectRead, type ProjectRead, membership } from "@/server/database/membership";
+import { withProjectRead, type ProjectRead, membership, requireProjectEditor } from "@/server/database/membership";
 import { ProjectError } from "@/shared/contracts/errors";
 import { type Actor } from "@/shared/contracts/actor";
 import {
@@ -23,7 +28,7 @@ import {
   flows,
   isFlowId,
 } from "@/features/guidance/model/flows";
-import type { Answer, Guidance } from "@/features/guidance/model/types";
+import type { Answer, Guidance, Revision } from "@/features/guidance/model/types";
 export type { Answer, Revision, StageReview, Guidance } from "@/features/guidance/model/types";
 export class ConflictError extends ProjectError {
   override readonly diagnosticType = "ConflictError";
@@ -86,7 +91,7 @@ export async function readHistory(
   nodeId: string,
   before?: string,
   knownFlow?: Flow,
-) {
+):Promise<Revision[]> {
   const flow = knownFlow ?? (await selectedFlow(tx, projectId)).flow;
   const revision = before === undefined ? null : Number(before);
   if (
@@ -95,19 +100,30 @@ export async function readHistory(
   )
     throw new ProjectError("Invalid page link.");
   if (!findNode(flow, nodeId)) throw new ProjectError("Question not found.");
-  return await queryRows(
+  const history = await queryRows(
     tx,
     revisionSchema,
     "SELECT revision,content,status,choice,author_id,author_name,origin,created_at FROM answer_revisions WHERE project_id = $1 AND node_id = $2 AND ($3::integer IS NULL OR revision < $3) ORDER BY revision DESC LIMIT 26",
     [projectId, nodeId, revision],
   );
+  if (!history.length) return history;
+  const evidence = new Map(
+    (await readQuestionEvidence(tx, projectId, nodeId,history.map(entry=>entry.revision))).map(({ revision, ...file }) => [
+      revision,
+      file,
+    ]),
+  );
+  return history.map((entry) => {
+    const file = evidence.get(entry.revision);
+    return file ? { ...entry, evidence: file } : entry;
+  });
 }
 export function guidanceService(db: Database) {
   return {
     async select(actor: Actor, projectId: string, flowId: string) {
       if (!isFlowId(flowId)) throw new ProjectError("Choose one of the available flows.");
       return db.transaction(async (tx) => {
-        await membership(tx, actor, projectId);
+        await requireProjectEditor(tx, actor, projectId);
         const project = (
           await queryRows(
             tx,
@@ -236,7 +252,13 @@ export function guidanceService(db: Database) {
         }
       });
     },
-    async save(actor: Actor, projectId: string, nodeId: string, input: unknown) {
+    async save(
+      actor: Actor,
+      projectId: string,
+      nodeId: string,
+      input: unknown,
+      evidence?: { name: string; data: Uint8Array },
+    ) {
       const result = answerInput.safeParse(input);
       if (!result.success)
         throw new ProjectError(
@@ -303,6 +325,18 @@ export function guidanceService(db: Database) {
           "INSERT INTO answer_revisions (project_id,node_id,revision,content,status,choice,author_id,origin) VALUES ($1,$2,$3,$4,$5,$6,$7,'human')",
           [projectId, nodeId, revision, data.content, data.status, data.choice, actor.userId],
         );
+        if (evidence) {
+          if (data.status === "unanswered")
+            throw new ProjectError("Use Draft to keep unfinished evidence.");
+          await insertQuestionEvidence(
+            tx,
+            actor,
+            projectId,
+            nodeId,
+            revision,
+            await validatedQuestionEvidence(evidence),
+          );
+        }
         // Earlier changes invalidate conclusions, never the underlying answers or their history.
         const stageIndex = flow.stages.findIndex((s) => s.id === target.stage.id);
         const affectedNodes = [
