@@ -1,3 +1,4 @@
+import { canEditExperiments } from "@/features/experiments/model";
 import { experimentPrompts } from "@/features/experiments/flow-prompts";
 import {
   saveExperiment,
@@ -19,10 +20,10 @@ export default async function LabPage({
   searchParams,
 }: {
   params: Promise<{ projectId: string }>;
-  searchParams: Promise<{ node?: string; new?: string }>;
+  searchParams: Promise<{ node?: string; new?: string; experiment?: string }>;
 }) {
   const { projectId } = await params;
-  const { node, new: newExperiment } = await searchParams;
+  const { node, new: newExperiment, experiment } = await searchParams;
   const person = await actor();
   const t = await getT();
   let project, items, guidance, people;
@@ -56,7 +57,7 @@ export default async function LabPage({
     <main id="main" className="max-w-360 mx-auto p-4 lg:p-6 min-w-0">
       <nav className="flex flex-wrap gap-4 mb-5 text-[14px]">
         <Link href={`/projects/${projectId}`}>{t("Project flow")}</Link>
-        <Link href={`/projects/${projectId}?view=tasks`}>{t("To-do")}</Link>
+        <Link href={`/projects/${projectId}?view=lab`}>{t("Lab")}</Link>
         <Link href={`/projects/${projectId}?view=artifacts`}>{t("Artifacts")}</Link>
       </nav>
       <h1 className="text-[32px] font-semibold mb-3">{project.name}</h1>
@@ -66,15 +67,17 @@ export default async function LabPage({
         </p>
       ) : (
         <ExperimentLab
+          readOnly={!canEditExperiments(project.role)}
           save={saveExperiment}
           reload={reloadExperiments}
           exportBrief={exportExperimentBrief}
           projectId={projectId}
           initial={items}
+          initialExperiment={experiment}
           questions={questions}
           initialNode={selectedQuestion?.id ?? ""}
           initialClaim={seedClaim}
-          startNew={newExperiment === "1" || !!selectedQuestion}
+          startNew={!experiment && (newExperiment === "1" || !!selectedQuestion)}
           prompts={
             prompts
               ? {

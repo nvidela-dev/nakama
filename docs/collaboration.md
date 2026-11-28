@@ -101,7 +101,7 @@ Selection inserts a named internal link into the existing plain-text draft at th
 
 ## Experiment lab access — 2026-10-26
 
-Active owners and members can read, plan, run, add evidence, submit/review agent contributions, review claims and export a scoped brief. Every service operation checks membership in its transaction. Composite foreign keys and server checks keep plans, runs, evidence, reviews and proposals in one project/experiment; no admin bypass exists. Experiment revisions reject concurrent stale writes without overwriting drafts. The UI offers an explicit reload for comparison. Saved histories preserve actor IDs; current member names are resolved for display, with former-member fallback. Lab history currently lives in the lab, not the general project activity feed.
+Active owners and members can read, plan, run, add evidence, submit/review agent contributions, review claims and export a scoped brief. Every service operation checks membership in its transaction. Composite foreign keys and server checks keep plans, runs, evidence, reviews and proposals in one project/experiment; no admin bypass exists. Experiment revisions reject concurrent stale writes without overwriting drafts. The UI offers an explicit reload for comparison. Saved histories preserve actor IDs; current member names are resolved for display, with former-member fallback. Lab history currently lives in the lab, not the general project activity feed. Owners and members can manage an experiment’s items and confirm deletion of the individual experiment. The transaction checks current project membership, the experiment’s project and its revision before the database removes dependent records.
 
 ## Business prospects
 

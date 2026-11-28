@@ -1,3 +1,4 @@
+import { canEditExperiments } from "@/features/experiments/model";
 import { LinearProject } from "@/features/projects/components/linear-project";
 import { PageHeading, SidebarSection, Workspace } from "@/shared/ui/workspace-layout";
 import { loadWorkspace } from "./workspace";
@@ -48,7 +49,7 @@ export default async function ProjectPage({
     );
   const isTasksView = query.view === "tasks";
   const isArtifactsView = query.view === "artifacts";
-  const isTestsView = query.view === "tests";
+  const isTestsView = query.view === "lab" || query.view === "tests";
   const isActivityView = query.view === "activity" || (!query.view && !!query.activityBefore);
   if (isActivityView && !query.view)
     redirect(
@@ -109,6 +110,7 @@ export default async function ProjectPage({
   const prompts = guidance ? experimentPrompts[guidance.flow.id] : undefined;
   const tests = (
     <ProjectTests
+      readOnly={!canEditExperiments(project.role)}
       projectId={projectId}
       questions={
         guidance?.flow.stages.flatMap((stage) =>

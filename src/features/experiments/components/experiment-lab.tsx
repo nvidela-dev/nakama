@@ -3,7 +3,9 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { iterationStages, reflectionPrompts } from "../iteration";
 import { IterationStageValues, type IterationStage } from "@/shared/contracts/database.generated";
-import { LabPath, LabResults } from "./lab-visuals";
+import { Dialog } from "@/shared/ui/dialog";
+import { ExperimentBoard } from "./experiment-board";
+import { LabResults } from "./lab-visuals";
 import { Icon } from "@/shared/ui/icon";
 import { Button } from "@/shared/ui/button";
 import { Input, Select, Textarea } from "@/shared/ui/controls";
@@ -25,12 +27,14 @@ const empty: Plan = {
   nodeId: "",
 };
 type Props = {
+  readOnly?: boolean;
   projectId: string;
   initial: Experiment[];
   questions: { id: string; label: string; stageId: string }[];
   initialNode?: string;
   initialClaim?: string;
   startNew?: boolean;
+  initialExperiment?: string | undefined;
   prompts?: ExperimentPrompts | undefined;
   names?: Record<string, string | null>;
   save: typeof saveExperiment;
@@ -101,6 +105,9 @@ function Field({
     </label>
   );
 }
+function focusHeading(heading: HTMLHeadingElement | null) {
+  heading?.focus();
+}
 export function ExperimentLab({
   projectId,
   initial,
@@ -108,6 +115,8 @@ export function ExperimentLab({
   initialNode,
   initialClaim = "",
   startNew = false,
+  readOnly = false,
+  initialExperiment,
   prompts,
   names = {},
   save,
@@ -116,11 +125,23 @@ export function ExperimentLab({
 }: Props) {
   const t = useT();
   const [items, setItems] = useState(initial),
-    [selected, setSelected] = useState(initial[0]?.id ?? ""),
-    [creating, setCreating] = useState(startNew || !initial.length),
+    [selected, setSelected] = useState(initialExperiment ?? ""),
+    [creating, setCreating] = useState(!readOnly && startNew),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
+    [confirmDelete, setConfirmDelete] = useState(false),
     [brief, setBrief] = useState("");
+  function selectExperiment(id: string) {
+    setSelected(id);
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("experiment", id);
+    else url.searchParams.delete("experiment");
+    if (startNew) {
+      url.searchParams.delete("new");
+      url.searchParams.delete("node");
+    }
+    window.history.replaceState(null, "", url);
+  }
   const e = items.find((x) => x.id === selected);
   const plan = e?.plans.at(-1);
   const who = (id: string) => names[id] ?? t("Former member");
@@ -138,10 +159,14 @@ export function ExperimentLab({
       if (result.items) {
         setItems(result.items);
         if (op.kind === "create") {
-          setSelected(result.items.at(-1)?.id ?? "");
+          selectExperiment("");
           setCreating(false);
         }
-        setMessage(t("Saved."));
+        if (op.kind === "delete") {
+          selectExperiment("");
+          setBrief("");
+        }
+        setMessage(t(op.kind === "delete" ? "Experiment deleted." : "Saved."));
         return true;
       }
       return false;
@@ -158,6 +183,7 @@ export function ExperimentLab({
     children: ReactNode,
     reset = true,
   ) {
+    if (readOnly) return null;
     return (
       <form
         className="grid gap-3"
@@ -183,7 +209,7 @@ export function ExperimentLab({
   }
   function planForm(current: Plan, create: boolean) {
     return form(
-      create ? "Create iteration" : "Save new plan version",
+      create ? "Create experiment" : "Save new plan version",
       (d) => ({
         kind: create ? "create" : "plan",
         plan: {
@@ -231,16 +257,38 @@ export function ExperimentLab({
   return (
     <div className="grid gap-3 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[20px]">{t("Iterations")}</h2>
-          <p className="text-muted text-[14px]">
-            {t("Ideas, analysis, evidence and reviewed conclusions stay distinct.")}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setCreating(!creating)}>
-            {t(creating ? "Close new iteration" : "New iteration")}
-          </Button>
+        <h2 className="text-[20px] font-semibold">{t("Lab")}</h2>
+        <div
+          role="group"
+          aria-label={t("Lab actions")}
+          className="flex flex-wrap items-center gap-2"
+        >
+          {e || creating ? (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                selectExperiment("");
+                setCreating(false);
+                setBrief("");
+                setMessage("");
+              }}
+            >
+              <Icon name="arrowLeft" /> {t("Back to board")}
+            </Button>
+          ) : (
+            !readOnly && (
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  setCreating(true);
+                  setMessage("");
+                }}
+              >
+                <Icon name="plus" /> {t("New experiment")}
+              </Button>
+            )
+          )}
           <Button
             variant="secondary"
             disabled={busy}
@@ -248,10 +296,17 @@ export function ExperimentLab({
               setBusy(true);
               try {
                 const result = await reload(projectId);
-                if (result.items) setItems(result.items);
+                if (result.items) {
+                  setItems(result.items);
+                  if (selected && !result.items.some((item) => item.id === selected)) {
+                    selectExperiment("");
+                    setBrief("");
+                  }
+                }
                 setMessage(
-                  result.error ??
-                    t("Reloaded. Compare saved records with your draft before saving again."),
+                  result.error
+                    ? t(result.error)
+                    : t("Reloaded. Compare saved records with your draft before saving again."),
                 );
               } catch {
                 setMessage(t("Could not reload."));
@@ -267,49 +322,11 @@ export function ExperimentLab({
       <div role="status" className="text-[14px] text-lime whitespace-pre-wrap">
         {message}
       </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-2 text-[12px]">
-        {[
-          ["Framed claims", items.length],
-          [
-            "AI analysis",
-            items.reduce(
-              (n, x) => n + x.evidence.filter((v) => v.kind === "ai_analysis").length,
-              0,
-            ),
-          ],
-          [
-            "External evidence",
-            items.reduce(
-              (n, x) => n + x.evidence.filter((v) => v.kind !== "ai_analysis").length,
-              0,
-            ),
-          ],
-          [
-            "Completed runs",
-            items.reduce((n, x) => n + x.runs.filter((v) => v.status === "completed").length, 0),
-          ],
-          ["Recorded reviews", items.reduce((n, x) => n + x.reviews.length, 0)],
-        ].map(([label, count]) => (
-          <div key={label} className="flex items-center gap-2">
-            <span className="text-muted">{t(String(label))}</span>
-            <strong className="rounded-md bg-lime/10 px-2 py-1 tabular-nums">{count}</strong>
-          </div>
-        ))}
-      </div>
-      <details className="text-[12px] text-muted">
-        <summary className="cursor-pointer">{t("How to read this lab")}</summary>
-        {prompts && <p>{prompts.evidence}</p>}
-        <p>
-          {t(
-            "These are records of exploration, not a viability score. Reviews apply only to their claim, scope and evidence snapshot.",
-          )}
-        </p>
-      </details>
-      {creating && (
+      {!readOnly && creating && (
         <section className="rounded-[18px] border border-line p-4 bg-panel">
-          <h3 className="text-[18px] mb-3">{t("Plan an iteration")}</h3>
-          <LabPath />
-          <div className="mt-3" />
+          <h3 ref={focusHeading} tabIndex={-1} className="text-[18px] mb-3">
+            {t("Plan an experiment")}
+          </h3>
           {initialClaim && (
             <p className="text-[12px] text-muted mb-3">
               {t(
@@ -327,50 +344,59 @@ export function ExperimentLab({
           )}
         </section>
       )}
-      <section aria-label={t("Iteration board")} tabIndex={0} className="overflow-x-auto">
-        <div className="grid min-w-[700px] grid-cols-4 gap-2">
-          {IterationStageValues.map((stage) => (
-            <section
-              key={stage}
-              aria-label={t(iterationStages[stage])}
-              className="rounded-lg border border-line bg-panel p-2"
-            >
-              <h3 className="mb-2 font-semibold">
-                {t(iterationStages[stage])} · {items.filter((i) => i.stage === stage).length}
-              </h3>
-              {items
-                .filter((i) => i.stage === stage)
-                .map((item) => (
-                  <Button
-                    key={item.id}
-                    variant={item.id === selected ? "primary" : "secondary"}
-                    disabled={busy}
-                    aria-pressed={item.id === selected}
-                    className="mb-1 w-full whitespace-normal h-auto min-h-9"
-                    onClick={() => {
-                      setCreating(false);
-                      setSelected(item.id);
-                    }}
-                  >
-                    {item.plans.at(-1)?.definition.claim}
-                  </Button>
-                ))}
-            </section>
-          ))}
-        </div>
-      </section>
+      {!creating && !e && (
+        <ExperimentBoard
+          experiments={items}
+          disabled={busy}
+          onOpen={(id) => {
+            selectExperiment(id);
+            setMessage("");
+            setBrief("");
+          }}
+        />
+      )}
       <div className="grid min-w-0">
-        {e && plan && (
+        {!creating && e && plan && (
           <section
             key={e.id}
             className="min-w-0 rounded-[18px] border border-line bg-panel p-4 grid gap-5 lg:col-span-10"
           >
+            <header>
+              <p className="text-[12px] text-muted">
+                {t("Plan version")} {plan.version}{" "}
+                {plan.definition.milestone && `· ${plan.definition.milestone}`}
+              </p>
+              <h3 ref={focusHeading} tabIndex={-1} className="text-[20px] wrap-anywhere">
+                {plan.definition.claim}
+              </h3>
+              <p className="whitespace-pre-wrap text-[14px] mt-2">{plan.definition.method}</p>
+              <p className="whitespace-pre-wrap text-[14px] mt-2">
+                <strong>{t("Success criteria")}: </strong>
+                {plan.definition.criteria}
+              </p>
+              {plan.definition.scope && (
+                <p className="text-[14px] whitespace-pre-wrap">
+                  {t("Claim scope")}: {plan.definition.scope}
+                </p>
+              )}
+              {questions
+                .filter((q) => q.id === plan.definition.nodeId)
+                .map((q) => (
+                  <Link
+                    key={q.id}
+                    className="text-lime underline text-[14px]"
+                    href={`/projects/${projectId}?stage=${encodeURIComponent(q.stageId)}&node=${encodeURIComponent(q.id)}`}
+                  >
+                    {t("Related question")}: {q.label}
+                  </Link>
+                ))}
+            </header>
             <div className="grid gap-3 md:grid-cols-2">
               {form(
-                "Move iteration",
+                "Move experiment",
                 (d) => ({ kind: "stage", stage: d.get("stage") as IterationStage }),
                 <label>
-                  {t("Iteration stage")}
+                  {t("Experiment stage")}
                   <Select key={e.stage} name="stage" defaultValue={e.stage}>
                     {IterationStageValues.map((v) => (
                       <option key={v} value={v}>
@@ -391,6 +417,14 @@ export function ExperimentLab({
                       const last = e.reflections.find((r) => r.prompt === key);
                       return (
                         <div key={key}>
+                          {readOnly && (
+                            <div>
+                              <strong>{t(reflectionPrompts[key])}</strong>
+                              <p className="whitespace-pre-wrap">
+                                {last?.content || t("Not answered")}
+                              </p>
+                            </div>
+                          )}
                           {form(
                             "Save reflection",
                             (d) => ({
@@ -425,35 +459,34 @@ export function ExperimentLab({
                 </div>
               </details>
             </div>
-            <LabPath experiment={e} />
-            <header>
-              <p className="text-[12px] text-muted">
-                {t("Plan version")} {plan.version}{" "}
-                {plan.definition.milestone && `· ${plan.definition.milestone}`}
-              </p>
-              <h3 className="text-[20px] wrap-anywhere">{plan.definition.claim}</h3>
-              <p className="whitespace-pre-wrap text-[14px] mt-2">{plan.definition.method}</p>
-              <p className="whitespace-pre-wrap text-[14px] mt-2">
-                <strong>{t("Success criteria")}: </strong>
-                {plan.definition.criteria}
-              </p>
-              {plan.definition.scope && (
-                <p className="text-[14px] whitespace-pre-wrap">
-                  {t("Claim scope")}: {plan.definition.scope}
-                </p>
+            <section className="grid gap-2" aria-label={t("Experiment items")}>
+              <h4 className="font-semibold">{t("Experiment items")}</h4>
+              {e.items.map((item) => (
+                <label key={item.id} className="flex min-h-11 items-center gap-2 wrap-anywhere">
+                  <Input
+                    type="checkbox"
+                    checked={item.completed}
+                    disabled={busy || readOnly}
+                    onChange={(event) =>
+                      void perform({
+                        kind: "setItem",
+                        itemId: item.id,
+                        completed: event.target.checked,
+                      })
+                    }
+                  />
+                  {item.title}
+                </label>
+              ))}
+              {form(
+                "Add item",
+                (data) => ({ kind: "addItem", title: String(data.get("item") ?? "") }),
+                <label className="grid gap-1">
+                  {t("New item")}
+                  <Input name="item" required maxLength={300} />
+                </label>,
               )}
-              {questions
-                .filter((q) => q.id === plan.definition.nodeId)
-                .map((q) => (
-                  <Link
-                    key={q.id}
-                    className="text-lime underline text-[14px]"
-                    href={`/projects/${projectId}?stage=${encodeURIComponent(q.stageId)}&node=${encodeURIComponent(q.id)}`}
-                  >
-                    {t("Related question")}: {q.label}
-                  </Link>
-                ))}
-            </header>
+            </section>
             <LabResults experiment={e} />
             <details>
               <summary className="cursor-pointer text-lime">
@@ -645,6 +678,7 @@ export function ExperimentLab({
                           <Field
                             name="content"
                             label={t("Retained evidence · observation, excerpt or data")}
+                            hint={prompts?.evidence}
                             required
                           />
                           <Field
@@ -878,6 +912,48 @@ export function ExperimentLab({
                 </article>
               );
             })}
+            {!readOnly && (
+              <div className="border-t border-line pt-3">
+                <Button
+                  variant="danger"
+                  disabled={busy}
+                  aria-haspopup="dialog"
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  {t("Delete experiment")}
+                </Button>
+              </div>
+            )}
+            <Dialog
+              open={!readOnly && confirmDelete}
+              dismissible={!busy}
+              onClose={() => setConfirmDelete(false)}
+              label={t("Delete experiment")}
+              className="m-auto open:grid open:gap-3 max-h-[85dvh] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-line bg-panel p-4 text-ink backdrop:bg-black/40"
+            >
+              <h3 className="font-semibold">{t("Delete experiment")}</h3>
+              <p className="wrap-anywhere">{plan.definition.claim}</p>
+              <p>
+                {t(
+                  "Permanently delete this experiment and its items, plans, runs, evidence, reviews, proposals and reflections?",
+                )}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button variant="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>
+                  {t("Cancel")}
+                </Button>
+                <Button
+                  variant="danger"
+                  pending={busy}
+                  onClick={async () => {
+                    await perform({ kind: "delete", confirmed: true });
+                    setConfirmDelete(false);
+                  }}
+                >
+                  {t("Permanently delete experiment")}
+                </Button>
+              </div>
+            </Dialog>
           </section>
         )}
       </div>

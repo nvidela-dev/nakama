@@ -125,12 +125,13 @@ test("live lab database target and availability", async ({ page }) => {
       ),
     ).toBeVisible();
   } else {
-    await expect(page.getByRole("tab", { name: "Iterations", exact: true })).toHaveAttribute(
+    await expect(page.getByRole("tab", { name: "Lab", exact: true })).toHaveAttribute(
       "aria-selected",
       "true",
     );
+    await page.getByRole("button", { name: "New experiment" }).click();
     await expect(
-      page.getByRole("heading", { name: "Plan an iteration", exact: true }),
+      page.getByRole("heading", { name: "Plan an experiment", exact: true }),
     ).toBeVisible();
     await page.screenshot({
       path: test.info().outputPath("lab-setup-desktop.png"),
@@ -151,12 +152,23 @@ test("live lab database target and availability", async ({ page }) => {
     await page
       .getByLabel("Success criteria · what would count?", { exact: true })
       .fill("All three identify the next step");
-    await page.getByRole("button", { name: "Create iteration", exact: true }).click();
-    await page.getByRole("combobox", { name: "Iteration stage", exact: true }).selectOption("run");
-    await page.getByRole("button", { name: "Move iteration" }).click();
-    await expect(
-      page.getByRole("region", { name: "Trying it", exact: true }).getByRole("button"),
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Create experiment", exact: true }).click();
+    const claim = "Synthetic participants can identify the next step";
+    await page
+      .getByRole("region", { name: "To Do", exact: true })
+      .getByRole("button", { name: claim })
+      .click();
+    await page.getByRole("combobox", { name: "Experiment stage", exact: true }).selectOption("run");
+    await page.getByRole("button", { name: "Move experiment" }).click();
+    await page.getByRole("button", { name: "Back to board" }).click();
+    await page
+      .getByRole("region", { name: "Trying it", exact: true })
+      .getByRole("button", { name: claim })
+      .click();
+    await page.getByLabel("New item", { exact: true }).fill("Repeat sample");
+    await page.getByRole("button", { name: "Add item", exact: true }).click();
+    await page.getByRole("checkbox", { name: "Repeat sample" }).check();
+    await expect(page.getByRole("checkbox", { name: "Repeat sample" })).toBeChecked();
     await page.getByText("Reflection questions", { exact: true }).click();
     const reflection = page.getByRole("textbox", { name: "What did you learn?", exact: true });
     const save = page
@@ -175,8 +187,8 @@ test("live lab database target and availability", async ({ page }) => {
     await page.getByRole("link", { name: "#1", exact: true }).click();
     await page.reload();
     await expect(page.locator("#revision-1")).toContainText("The first trial was inconclusive.");
-    await page.getByRole("link", { name: "Iterations", exact: true }).click();
-    await expect(page.getByRole("combobox", { name: "Iteration stage", exact: true })).toHaveValue(
+    await page.getByRole("link", { name: "Lab", exact: true }).click();
+    await expect(page.getByRole("combobox", { name: "Experiment stage", exact: true })).toHaveValue(
       "run",
     );
     await page.getByLabel("Executor · person or external agent").fill("Synthetic browser verifier");
@@ -243,6 +255,7 @@ test("live lab database target and availability", async ({ page }) => {
     await expect(
       page.getByText("Three synthetic trials identified the next step.", { exact: true }),
     ).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Repeat sample" })).toBeChecked();
     await page.screenshot({ path: test.info().outputPath("lab-verified.png"), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({
@@ -252,5 +265,16 @@ test("live lab database target and availability", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+    await page.getByRole("button", { name: "Delete experiment", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Delete experiment" });
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await page.getByRole("button", { name: "Delete experiment", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Permanently delete experiment", exact: true })
+      .click();
+    await expect(page.getByRole("status")).toContainText("Experiment deleted.");
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Experiment board" })).toBeVisible();
+    await expect(page.getByRole("button", { name: claim, exact: true })).toHaveCount(0);
   }
 });

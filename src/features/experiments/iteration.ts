@@ -5,6 +5,7 @@ export const reflectionPrompts = {
   next: "What will you do next?",
 } as const;
 export const iterationStages = {
+  todo: "To Do",
   plan: "Planning",
   run: "Trying it",
   review: "Reviewing evidence",

@@ -41,7 +41,12 @@ export async function reloadExperiments(projectId: string): Promise<LabResult> {
       return { items: await experimentService(database()).list(person, projectId) };
     } catch (error) {
       telemetry.reportError(error);
-      return { error: "Could not reload experiments. Check your access and try again." };
+      return {
+        error:
+          error instanceof ProjectError
+            ? error.message
+            : "Could not reload experiments. Check your access and try again.",
+      };
     }
   });
 }
