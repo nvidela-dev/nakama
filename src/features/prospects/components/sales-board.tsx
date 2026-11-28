@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition, type ReactNode } from "react";
+import { useId, useState, useTransition, type ReactNode } from "react";
 import { useT } from "@/shared/i18n/provider";
 import { Select } from "@/shared/ui/controls";
 import { Feedback } from "@/shared/ui/feedback";
@@ -20,6 +20,7 @@ export function SalesBoard({
   onMove: (card: BusinessCard, status: SalesStage) => Promise<ActionState>;
 }) {
   const t = useT();
+  const stagePickerLabel = useId();
   const [dragged, setDragged] = useState<BusinessCard | null>(null),
     [hover, setHover] = useState<SalesStage | null>(null);
   const [feedback, setFeedback] = useState<ActionState>({}),
@@ -106,8 +107,9 @@ export function SalesBoard({
       <Feedback state={feedback} />
       <div className="overflow-x-auto pb-3" tabIndex={0} role="region" aria-label={t("My board")}>
         <label className="mb-2 grid gap-1 text-xs min-[641px]:hidden">
-          {t("Board stage")}
+          <span id={stagePickerLabel}>{t("Board stage")}</span>
           <Select
+            aria-labelledby={stagePickerLabel}
             className="min-h-11 w-full rounded border border-line bg-panel p-2"
             value={lane}
             onChange={(event) => setSelectedLane(event.target.value as BusinessCard["status"])}

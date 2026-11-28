@@ -380,7 +380,7 @@ export function ExperimentLab({
               <thead className="border-b border-line text-xs text-muted">
                 <tr>
                   <th className="py-2" scope="col">
-                    {t("Experiment")}
+                    {t("Experiment name")}
                   </th>
                   <th className="w-24 py-2" scope="col">
                     {t("Stage")}
