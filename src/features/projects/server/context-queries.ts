@@ -21,6 +21,10 @@ export const contextSections = [
     "SELECT id,stage,revision,created_by,created_at FROM experiments WHERE project_id=$1 ORDER BY created_at,id",
   ],
   [
+    "Experiment items",
+    "SELECT id,experiment_id,title,completed FROM experiment_items WHERE project_id=$1 ORDER BY experiment_id,created_at,id",
+  ],
+  [
     "Iteration plans",
     "SELECT id,experiment_id,version,definition->>'claim' AS claim,definition->>'method' AS method,definition->>'criteria' AS criteria,definition->>'scope' AS scope,definition->>'metric' AS metric,definition->>'baseline' AS baseline,definition->>'owner' AS responsible,definition->>'limits' AS limits,definition->>'milestone' AS milestone,definition->>'nodeId' AS node_id,author_id,created_at FROM experiment_plans WHERE project_id=$1 ORDER BY experiment_id,version",
   ],

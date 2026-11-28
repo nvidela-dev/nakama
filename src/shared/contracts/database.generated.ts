@@ -10,7 +10,7 @@ export const ArtifactStatusValues = ["in_progress","ready"] as const;
 export type ArtifactStatus = (typeof ArtifactStatusValues)[number];
 export const FlowIdValues = ["venture","creative","investigation","eshop","shirt-eshop","saas","importation","consultancy","platform","self-improvement","video-game"] as const;
 export type FlowId = (typeof FlowIdValues)[number];
-export const IterationStageValues = ["plan","run","review","follow_up"] as const;
+export const IterationStageValues = ["todo","plan","run","review","follow_up"] as const;
 export type IterationStage = (typeof IterationStageValues)[number];
 export const LabAssessmentValues = ["supported","contradicted","inconclusive"] as const;
 export type LabAssessment = (typeof LabAssessmentValues)[number];
@@ -110,6 +110,14 @@ export interface DatabaseRows {
     unit: string | null;
     author_id: string;
     recorded_at: Date;
+  };
+  experiment_items: {
+    id: string;
+    project_id: string;
+    experiment_id: string;
+    title: string;
+    completed: boolean;
+    created_at: Date;
   };
   experiment_plans: {
     id: string;

@@ -21,16 +21,17 @@ export function ProjectTests({
   questions,
   prompts,
   names,
-  readOnly = false,
+  readOnly,
 }: {
   projectId: string;
+  readOnly: boolean;
   questions: { id: string; label: string; stageId: string }[];
   prompts?: ExperimentPrompts | undefined;
   names: Record<string, string | null>;
-  readOnly?: boolean;
 }) {
   const t = useT();
-  const active = useSearchParams().get("view") === "tests";
+  const query = useSearchParams();
+  const active = query.get("view") === "lab" || query.get("view") === "tests";
   const [items, setItems] = useState<Experiment[] | null>(null),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0);
@@ -53,12 +54,13 @@ export function ProjectTests({
   if (items !== null)
     return (
       <ExperimentLab
+        readOnly={readOnly}
         projectId={projectId}
         initial={items}
+        initialExperiment={query.get("experiment") ?? undefined}
         questions={questions}
         prompts={prompts}
         names={names}
-        readOnly={readOnly}
         save={saveExperiment}
         reload={reloadExperiments}
         exportBrief={exportExperimentBrief}

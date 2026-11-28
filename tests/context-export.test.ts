@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { projectService } from "../src/features/projects/server/projects";
+import { experimentService } from "../src/features/experiments/server/experiments";
 import { projectContext } from "../src/features/projects/server/context-export";
 import type { Database } from "../src/server/database/database";
 import { guidanceService } from "../src/features/guidance/server/guidance";
@@ -28,7 +29,21 @@ test("authorized project context preserves scope, history, redactions and number
       name: "Different project",
       description: "FOREIGN-ONLY-MARKER",
     });
+    const lab = experimentService(db);
+    for (const [projectId, title] of [
+      [id, "Retain experiment item"],
+      [foreign, "FOREIGN-ONLY-MARKER"],
+    ] as const) {
+      const [card] = await lab.create(owner, projectId, {
+        claim: "A claim",
+        method: "Observe",
+        criteria: "Record what happened",
+      });
+      assert.ok(card);
+      await lab.change(owner, projectId, card.id, card.revision, { kind: "addItem", title });
+    }
     const empty = await projectContext(db, owner, id);
+    assert.match(empty.markdown, /Retain experiment item/);
     assert.match(empty.markdown, /No flow selected/);
     assert.doesNotMatch(empty.markdown, /FOREIGN-ONLY-MARKER|user_privateowner/);
     await assert.rejects(projectContext(db, member, id));

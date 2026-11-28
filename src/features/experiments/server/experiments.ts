@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { queryRows, required } from "@/server/database/query";
 import type { Database, Queryable } from "@/server/database/database";
-import { membership, requireProjectEditor } from "@/server/database/membership";
+import { membership, lockProject } from "@/server/database/membership";
 import { ProjectError } from "@/shared/contracts/errors";
 import { type Actor } from "@/shared/contracts/actor";
 import { flows, isFlowId } from "@/features/guidance/model/flows";
+
 import { reflectionKey, planSchema, operationSchema, type Plan } from "../input";
 import {
   IterationStageValues,
@@ -23,6 +24,7 @@ const contextSchema = z.object({
   content: z.string(),
   prompt: z.string(),
 });
+const itemRow = z.object({ ...base, title: z.string(), completed: z.boolean() });
 const planRow = z.object({
   ...base,
   version: z.number(),
@@ -99,6 +101,7 @@ const reflectionRow = z.object({
 });
 export type Experiment = {
   stage: IterationStage;
+  items: z.infer<typeof itemRow>[];
   reflections: z.infer<typeof reflectionRow>[];
   id: string;
   revision: number;
@@ -143,6 +146,12 @@ async function snapshot(tx: Queryable, projectId: string): Promise<Experiment[]>
     "SELECT id,revision,stage FROM experiments WHERE project_id=$1 ORDER BY created_at,id",
     [projectId],
   );
+  const items = await queryRows(
+    tx,
+    itemRow,
+    "SELECT id, experiment_id, title, completed FROM experiment_items WHERE project_id=$1 ORDER BY created_at,id",
+    [projectId],
+  );
   const latestReflections = await queryRows(
     tx,
     reflectionRow,
@@ -182,6 +191,7 @@ async function snapshot(tx: Queryable, projectId: string): Promise<Experiment[]>
   return Promise.all(
     experiments.map(async (e) => ({
       ...e,
+      items: items.filter((item) => item.experiment_id === e.id),
       reflections: latestReflections.filter((r) => r.experiment_id === e.id),
       plans: plans.filter((p) => p.experiment_id === e.id),
       runs: await Promise.all(
@@ -200,10 +210,6 @@ async function snapshot(tx: Queryable, projectId: string): Promise<Experiment[]>
       proposals: proposals.filter((x) => x.experiment_id === e.id),
     })),
   );
-}
-async function authorize(tx: Queryable, actor: Actor, projectId: string) {
-  await requireProjectEditor(tx, actor, projectId);
-  await tx.query("SELECT id FROM projects WHERE id=$1 FOR UPDATE", [projectId]);
 }
 async function savePlan(
   tx: Queryable,
@@ -225,7 +231,7 @@ async function ready(tx: Queryable) {
       await queryRows(
         tx,
         z.object({ ready: z.boolean() }),
-        "SELECT bool_and(to_regclass(name) IS NOT NULL) AS ready FROM unnest(ARRAY['public.experiments','public.experiment_plans','public.experiment_runs','public.experiment_evidence','public.experiment_reviews','public.experiment_proposals','public.iteration_reflections']) AS name",
+        "SELECT bool_and(to_regclass(name) IS NOT NULL) AS ready FROM unnest(ARRAY['public.experiments','public.experiment_plans','public.experiment_runs','public.experiment_evidence','public.experiment_reviews','public.experiment_proposals','public.iteration_reflections','public.experiment_items']) AS name",
       )
     )[0],
   ).ready;
@@ -282,7 +288,7 @@ export function experimentService(db: Database) {
       }),
     create: (actor: Actor, projectId: string, input: unknown) =>
       db.transaction(async (tx) => {
-        await authorize(tx, actor, projectId);
+        await lockProject(tx, actor, projectId,"write");
         await requireReady(tx);
         const plan = planSchema.safeParse(input);
         if (!plan.success) throw new ProjectError("Enter a claim, method and success criteria.");
@@ -291,7 +297,7 @@ export function experimentService(db: Database) {
             await queryRows(
               tx,
               z.object({ id: z.uuid() }),
-              "INSERT INTO experiments(project_id,created_by) VALUES($1,$2) RETURNING id",
+              "INSERT INTO experiments(project_id,created_by,stage) VALUES($1,$2,'todo') RETURNING id",
               [projectId, actor.userId],
             )
           )[0],
@@ -301,7 +307,7 @@ export function experimentService(db: Database) {
       }),
     change: (actor: Actor, projectId: string, id: string, revision: number, input: unknown) =>
       db.transaction(async (tx) => {
-        await authorize(tx, actor, projectId);
+        await lockProject(tx, actor, projectId,"write");
         await requireReady(tx);
         const current = (await snapshot(tx, projectId)).find((e) => e.id === id);
         if (!current) throw new ProjectError("Experiment not found.");
@@ -313,6 +319,24 @@ export function experimentService(db: Database) {
         if (!parsed.success)
           throw new ProjectError("Check the required fields and numeric limits.");
         const op = parsed.data;
+        if (op.kind === "delete") {
+          await tx.query("DELETE FROM experiments WHERE project_id=$1 AND id=$2", [projectId, id]);
+          return snapshot(tx, projectId);
+        }
+        if (op.kind === "addItem")
+          await tx.query(
+            "INSERT INTO experiment_items(project_id,experiment_id,title) VALUES($1,$2,$3)",
+            [projectId, id, op.title],
+          );
+        if (op.kind === "setItem") {
+          const changed = await queryRows(
+            tx,
+            z.object({ id: z.uuid() }),
+            "UPDATE experiment_items SET completed=$4 WHERE project_id=$1 AND experiment_id=$2 AND id=$3 RETURNING id",
+            [projectId, id, op.itemId, op.completed],
+          );
+          if (!changed.length) throw new ProjectError("Experiment item not found.");
+        }
         const plan = required(current.plans.at(-1));
         const run = "runId" in op ? current.runs.find((r) => r.id === op.runId) : undefined;
         if ("runId" in op && !run) throw new ProjectError("Run not found.");
@@ -452,7 +476,7 @@ export function experimentService(db: Database) {
       }),
     brief: (actor: Actor, projectId: string, id: string, runId: string) =>
       db.transaction(async (tx) => {
-        await authorize(tx, actor, projectId);
+        await lockProject(tx, actor, projectId,"read");
         await requireReady(tx);
         const e = (await snapshot(tx, projectId)).find((e) => e.id === id);
         const r = e?.runs.find((r) => r.id === runId);

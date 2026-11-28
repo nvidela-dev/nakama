@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useT } from "@/shared/i18n/provider";
 import dynamic from "next/dynamic";
 const Tabs = dynamic(() => import("@/shared/ui/tabs").then((module) => module.Tabs<View>));
-type View = "steps" | "tasks" | "artifacts" | "tests" | "activity";
+type View = "steps" | "tasks" | "artifacts" | "lab" | "activity";
 // Inactive tabs receive no new server data. Retain their last mounted editor and draft.
 function VisitedPanel({ children }: { children: ReactNode }) {
   const [last, setLast] = useState(children);
@@ -31,8 +31,8 @@ export function ProjectWork({
   const active: View =
     query.get("view") === "activity" && activity
       ? "activity"
-      : query.get("view") === "tests" && tests
-        ? "tests"
+      : ["lab", "tests"].includes(query.get("view") ?? "") && tests
+        ? "lab"
         : query.get("view") === "artifacts" && artifacts !== undefined
           ? "artifacts"
           : query.get("view") === "tasks"
@@ -62,7 +62,7 @@ export function ProjectWork({
       label: t("Artifacts"),
       content: <VisitedPanel>{artifacts}</VisitedPanel>,
     });
-  if (tests) items.push({ value: "tests", label: t("Iterations"), content: tests });
+  if (tests) items.push({ value: "lab", label: t("Lab"), content: tests });
   if (activity) items.push({ value: "activity", label: t("Activity"), content: activity });
   return <Tabs items={items} value={active} onChange={select} label={t("Project workspace")} />;
 }

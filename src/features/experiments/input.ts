@@ -22,6 +22,9 @@ export const planSchema = z.object({
 const run = { runId: z.uuid() };
 export const reflectionKey = z.enum(["aim", "observed", "learned", "next"]);
 export const operationSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("delete"), confirmed: z.literal(true) }),
+  z.object({ kind: z.literal("addItem"), title: z.string().trim().min(1).max(300) }),
+  z.object({ kind: z.literal("setItem"), itemId: z.uuid(), completed: z.boolean() }),
   z.object({ kind: z.literal("stage"), stage: z.enum(IterationStageValues) }),
   z.object({ kind: z.literal("reflection"), prompt: reflectionKey, content: text }),
   z.object({ kind: z.literal("plan"), plan: planSchema }),

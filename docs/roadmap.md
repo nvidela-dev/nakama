@@ -548,3 +548,8 @@ The project roster reflects the public Clerk name a member last used in Nakama. 
 ## Accepted: artifact versions and question evidence — 2026-11-23
 
 Retain previous outputs when files are replaced or the output changes on the same artifact, with no automatic trimming or expiry. Open earlier output through the current project access boundary. A different artifact always starts a separate history, even for identical filenames. Allow a supported image or Markdown file to be attached while answering a question, atomically with the revision save and with the existing size limits. Current permissions govern both file types; revoked collaborators cannot retrieve a direct link and prior contributions remain attributed for authorized members. These changes require migrations 038 and 039 before deploying matching code.
+## Exploration Lab decisions — 2026-11-28
+
+Each Exploration uses a Lab board. A new experiment starts in To Do, followed by Planning, Trying it, Reviewing evidence and Next decision. Members can revisit a stage. Opening a card brings together its checklist, plans, runs, evidence, reflections and decisions. Independent project tasks and milestone boards retain their records. An experiment milestone remains a label. Results belong to the Exploration that produced them.
+
+An owner or member can confirm permanent deletion of one experiment and its dependent records. Other experiments and Exploration records stay available. Automatic invitation emails, larger artifact uploads, self-service account deletion, reusable outcomes and experiment scheduling remain deferred.

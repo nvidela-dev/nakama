@@ -171,7 +171,13 @@ export async function projectContext(
       }
     }
     for (const data of byNode.values()) record(overview, data);
+    const [labSchema] = await queryRows(
+      tx,
+      z.object({ items: z.boolean() }),
+      "SELECT to_regclass('public.experiment_items') IS NOT NULL AS items",
+    );
     for (const [title, sql] of contextSections) {
+      if (title === "Experiment items" && !labSchema?.items) continue;
       if (title === "Discussion" && omit === "discussion") continue;
       const section = addSection(title);
       for (let offset = 0; ; offset += 256) {

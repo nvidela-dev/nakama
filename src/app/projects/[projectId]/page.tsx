@@ -51,7 +51,7 @@ export default async function ProjectPage({
     );
   const isTasksView = query.view === "tasks";
   const isArtifactsView = query.view === "artifacts";
-  const isTestsView = query.view === "tests";
+  const isTestsView = query.view === "lab" || query.view === "tests";
   const isActivityView = query.view === "activity" || (!query.view && !!query.activityBefore);
   if (isActivityView && !query.view)
     redirect(

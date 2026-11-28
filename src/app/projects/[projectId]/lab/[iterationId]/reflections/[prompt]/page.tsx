@@ -39,7 +39,7 @@ export default async function ReflectionHistory({
   const path = `/projects/${projectId}/lab/${iterationId}/reflections/${key.data}`;
   return (
     <main id="main" className="mx-auto max-w-3xl p-5 grid gap-3">
-      <Link href={`/projects/${projectId}?view=tests`}>{t("Iterations")}</Link>
+      <Link href={`/projects/${projectId}?view=lab&experiment=${iterationId}`}>{t("Lab")}</Link>
       <h1 className="text-2xl font-semibold">{t("Reflection history")}</h1>
       <h2>{t(reflectionPrompts[key.data])}</h2>
       <ol>

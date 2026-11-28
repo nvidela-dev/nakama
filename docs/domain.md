@@ -110,7 +110,7 @@ A **Review** belongs to a completed run and preserves its plan, execution and ev
 
 **Agent contributions** are manually submitted proposals attached to a run, retaining original content, claimed agent attribution, sources and submitting member. A human accepts, edits or rejects with a review note, including changed-context reconciliation. Accepted content becomes attributed AI analysis; it does not change questionnaire answers or record a claim assessment. This is manual provenance, not authenticated proof of agent identity.
 
-Project task hierarchy/status/Lock-In, artifacts/readiness, stage reviews, discussions and lineage remain independent. Whole-project deletion cascades through lab records. Individual experiment deletion is not exposed in this slice.
+Project task hierarchy/status/Lock-In, artifacts/readiness, stage reviews, discussions and lineage remain independent. Each Lab card represents one experiment. New experiments start in To Do. Existing cards retain their stage and history. Completing a checklist item only updates that item. Reviews and their results belong to the originating Exploration. Confirmed experiment deletion removes that card and its dependent records.
 
 ### Universal experiment cycle — 2026-10-26
 
