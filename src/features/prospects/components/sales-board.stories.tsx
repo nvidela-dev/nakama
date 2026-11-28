@@ -1,6 +1,6 @@
 import type { Meta } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { CatalogueBrowser } from "./catalogue-browser";
+import { SalesBoard } from "./sales-board";
 import type { BusinessCard } from "../filters";
 const business: BusinessCard = {
   id: "example",
@@ -24,20 +24,16 @@ const business: BusinessCard = {
 function Example() {
   const [card, setCard] = useState(business);
   return (
-    <CatalogueBrowser
+    <SalesBoard
       listing={{
         cards: [card],
         counts: { [card.status]: 1 },
-        facets: { regions: [], cities: [], industries: [], services: [], owners: [] },
       }}
-      query="view=board"
-      page={1}
-      owner
+      businessLink={(record) => <a href={`/prospects?business=${record.id}`}>{record.name}</a>}
       availableStages={["ready", "attempted_contact", "negotiating"]}
-      saveMove={async (cmd) => {
-        if (cmd.type !== "stage" || cmd.status === "negotiating")
-          return { error: "Unable to save. Please try again." };
-        setCard({ ...card, status: cmd.status, revision: card.revision + 1 });
+      onMove={async (record, status) => {
+        if (status === "negotiating") return { error: "Unable to save. Please try again." };
+        setCard({ ...record, status, revision: record.revision + 1 });
         return { success: "Saved" };
       }}
     />
