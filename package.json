@@ -33,7 +33,8 @@
     "frontend:report": "node --import tsx scripts/frontend-metrics.ts --static",
     "test:frontend": "playwright test --config playwright.frontend.config.ts",
     "frontend:check-bundle": "node --import tsx scripts/check-frontend-bundle.ts",
-    "postbuild": "npm run frontend:check-bundle"
+    "postbuild": "npm run frontend:check-bundle",
+    "test:mobile": "playwright test --config playwright.mobile.config.ts"
   },
   "engines": {
     "node": ">=22.0.0"

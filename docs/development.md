@@ -572,3 +572,9 @@ The board requires `040_exploration_lab.sql`. The migration adds the To Do stage
 `tests/experiments.test.ts` covers migration preservation, card stages, checklist membership and confirmed deletion. The authenticated journey in `e2e/experiment-lab.spec.ts` exercises card creation, checklist completion, stage movement, reflection history, retained results and deletion. Use an isolated test project for that journey.
 
 Local verification passed the ten Lab and project-export tests, TypeScript, architecture and generated-contract checks, lint, formatting, the webpack production build and bundle exclusions. A DOM interaction check backed by migrated PGlite exercised creation, movement, checklist completion, reopening, canceling deletion and confirming deletion. The full suite passed 139 of 140 tests. The remaining logs CLI test passed separately when launched with Node’s tsx loader. The sandbox blocked the standard tsx launcher’s IPC socket and the Playwright server and browser. Phone layout, authenticated browser use and hosted rollout remain unverified.
+
+### Mobile workspace verification
+
+PR checks run the production table and board components in Chromium with a Pixel profile and WebKit with an iPhone profile. The matrix covers English and Spanish at 320×640, 360×740, 390×844 and 640×320. It checks touch-target size, visible links, saved answers, long titles, empty lanes, rejected moves and retained selection. Run it locally with `npm run test:mobile` after installing the Playwright Chromium and WebKit engines.
+
+The signed-in project journey, prospect board and Jobs specs exercise the same dimensions with disposable records and the configured development accounts. Use the isolated services described in the harness guide. Browser-engine emulation covers layout and navigation. Physical device and on-screen keyboard observations require a device run.

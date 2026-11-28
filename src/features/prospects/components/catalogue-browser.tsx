@@ -17,13 +17,22 @@ import { updateProspect } from "../actions";
 
 type Props = {
   actions?: ReactNode;
+  saveMove?: typeof updateProspect;
   listing: BrowseResult;
   query: string;
   page: number;
   owner: boolean;
   availableStages: SalesStage[];
 };
-export function CatalogueBrowser({ actions, listing, query, page, owner, availableStages }: Props) {
+export function CatalogueBrowser({
+  saveMove = updateProspect,
+  actions,
+  listing,
+  query,
+  page,
+  owner,
+  availableStages,
+}: Props) {
   const t = useT(),
     router = useRouter(),
     params = new URLSearchParams(query),
@@ -60,7 +69,7 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
       return;
     start(async () => {
       try {
-        const result = await updateProspect({
+        const result = await saveMove({
           type: "stage",
           id: card.id,
           revision: card.revision,

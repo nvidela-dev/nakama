@@ -1,3 +1,4 @@
+import { MobileLeads } from "@/features/jobs/components/mobile-leads";
 import { RouteTabs } from "@/shared/navigation/route-tabs";
 import { WorkspaceToolbar, workspaceFilterLabel } from "@/shared/navigation/workspace-toolbar";
 import Link from "next/link";
@@ -452,53 +453,15 @@ async function JobsContent({
         </>
       ) : (
         <>
-          <section aria-label={t("Leads backlog")} className="min-w-0 min-[641px]:hidden">
-            <nav aria-label={t("Sort leads")} className="flex flex-wrap gap-2 text-sm">
-              {(
-                [
-                  ["date", "Date found"],
-                  ["match", "Résumé match"],
-                ] as const
-              ).map(([key, label]) => (
-                <Link
-                  key={key}
-                  className="inline-flex min-h-11 min-w-11 items-center gap-1 px-1 underline"
-                  href={path({
-                    sort: key,
-                    direction: sort === key && direction === "desc" ? "asc" : "",
-                    page: "",
-                  })}
-                  aria-current={sort === key ? "true" : undefined}
-                >
-                  {t(label)} {sort === key && (direction === "asc" ? "↑" : "↓")}
-                </Link>
-              ))}
-            </nav>
-            <ul className="divide-y divide-line">
-              {rows.map((role) => {
-                const match = matches.get(role.id);
-                return (
-                  <li key={role.id}>
-                    <Link
-                      prefetch={false}
-                      href={path({ role: role.id })}
-                      className="grid min-h-11 w-full gap-0.5 py-3 wrap-anywhere"
-                    >
-                      <strong className="text-sm underline">{role.title}</strong>
-                      <span className="text-sm">{role.company}</span>
-                      <small className="text-xs text-muted">
-                        {role.stage ? t(jobStages[role.stage]) : t("Leads backlog")} ·{" "}
-                        {t(weekLabel(weeksSinceFound(role.found_on, today)), {
-                          count: weeksSinceFound(role.found_on, today) ?? 0,
-                        })}
-                        {match?.status === "scored" && ` · ${t("Résumé match")} ${match.percent}%`}
-                      </small>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+          <MobileLeads
+            rows={rows}
+            matches={matches}
+            sort={sort}
+            direction={direction}
+            today={today}
+            path={path}
+            t={t}
+          />
           <div className="hidden min-[641px]:block min-w-0 overflow-x-auto rounded-lg border border-line">
             <table
               aria-label={t("Leads backlog")}

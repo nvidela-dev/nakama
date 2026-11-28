@@ -1,3 +1,4 @@
+import { checkPhoneLayouts, openVisibleControl } from "./mobile-workspaces";
 import { openProjectSetup } from "./project-setup";
 import { test, expect, type Page } from "@playwright/test";
 import { clerk } from "@clerk/testing/playwright";
@@ -78,6 +79,34 @@ test("private capture, invitation, guided editing, conflict, and removal on real
   await expect(friend.getByLabel("Your answer, learning, or uncertainty")).toHaveValue(
     "A friend’s different draft.",
   );
+  await checkPhoneLayouts(page, async (t) => {
+    await page.goto(projectPath);
+    await openVisibleControl(
+      page,
+      page
+        .getByRole("table", { name: t("Project stages") })
+        .getByRole("link", { name: t("Imagine"), exact: true }),
+    );
+    const answer = page
+      .getByRole("table", { name: t("Questions and answers") })
+      .getByRole("row")
+      .filter({ hasText: "A friend’s different draft." });
+    await openVisibleControl(page, answer.getByRole("link").last());
+    await expect(page.getByLabel(t("Your answer, learning, or uncertainty"))).toHaveValue(
+      "A friend’s different draft.",
+    );
+    await page.getByText(t("Switch stage"), { exact: true }).click();
+    await openVisibleControl(
+      page,
+      page
+        .getByRole("table", { name: t("Project stages") })
+        .getByRole("link", { name: t("Spark"), exact: true }),
+    );
+    await page.goBack();
+    await expect(page.getByLabel(t("Your answer, learning, or uncertainty"))).toHaveValue(
+      "A friend’s different draft.",
+    );
+  });
   await page.goto(nodePath);
   await page.screenshot({
     path: test.info().outputPath("answer-desktop.png"),
