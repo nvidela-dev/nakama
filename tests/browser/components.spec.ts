@@ -976,3 +976,206 @@ test("catalogue toolbar fits a narrow screen without exposing owner actions to m
   await expect(toolbar.getByRole("checkbox", { name: "Social media" })).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("workspace sidebar preserves visible names without navigation badges and joins the selected tab to the content", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 720 });
+  await story(page, "features-shell-workspace-sidebar--owner");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(nav.getByRole("link")).toHaveCount(4);
+  const active = nav.getByRole("link", { name: "Explorations" });
+  await expect(active).toHaveText("Explorations");
+  await expect(active).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: /^Job Search/ })).toHaveText("Job Search");
+  await expect(nav.getByRole("link", { name: /^Consultancy/ })).toHaveText("Consultancy");
+  await expect(page.getByRole("link", { name: "Artifacts" })).toBeVisible();
+  const rail = await page.getByRole("complementary").boundingBox();
+  const tab = await active.boundingBox();
+  expect(tab!.x + tab!.width).toBe(rail!.x + rail!.width);
+  const canvas = page.getByRole("main");
+  expect(await active.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+    await canvas.evaluate((element) => getComputedStyle(element).backgroundColor),
+  );
+  await story(page, "features-shell-workspace-sidebar--collaborator");
+  await expect(nav.getByRole("link")).toHaveCount(3);
+  await expect(nav.getByRole("link", { name: /^Job Search/ })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Consultancy", exact: true })).toHaveText(
+    "Consultancy",
+  );
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [360, 640],
+  [390, 844],
+  [620, 250],
+] as const) {
+  test(`workspace drawer fits ${width}×${height} with Spanish labels and keyboard dismissal`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(
+      "/iframe.html?id=features-shell-workspace-sidebar--owner&viewMode=story&globals=a11y.manual:!true;locale:es;density:compact",
+    );
+    const trigger = page.getByRole("button", { name: "Abrir navegación" });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const close = dialog.getByRole("button", { name: "Cerrar navegación" });
+    await expect(close).toBeFocused();
+    await expect(
+      dialog.getByRole("navigation", { name: "Navegación principal" }).getByRole("link"),
+    ).toHaveText(["Inicio", "Exploraciones", "Consultoría", "Búsqueda laboral"]);
+    for (const element of [close, ...(await dialog.getByRole("link").all())]) {
+      const box = await element.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+    }
+    expect((await dialog.boundingBox())?.height).toBe(height);
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+    await expect(trigger).toBeFocused();
+  });
+}
+
+test("Home digest fits narrow screens, identifies source and time, links to records, and has a real empty state", async ({
+  page,
+}) => {
+  for (const width of [320, 360, 390, 1200]) {
+    await page.setViewportSize({ width, height: 700 });
+    await story(page, "features-shell-home-digest--recent");
+    await expect(page.getByRole("heading", { name: "Inicio", level: 1 })).toHaveClass("sr-only");
+    const activity = page.getByRole("region", { name: "Actividad reciente" });
+    const overview = page.getByRole("region", { name: "Resumen del espacio de trabajo" });
+    await expect(overview.getByRole("article")).toHaveCount(3);
+    const jobs = overview
+      .getByRole("article")
+      .filter({ has: page.getByRole("heading", { name: "Búsqueda laboral" }) });
+    await expect(jobs.getByText("Postulaciones activas", { exact: true })).toBeVisible();
+    await expect(jobs.getByRole("definition").first()).toHaveText("2");
+    const exploration = overview
+      .getByRole("article")
+      .filter({ has: page.getByRole("heading", { name: "Exploraciones" }) });
+    await expect(exploration.getByText("Con flujo", { exact: true })).toBeVisible();
+    await expect(exploration.getByRole("definition").first()).toHaveText("2");
+    const firstEvent = activity.locator("li").first();
+    expect(
+      await firstEvent.evaluate((event) => getComputedStyle(event, "::before").borderLeftStyle),
+    ).toBe("dotted");
+    const overviewBox = await overview.boundingBox();
+    const activityBox = await activity.boundingBox();
+    if (width === 1200) expect(activityBox!.x).toBeGreaterThan(overviewBox!.x);
+    else expect(activityBox!.y).toBeGreaterThan(overviewBox!.y);
+    const links = activity.getByRole("link");
+    await expect(links).toHaveCount(3);
+    await expect(links.nth(0)).toHaveAttribute("href", "/jobs?role=example");
+    await expect(links.nth(0)).toContainText("Búsqueda laboral · Entrevista registrada");
+    await expect(links.nth(0).locator("time")).toHaveAttribute(
+      "datetime",
+      "2026-11-24T18:00:00.000Z",
+    );
+    await expect(links.nth(1)).toHaveAttribute("href", "/prospects?business=example");
+    await expect(links.nth(2)).toHaveAttribute("href", "/projects/example");
+    expect(
+      await page
+        .getByRole("main")
+        .evaluate((element) => element.scrollWidth === element.clientWidth),
+    ).toBe(true);
+  }
+  await story(page, "features-shell-home-digest--empty");
+  await expect(page.getByText("No recent activity yet.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Recent activity" }).getByRole("link")).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("region", { name: "Workspace overview" }).getByRole("article"),
+  ).toHaveCount(1);
+});
+
+test("header indicators fit phones, align with account controls and omit private sources", async ({
+  page,
+}) => {
+  for (const width of [320, 360, 390, 599, 600, 1200]) {
+    await page.setViewportSize({ width, height: 700 });
+    await story(page, "features-shell-header-indicators--owner");
+    const banner = page.getByRole("banner");
+    const nav = banner.getByRole("navigation", { name: "Indicadores de actividad" });
+    await expect(nav.getByRole("link")).toHaveCount(1);
+    await expect(nav.getByRole("link", { name: "Exploraciones: 3 en curso" })).toHaveAttribute(
+      "href",
+      "/projects",
+    );
+    await expect(banner.getByRole("button", { name: "English" })).toBeVisible();
+    const prefs = await banner.getByRole("group", { name: "Workspace preferences" }).boundingBox();
+    const account = await banner.getByRole("button", { name: "Account" }).boundingBox();
+    if (width < 600) expect(prefs!.y).toBeGreaterThan(account!.y);
+    else expect(prefs!.y).toBe(account!.y);
+    const alert = await banner.getByRole("button", { name: "Alerts" }).boundingBox();
+    const avatar = await banner.getByRole("button", { name: "Account" }).boundingBox();
+    expect(alert?.y).toBe(avatar?.y);
+    expect(alert?.height).toBe(44);
+    expect(avatar?.height).toBe(44);
+    expect(avatar!.x + avatar!.width).toBeLessThanOrEqual(width);
+    expect(await banner.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+      true,
+    );
+  }
+  await story(page, "features-shell-header-indicators--collaborator");
+  const nav = page.getByRole("navigation", { name: "Workspace activity indicators" });
+  await expect(nav.getByRole("link")).toHaveCount(1);
+  await expect(nav.getByRole("link", { name: "Explorations: 3 active" })).toBeVisible();
+});
+
+test("shared route tabs keep labels, links, and the active underline on a narrow screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await story(page, "ui-route-tabs--three-views");
+  const nav = page.getByRole("navigation", { name: "Views" });
+  const tabs = nav.getByRole("link");
+  await expect(tabs).toHaveCount(3);
+  const active = nav.getByRole("link", { name: "Procesos finalizados" });
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+  await expect(active).toHaveAttribute("aria-current", "page");
+  await expect(active).toHaveAttribute("href", "/jobs?view=finished&q=desk");
+  expect(await active.evaluate((el) => getComputedStyle(el).borderBottomColor)).not.toBe(
+    await tabs.first().evaluate((el) => getComputedStyle(el).borderBottomColor),
+  );
+  for (const tab of await tabs.all()) {
+    await expect(tab.locator("svg[aria-hidden=true]")).toHaveCount(1);
+    const bounds = await tab.boundingBox();
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
+  }
+  await tabs.first().focus();
+  await page.keyboard.press("Tab");
+  await expect(tabs.nth(1)).toBeFocused();
+});
+
+test("Exploration index spacing brings the first group or empty state up without shrinking actions", async ({
+  page,
+}) => {
+  for (const width of [320, 390, 1200]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const state of ["populated", "empty"]) {
+      const measure = async (name: string) => {
+        await story(page, `features-projects-exploration-index-spacing--${name}`);
+        const firstEntry = page.getByTestId("first-entry");
+        const main = page.getByRole("main");
+        await expect(firstEntry).toBeVisible();
+        const action = await page.getByRole("button", { name: "New Exploration" }).boundingBox();
+        const entry = await firstEntry.boundingBox();
+        const box = await main.boundingBox();
+        expect(action!.height).toBeGreaterThanOrEqual(44);
+        expect(entry!.y).toBeGreaterThanOrEqual(action!.y + action!.height);
+        expect(await main.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        return entry!.y - box!.y;
+      };
+      const previous = await measure("prior-" + state);
+      const latest = await measure(state);
+      console.log(`Exploration ${width}px ${state}: ${previous} → ${latest} CSS px to first entry`);
+      expect(previous - latest).toBeGreaterThanOrEqual(8);
+    }
+  }
+});

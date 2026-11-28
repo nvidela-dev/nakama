@@ -1,5 +1,10 @@
 import { cn } from "./cn";
 import {
+  ShieldCheck,
+  House,
+  Compass,
+  BriefcaseBusiness,
+  Menu,
   Ellipsis,
   Brush,
   Eraser,
@@ -52,6 +57,11 @@ import type { LucideProps } from "lucide-react";
 
 /** Explicit catalog: never import the whole library or construct icon names at runtime. */
 export const iconCatalog = {
+  admin: ShieldCheck,
+  home: House,
+  compass: Compass,
+  jobSearch: BriefcaseBusiness,
+  menu: Menu,
   more: Ellipsis,
   shirt: Shirt,
   brush: Brush,

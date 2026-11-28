@@ -1,3 +1,4 @@
+import { switchLanguage } from "./language";
 import { test, expect } from "@playwright/test";
 import { clerk } from "@clerk/testing/playwright";
 import { Pool } from "pg";
@@ -48,7 +49,7 @@ test("self-improvement capture, answers, tasks, artifacts and experiments", asyn
   await page.goto("/");
   await clerk.signIn({ page, emailAddress: process.env.NAKAMA_ADMIN_EMAIL! });
   await page.goto("/projects");
-  await page.getByRole("button", { name: "New project", exact: true }).click();
+  await page.getByRole("button", { name: "New Exploration", exact: true }).click();
   const setup = page.getByRole("dialog");
   await setup.getByRole("button", { name: /Self-improvement/ }).click();
   await setup.getByRole("button", { name: /Continue/ }).click();
@@ -65,13 +66,13 @@ test("self-improvement capture, answers, tasks, artifacts and experiments", asyn
   } finally {
     await pool.end();
   }
-  await page.getByRole("button", { name: "ES — Español", exact: true }).click();
+  await switchLanguage(page, "es");
   await expect(page.locator(".stage-label").first()).toHaveText("Patrón");
   await page.screenshot({
     path: test.info().outputPath("self-improvement-spanish.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "EN — English", exact: true }).click();
+  await switchLanguage(page, "en");
   await expect(page.locator(".stage-label").first()).toHaveText("Pattern");
   await page.goto(`/projects/${fixtureId}?stage=pattern&node=self-scope`);
   await page

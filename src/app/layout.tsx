@@ -6,11 +6,12 @@ import { messages, translator } from "@/shared/i18n/index";
 import { getLocale, getT } from "@/shared/i18n/server";
 import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { authConfigured } from "@/features/access/server/auth";
+import { authConfigured, currentIsAdmin } from "@/features/access/server/auth";
 import { Header } from "@/features/shell/components/header";
 
 import "./globals.css";
-import { Footer } from "@/features/shell/components/footer";
+import { Show } from "@clerk/nextjs";
+import { DesktopSidebar } from "@/features/shell/components/workspace-sidebar";
 import { LanguageProvider } from "@/shared/i18n/provider";
 export async function generateViewport(): Promise<Viewport> {
   const theme = parseStyleTheme((await cookies()).get("nakama-theme")?.value);
@@ -33,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = await getLocale();
+  const [locale, owner] = await Promise.all([getLocale(), currentIsAdmin()]);
   const t = translator(locale);
   const clerkEnabled = authConfigured();
   const clerkProps =
@@ -41,8 +42,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       ? { localization: (await import("@clerk/localizations/es-UY")).esUY }
       : {};
   const theme = parseStyleTheme((await cookies()).get("nakama-theme")?.value);
-  const density =
-    (await cookies()).get("nakama-density")?.value === "comfortable" ? "comfortable" : "compact";
   const content = (
     <>
       <a
@@ -53,12 +52,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       >
         {t("Skip to content")}{" "}
       </a>
-      <div className="fixed inset-0 grid grid-rows-[auto_minmax(0,1fr)_auto]">
-        <Header />
-        <div className="min-h-0 overflow-y-auto" id="workspace-scroll">
-          {children}
+      <div className="fixed inset-0 grid grid-rows-[auto_minmax(0,1fr)]">
+        <Header theme={theme} />
+        <div className="flex min-h-0 min-w-0">
+          {authConfigured() && (
+            <Show when="signed-in">
+              <div className="hidden w-51 shrink-0 lg:grid lg:grid-rows-[minmax(0,1fr)]">
+                <DesktopSidebar owner={owner} />
+              </div>
+            </Show>
+          )}
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg" id="workspace-scroll">
+            {children}
+          </div>
         </div>
-        <Footer density={density} theme={theme} />
       </div>
     </>
   );
@@ -67,7 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       style={styleThemeProperties(theme)}
       data-theme={theme}
       lang={locale}
-      data-density={density}
+      data-density="compact"
       data-scroll-behavior="smooth"
     >
       <body className={"m-0 bg-bg text-ink font-sans text-[14px] leading-[1.5]"}>

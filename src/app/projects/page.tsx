@@ -2,9 +2,14 @@ import { refreshMemberLabel } from "@/server/database/membership";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectError } from "@/shared/contracts/errors";
+import {
+  ExplorationIndexHeading,
+  explorationIndexSpacing,
+} from "@/features/projects/components/exploration-index-heading";
 import { Workspace } from "@/shared/ui/workspace-layout";
 import { WaveMark } from "@/shared/ui/wave-mark";
 import { getT } from "@/shared/i18n/server";
+import { NewProjectButton } from "@/features/projects/components/new-project";
 import { ProjectCard } from "@/features/projects/components/project-card";
 import { actor } from "@/features/access/server/auth";
 import { database } from "@/server/database/db";
@@ -27,7 +32,7 @@ export default async function ProjectsPage({
   const { after, view } = await searchParams;
   const archived = view === "archived";
   const firstPage = archived ? "/projects?view=archived" : "/projects";
-  const title = t(archived ? "Archived projects" : "Projects");
+  const title = t(archived ? "Archived explorations" : "Explorations");
   const db = database(),
     service = projectService(db);
   await refreshMemberLabel(db, person);
@@ -45,41 +50,32 @@ export default async function ProjectsPage({
     projectActivityCounts(db, person, ids),
   ]);
   const groups = groupProjectsByType(projects, t);
+  const actions = (
+    <>
+      <Link
+        href={archived ? "/projects" : "/projects?view=archived"}
+        className="inline-flex min-h-11 items-center text-sm underline"
+      >
+        {t(archived ? "Active projects" : "Archived projects")}
+      </Link>
+      {!archived && <NewProjectButton />}
+    </>
+  );
   return (
-    <Workspace id="main" variant="dashboard">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-        <h1
-          aria-label={title}
-          className={
-            "mb-[0.67em] mt-0 font-sans tracking-[-0.045em] text-[clamp(36px,_5vw,_66px)] font-medium max-w-212.5 wrap-anywhere max-[700px]:text-[38px] lg:compact:text-[30px] lg:compact:leading-[1.15] lg:compact:max-w-none lg:compact:my-1.75 lg:compact:mx-0 lg:compact:tracking-[-1px]"
-          }
-        >
-          {title}{" "}
-          <span
-            className={
-              "count text-[13px] align-middle text-muted border border-line py-0.75 px-2.25 rounded-[100px] ml-2"
-            }
-          >
-            {totals.reduce((sum, row) => sum + row.total, 0)}
-          </span>
-        </h1>
-        <Link
-          href={archived ? "/projects" : "/projects?view=archived"}
-          className="text-sm underline"
-        >
-          {t(archived ? "Active projects" : "Archived projects")}
-        </Link>
-      </div>
+    <Workspace id="main" variant="dashboard" className={explorationIndexSpacing}>
+      <h1 className="sr-only">{title}</h1>
+      {!projects.length && <ExplorationIndexHeading actions={actions} />}
       <section aria-label={t("Your projects")} className="grid gap-6">
         {projects.length ? (
-          groups.map((group) => (
+          groups.map((group, index) => (
             <section key={group.id ?? "unset"} aria-label={t(group.name)}>
-              <h2 className="flex items-baseline gap-2 mb-2 font-semibold text-base">
-                {t(group.name)}{" "}
-                <small className="text-muted font-normal">
-                  {totals.find((row) => row.flow_id === group.id)?.total ?? group.projects.length}
-                </small>
-              </h2>
+              <ExplorationIndexHeading
+                actions={index === 0 ? actions : undefined}
+                label={t(group.name)}
+                count={
+                  totals.find((row) => row.flow_id === group.id)?.total ?? group.projects.length
+                }
+              />
               <div className="project-list grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-2">
                 {group.projects.map((p) => {
                   const c = counts.get(p.id);
@@ -136,7 +132,9 @@ export default async function ProjectsPage({
               )}
             </h3>
             {!after && !archived && (
-              <p className={"mb-[1em] mt-0 text-[14px]"}>{t("Create a project to get started.")}</p>
+              <p className={"mb-[1em] mt-0 text-[14px]"}>
+                {t("Create an exploration to get started.")}
+              </p>
             )}
           </div>
         )}

@@ -33,7 +33,7 @@ export function NotificationPanel({
     <Panel
       id="comment-notifications"
       className={
-        "notification-panel absolute z-[50] right-0 top-[calc(100%_+_8px)] w-[min(390px,_calc(100vw_-_32px))] max-h-[min(650px,_75dvh)] overflow-y-auto [box-shadow:0_12px_36px_#0008] max-[700px]:fixed max-[700px]:top-25 max-[700px]:right-4"
+        "notification-panel absolute z-[50] right-0 top-[calc(100%_+_8px)] w-[min(390px,_calc(100vw_-_32px))] max-h-[min(650px,calc(100dvh-4.5rem))] overscroll-contain overflow-y-auto [box-shadow:0_12px_36px_#0008] max-[700px]:fixed max-[700px]:top-14 max-[700px]:right-4"
       }
       aria-label={t("Unread comments")}
     >

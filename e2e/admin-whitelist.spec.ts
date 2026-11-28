@@ -1,3 +1,4 @@
+import { switchLanguage } from "./language";
 import { openProjectSetup } from "./project-setup";
 import { test, expect } from "@playwright/test";
 import { clerk } from "@clerk/testing/playwright";
@@ -30,7 +31,11 @@ test("administrator manages exact-email admission without granting project membe
     await expect(friendEntry()).toBeVisible();
     added = true;
     await member.goto("/projects");
-    await expect(member.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
+    await expect(member.getByRole("heading", { name: "Explorations", exact: true })).toBeVisible();
+    await expect(
+      member.getByRole("button", { name: "New Exploration", exact: true }),
+    ).toBeVisible();
+    await expect(member.getByText("No projects yet.", { exact: true })).toBeVisible();
     await member.goto("/admin");
     await expect(
       member.getByRole("heading", { name: "This project isn't available." }),
@@ -63,7 +68,7 @@ test("administrator manages exact-email admission without granting project membe
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
       false,
     );
-    await page.getByRole("button", { name: "ES — Español", exact: true }).click();
+    await switchLanguage(page, "es");
     await expect(page.getByRole("heading", { name: "Administración", exact: true })).toBeVisible();
   } finally {
     if (added) {
