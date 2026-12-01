@@ -64,6 +64,7 @@ export const routeNames = [
   "/projects",
   "/projects/[projectId]",
   "/artifacts",
+  "/company-wiki",
   "/jobs",
   "/projects/[projectId]/artifacts/[artifactId]",
   "/projects/[projectId]/artifacts/[artifactId]/files/[fileId]",

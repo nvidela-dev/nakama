@@ -4,6 +4,7 @@ const privatePrefixes = [
   "/jobs",
   "/admin",
   "/artifacts",
+  "/company-wiki",
   "/prospects",
   "/projects",
   "/invitations",

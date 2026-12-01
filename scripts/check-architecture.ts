@@ -10,6 +10,7 @@ const featureDependencies: Readonly<Record<string, readonly string[]>> = {
   access: [],
   artifacts: ["access", "guidance"],
   collaboration: ["access", "projects", "guidance", "notifications"],
+  "company-wiki": ["access"],
   guidance: ["access"],
   notifications: ["access"],
   preferences: [],

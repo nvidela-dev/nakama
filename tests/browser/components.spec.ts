@@ -1417,3 +1417,20 @@ test("Exploration index spacing brings the first group or empty state up without
     }
   }
 });
+
+test("Company Wiki reflows its handbook and diagrams without artifact links", async ({ page }) => {
+  for (const width of [320, 390, 760, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await story(page, "features-company-wiki--private-workspace");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText("Company operating handbook");
+    await expect(main.getByRole("figure")).toHaveCount(1);
+    const index = main.getByRole("navigation", { name: "On this page" });
+    await expect(index.getByRole("link", { name: "Operating loop" })).toHaveAttribute(
+      "href",
+      "#operating-loop",
+    );
+    await expect(main.getByRole("link")).toHaveCount(2);
+    expect(await main.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  }
+});

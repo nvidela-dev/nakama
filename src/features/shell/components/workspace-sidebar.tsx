@@ -55,17 +55,28 @@ function SidebarLinks({ owner, close, rail }: Props & { close?: () => void; rail
         </ul>
       </nav>
       <nav className="mt-4 border-t border-line pt-3" aria-label={t("Workspace tools")}>
-        <Link
-          href="/artifacts"
-          prefetch={false}
-          {...(close ? { onNavigate: close } : {})}
-          aria-current={
-            path === "/artifacts" || path.startsWith("/artifacts/") ? "page" : undefined
-          }
-          className={linkClass}
-        >
-          <Icon name="box" className="shrink-0" /> {t("Artifacts")}
-        </Link>
+        <ul className="m-0 grid list-none gap-1 p-0">
+          {(
+            [
+              { href: "/artifacts", name: "Artifacts", icon: "box" },
+              ...(owner
+                ? [{ href: "/company-wiki", name: "Company Wiki", icon: "wiki" } as const]
+                : []),
+            ] as const
+          ).map(({ href, name, icon }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                prefetch={false}
+                {...(close ? { onNavigate: close } : {})}
+                aria-current={path === href || path.startsWith(href + "/") ? "page" : undefined}
+                className={linkClass}
+              >
+                <Icon name={icon} className="shrink-0" /> {t(name)}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </nav>
     </>
   );
