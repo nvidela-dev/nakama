@@ -4,7 +4,7 @@ import { FormStack } from "@/shared/ui/workspace-layout";
 import { Button } from "@/shared/ui/button";
 import { useT } from "@/shared/i18n/provider";
 import { Feedback } from "@/shared/ui/feedback";
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { Textarea } from "@/shared/ui/controls";
 import { reviewStage, type GuidanceActionState } from "../actions";
 const initial: GuidanceActionState = {};
@@ -18,6 +18,7 @@ export function StageReviewForm({
   contentRevision: number;
 }) {
   const t = useT();
+  const rationale = useId();
   const [state, action, pending] = useActionState(
     reviewStage.bind(null, projectId, stageId),
     initial,
@@ -44,11 +45,11 @@ export function StageReviewForm({
           value={contentRevision}
           className={"w-full [resize:vertical]"}
         />
-        <label htmlFor="rationale" className={"text-[13px] text-ink"}>
+        <label htmlFor={rationale} className={"text-[13px] text-ink"}>
           {t("What should we remember?")}
         </label>
         <Textarea
-          id="rationale"
+          id={rationale}
           name="rationale"
           maxLength={2000}
           required

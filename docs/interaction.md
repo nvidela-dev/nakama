@@ -64,7 +64,7 @@ Signup begins with an email-only step. Allowed emails continue to Clerk signup; 
 
 ## Exploration workspace and comments — 2026-12-01
 
-Project Flow and Artifacts stretch alongside the right sidebar on desktop and stack above it on phones. The tab row is limited to Project Flow, To-do and Artifacts; Lab and Activity remain available from the project header and retain their direct links. To-do still opens full width.
+Project Flow and Artifacts stretch alongside the right sidebar on desktop and stack above it on phones. Stage rows expand in place, including their question tables and inline answer editors. Multiple stages can be open together. Direct stage, answer and history links open the matching row in the same card. The tab row is limited to Project Flow, To-do and Artifacts; Lab and Activity remain available from the project header and retain their direct links. To-do still opens full width.
 
 The project header's comments icon opens a right-side drawer, full width on small phones, with the appropriate exploration, stage, question, or artifact discussion. The drawer closes with Escape or its close button and preserves an unsent draft until the discussion scope changes. Notifications and comment pagination open the drawer at the relevant thread. Existing task discussion links keep their standalone view. This supersedes the older discussion layout below.
 

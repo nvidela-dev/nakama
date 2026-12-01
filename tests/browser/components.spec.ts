@@ -108,6 +108,42 @@ for (const theme of ["day", "night"]) {
   });
 }
 
+test("stages expand in place, preserve the inline draft, and keep the right sidebar", async ({
+  page,
+}) => {
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await story(page, "guidance-flow-tables--inline-stages");
+    const initialUrl = page.url();
+    const work = page.getByRole("region", { name: "Exploration work" });
+    const sidebar = page.getByRole("complementary", { name: "Project sidebar" });
+    const stages = work.getByRole("table", { name: "Project stages" });
+    const buttons = stages.locator("tr[data-stage] button[aria-expanded]");
+    const first = buttons.first();
+    const second = buttons.nth(1);
+    await expect(first).toHaveAttribute("aria-expanded", "true");
+    const answer = work.getByLabel("Your answer");
+    await answer.fill("Unsaved draft");
+    await second.click();
+    await expect(second).toHaveAttribute("aria-expanded", "true");
+    await expect(work.getByRole("table", { name: "Questions and answers" })).toHaveCount(2);
+    await first.click();
+    await expect(answer).toBeHidden();
+    await first.click();
+    await expect(answer).toHaveValue("Unsaved draft");
+    await expect(page).toHaveURL(initialUrl);
+    const card = (await work.boundingBox())!;
+    const side = (await sidebar.boundingBox())!;
+    if (width > 768) {
+      expect(Math.abs(card.y - side.y)).toBeLessThan(1);
+      expect(Math.abs(card.y + card.height - side.y - side.height)).toBeLessThan(1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+});
+
 test("milestone progress distinguishes partial, zero, and no milestones", async ({ page }) => {
   await story(page, "guidance-flow-tables--milestone-completion");
   const table = page.getByRole("table", { name: "Milestone totals" });

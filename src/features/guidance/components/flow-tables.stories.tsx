@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Textarea } from "@/shared/ui/controls";
 import type { Meta } from "@storybook/nextjs-vite";
 import { CompletionBar, WorkspaceTableFrame } from "@/shared/ui/workspace-table";
 import { QuestionTable, StageTable } from "./flow-tables";
@@ -75,3 +77,53 @@ export const MilestoneCompletion = {
     </WorkspaceTableFrame>
   ),
 };
+
+function InlineWorkspace() {
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set([stage.id]));
+  return (
+    <div className="grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_12rem]">
+      <section
+        aria-label="Exploration work"
+        className="min-w-0 rounded-lg border border-line bg-panel p-3"
+      >
+        <StageTable
+          guidance={guidance}
+          base="/projects/example"
+          expansion={{
+            expanded,
+            editingStage: stage.id,
+            onToggle: (id) =>
+              setExpanded((old) => {
+                const next = new Set(old);
+                if (next.has(id)) next.delete(id);
+                else next.add(id);
+                return next;
+              }),
+            renderStage: (current) => (
+              <QuestionTable
+                stages={[current]}
+                answerById={new Map([[question.id, answer]])}
+                base="/projects/example"
+                activeNodeId={current.id === stage.id ? question.id : undefined}
+                renderEditor={() => (
+                  <>
+                    <label htmlFor="inline-answer">Your answer</label>
+                    <Textarea id="inline-answer" className="w-full" />
+                  </>
+                )}
+              />
+            ),
+          }}
+        />
+      </section>
+      <aside
+        className="min-h-80 rounded-lg border border-line bg-panel p-3"
+        aria-label="Project sidebar"
+      >
+        Progress and members
+      </aside>
+    </div>
+  );
+}
+
+export const InlineStages = { render: () => <InlineWorkspace /> };

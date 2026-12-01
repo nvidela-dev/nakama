@@ -1,7 +1,6 @@
 "use client";
 import { projectPageHref } from "@/shared/navigation/project-href";
 import { QuestionTable, StageTable } from "./flow-tables";
-import { JourneyBreadcrumb } from "./journey-breadcrumb";
 import { Icon } from "@/shared/ui/icon";
 
 import { Button } from "@/shared/ui/button";
@@ -14,6 +13,7 @@ import { useT } from "@/shared/i18n/provider";
 import Link from "next/link";
 import { workspaceTableLink } from "@/shared/ui/workspace-table";
 import { notFound } from "next/navigation";
+import type { FlowStage } from "../model/flows";
 import type { Guidance, Revision } from "@/features/guidance/model/types";
 import { LoadingState } from "@/shared/ui/loading-state";
 function EditorLoading() {
@@ -80,6 +80,31 @@ export function Journey({
 }) {
   const t = useT();
   const [showMap, setShowMap] = useState(false);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(
+    () =>
+      new Set(
+        allQuestions ? guidance.flow.stages.map((stage) => stage.id) : stageId ? [stageId] : [],
+      ),
+  );
+  const [lastTarget, setLastTarget] = useState({ stageId, nodeId, allQuestions });
+  if (
+    lastTarget.stageId !== stageId ||
+    lastTarget.nodeId !== nodeId ||
+    lastTarget.allQuestions !== allQuestions
+  ) {
+    setLastTarget({ stageId, nodeId, allQuestions });
+    if (allQuestions && !lastTarget.allQuestions)
+      setExpanded(new Set(guidance.flow.stages.map((stage) => stage.id)));
+    else if (stageId && !expanded.has(stageId)) setExpanded(new Set([...expanded, stageId]));
+  }
+  function toggleStage(stageId: string) {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(stageId)) next.delete(stageId);
+      else next.add(stageId);
+      return next;
+    });
+  }
   const { flow, answers, reviews } = guidance;
   const answerById = useMemo(
     () => new Map(answers.map((answer) => [answer.node_id, answer])),
@@ -107,7 +132,7 @@ export function Journey({
         node.kind === "question" &&
         !["answered", "skipped"].includes(answerById.get(node.id)?.status ?? ""),
     );
-  const review = stageId ? reviewById.get(stageId) : undefined;
+
   const mapButton = (
     <Button
       type="button"
@@ -123,6 +148,72 @@ export function Journey({
       {t("Map")}
     </Button>
   );
+  function renderStage(stage: FlowStage) {
+    const review = reviewById.get(stage.id);
+    return (
+      <div className="min-w-0">
+        <p className="mb-2 text-sm text-muted">{t(stage.question)}</p>
+        <QuestionTable
+          stages={[stage]}
+          answerById={answerById}
+          base={base}
+          readOnly={readOnly}
+          activeNodeId={stage.id === stageId ? activeNode?.id : undefined}
+          renderEditor={(node) => (
+            <AnswerEditor
+              key={node.id}
+              readOnly={readOnly}
+              projectId={projectId}
+              node={node}
+              answer={current}
+              history={history}
+              hasOlderHistory={hasOlderHistory}
+              historyBefore={historyBefore}
+              names={names}
+              backHref={href(stage.id)}
+            />
+          )}
+        />
+        {productionStages.includes(stage.id) && (
+          <Link
+            className="inline-block my-2 text-sm underline"
+            href={projectPageHref(base, { view: "tasks" })}
+          >
+            {t("Open milestone boards")}
+          </Link>
+        )}
+        {stage.revisit && (
+          <p className="my-3 text-xs text-muted">
+            {t(stage.revisit.prompt)}{" "}
+            <Link
+              scroll={false}
+              href={href(stage.revisit.stage, stage.revisit.node)}
+              className={workspaceTableLink}
+            >
+              {t(stage.revisit.label)}
+            </Link>
+          </p>
+        )}
+        {review && (
+          <div className="my-2 rounded-lg bg-[var(--theme-warning)] p-3 text-sm">
+            <strong>
+              {review.reviewed
+                ? t("✓ Stage reviewed")
+                : t("↶ Revisit this review after earlier changes")}
+            </strong>
+            <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{review.rationale}</p>
+          </div>
+        )}
+        {!readOnly && (
+          <StageReviewForm
+            projectId={projectId}
+            stageId={stage.id}
+            contentRevision={guidance.contentRevision}
+          />
+        )}
+      </div>
+    );
+  }
   return (
     <div
       className={[
@@ -154,125 +245,46 @@ export function Journey({
         >
           <section className="journey min-w-0">
             <header className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              {activeStage ? (
-                <JourneyBreadcrumb
-                  base={base}
-                  activeNode={activeNode}
-                  href={href}
-                  activeStage={activeStage}
-                />
-              ) : (
-                <h2 className="text-base font-semibold">
-                  {t(allQuestions ? "All questions" : "Project stages")}
-                </h2>
-              )}
-              <div className="flex flex-wrap items-center gap-3 text-sm">
-                {allQuestions && (
-                  <Link
-                    className={`inline-flex min-w-11 items-center ${workspaceTableLink} pointer-coarse:min-h-11`}
-                    href={base}
-                  >
-                    {t("All stages")}
-                  </Link>
-                )}
-                {!allQuestions && (
-                  <Link
-                    className={workspaceTableLink}
-                    href={projectPageHref(base, { view: "questions" })}
-                  >
-                    {t("All questions")}
-                  </Link>
-                )}
+              <h2 className="text-base font-semibold">{t("Project stages")}</h2>
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <Button
+                  variant="ghost"
+                  size="small"
+                  onClick={() =>
+                    setExpanded(
+                      expanded.size === flow.stages.length
+                        ? new Set()
+                        : new Set(flow.stages.map((stage) => stage.id)),
+                    )
+                  }
+                >
+                  {t(
+                    expanded.size === flow.stages.length
+                      ? "Collapse all stages"
+                      : "Expand all stages",
+                  )}
+                </Button>
                 {mapButton}
               </div>
             </header>
-            {activeStage && activeNode ? (
-              <AnswerEditor
-                readOnly={readOnly}
-                key={activeNode.id}
-                projectId={projectId}
-                node={activeNode}
-                answer={current}
-                history={history}
-                hasOlderHistory={hasOlderHistory}
-                historyBefore={historyBefore}
-                names={names}
-                backHref={href(activeStage.id)}
-              />
-            ) : activeStage ? (
-              <>
-                <p className="mb-2 text-sm text-muted">{t(activeStage.question)}</p>
-                <QuestionTable
-                  stages={[activeStage]}
-                  answerById={answerById}
-                  base={base}
-                  readOnly={readOnly}
-                />
-                {productionStages.includes(activeStage.id) && (
-                  <Link
-                    className="inline-block my-2 text-sm underline"
-                    href={projectPageHref(base, { view: "tasks" })}
-                  >
-                    {t("Open milestone boards")}
-                  </Link>
-                )}
-                {activeStage.revisit && (
-                  <p className="loop-links text-[12px] text-muted my-6 mx-0 lg:compact:my-3">
-                    {t(activeStage.revisit.prompt)}{" "}
-                    <Link
-                      href={href(activeStage.revisit.stage, activeStage.revisit.node)}
-                      className="text-lime underline"
-                    >
-                      {t(activeStage.revisit.label)}
-                    </Link>
-                  </p>
-                )}
-                {review && (
-                  <div
-                    className={
-                      "review-note text-[13px] bg-[var(--theme-warning,#3c3e28)] p-3.75 rounded-[8px] lg:compact:p-2.5 lg:compact:my-2.5 lg:compact:mx-0"
-                    }
-                  >
-                    <strong>
-                      {review.reviewed
-                        ? t("✓ Stage reviewed")
-                        : t("↶ Revisit this review after earlier changes")}
-                    </strong>
-                    <p
-                      className={"preserve-lines whitespace-pre-wrap wrap-anywhere mt-3 mx-0 mb-0"}
-                    >
-                      {review.rationale}
-                    </p>
-                  </div>
-                )}
-                {!readOnly && (
-                  <StageReviewForm
-                    projectId={projectId}
-                    stageId={activeStage.id}
-                    contentRevision={guidance.contentRevision}
-                  />
-                )}
-              </>
-            ) : allQuestions ? (
-              <QuestionTable
-                stages={flow.stages}
-                answerById={answerById}
-                base={base}
-                readOnly={readOnly}
-                groupByStage
-              />
-            ) : (
-              <>
-                <StageTable guidance={guidance} base={base} />
-                {next && (
-                  <Link
-                    className={`${workspaceTableLink} mt-3 inline-block text-sm`}
-                    href={href(next.stage.id, next.node.id)}
-                  >
-                    {t("Next unanswered question:")} {t(next.node.label)}
-                  </Link>
-                )}
-              </>
+            <StageTable
+              guidance={guidance}
+              base={base}
+              expansion={{
+                expanded,
+                onToggle: toggleStage,
+                renderStage,
+                editingStage: activeNode ? stageId : undefined,
+              }}
+            />
+            {next && (
+              <Link
+                scroll={false}
+                className={`${workspaceTableLink} mt-3 inline-block text-sm`}
+                href={href(next.stage.id, next.node.id)}
+              >
+                {t("Next unanswered question:")} {t(next.node.label)}
+              </Link>
             )}
           </section>
         </ProjectWork>

@@ -67,13 +67,17 @@ test("self-improvement capture, answers, tasks, artifacts and experiments", asyn
     await pool.end();
   }
   await switchLanguage(page, "es");
-  await expect(page.locator(".journey table tbody th a").first()).toHaveText("Patrón");
+  await expect(
+    page.locator(".journey > table > tbody > tr[data-stage] th button").first(),
+  ).toHaveText("Patrón");
   await page.screenshot({
     path: test.info().outputPath("self-improvement-spanish.png"),
     fullPage: true,
   });
   await switchLanguage(page, "en");
-  await expect(page.locator(".journey table tbody th a").first()).toHaveText("Pattern");
+  await expect(
+    page.locator(".journey > table > tbody > tr[data-stage] th button").first(),
+  ).toHaveText("Pattern");
   await page.goto(`/projects/${fixtureId}?stage=pattern&node=self-scope`);
   await page
     .getByLabel("Your answer, learning, or uncertainty")

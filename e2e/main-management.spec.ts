@@ -24,7 +24,7 @@ test("project edits, deletion, and whitelist management work from the main scree
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible({ timeout: 15000 });
   const path = new URL(page.url()).pathname;
   await page.getByRole("button", { name: /Creative/ }).click();
-  await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
+  await expect(page.locator(".journey > table > tbody > tr[data-stage]")).toHaveCount(5);
   await page.goto("/projects");
   let card = page
     .locator(".exploration-row")

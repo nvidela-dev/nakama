@@ -95,7 +95,7 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
   ).toHaveAttribute("rel", "noopener noreferrer");
   await page.getByRole("button", { name: "Close comments", exact: true }).click();
   await page.getByRole("button", { name: /Creative/ }).click();
-  await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
+  await expect(page.locator(".journey > table > tbody > tr[data-stage]")).toHaveCount(5);
   await page.locator(".project-people-panel > summary").click();
   await page.getByLabel("Approved person", { exact: true }).selectOption(friendEmail);
   await page.getByRole("button", { name: "Create invitation link", exact: true }).click();

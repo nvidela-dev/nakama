@@ -56,7 +56,7 @@ test("switching languages preserves drafts, stored content, canonical decisions 
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(page.locator(".page-heading p")).toHaveText("What inspires us?");
   await page.getByRole("button", { name: /Creativo/ }).click();
-  await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
+  await expect(page.locator(".journey > table > tbody > tr[data-stage]")).toHaveCount(5);
   const project = new URL(page.url()).pathname;
   await page.goto(`${project}?stage=experiment&node=experiment-direction`);
   await page
@@ -72,7 +72,7 @@ test("switching languages preserves drafts, stored content, canonical decisions 
   await page.getByLabel("¿En qué estado está?").selectOption("answered");
   await page.getByRole("button", { name: "Guardar este paso" }).click();
   await expect(page).toHaveURL(`${project}?stage=experiment`);
-  await expect(page.locator(".journey table:visible")).toBeVisible();
+  await expect(page.locator(".journey > table")).toBeVisible();
   await page.goto(`${project}?stage=experiment&node=experiment-direction`);
   await expect(page.getByLabel("Tu respuesta, aprendizaje o duda")).toHaveValue(
     "Mi borrador stays exactly as typed.",

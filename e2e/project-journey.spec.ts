@@ -32,7 +32,7 @@ test("private capture, invitation, guided editing, conflict, and removal on real
   await page.reload();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Creative/ }).click();
-  await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
+  await expect(page.locator(".journey > table > tbody > tr[data-stage]")).toHaveCount(5);
   await page.locator(".project-people-panel > summary").click();
   await page.getByLabel("Approved person").selectOption(friendEmail);
   await page.getByRole("button", { name: "Create invitation link" }).click();
@@ -61,7 +61,7 @@ test("private capture, invitation, guided editing, conflict, and removal on real
   await page.getByLabel("Where does this stand?").selectOption("answered");
   await page.getByRole("button", { name: "Save answer" }).click();
   await expect(page).toHaveURL(`${projectPath}?stage=imagine`);
-  await expect(page.locator(".journey table:visible")).toBeVisible();
+  await expect(page.locator(".journey > table")).toBeVisible();
   await friend
     .getByLabel("Your answer, learning, or uncertainty")
     .fill("A friend’s different draft.");
@@ -74,7 +74,7 @@ test("private capture, invitation, guided editing, conflict, and removal on real
   await friend.getByRole("button", { name: "Keep my version" }).click();
   await friend.getByRole("button", { name: "Save answer" }).click();
   await expect(friend).toHaveURL(`${projectPath}?stage=imagine`);
-  await expect(friend.locator(".journey table:visible")).toBeVisible();
+  await expect(friend.locator(".journey > table")).toBeVisible();
   await friend.goto(nodePath);
   await expect(friend.getByLabel("Your answer, learning, or uncertainty")).toHaveValue(
     "A friend’s different draft.",
@@ -85,9 +85,16 @@ test("private capture, invitation, guided editing, conflict, and removal on real
       page,
       page
         .getByRole("table", { name: t("Project stages") })
-        .getByRole("link", { name: t("Imagine"), exact: true }),
+        .getByRole("button", { name: t("Imagine"), exact: true }),
     );
-    await openVisibleControl(page, page.getByRole("button", { name: t("Open comments") }));
+    await expect(page).toHaveURL(projectPath);
+    await openVisibleControl(
+      page,
+      page.getByRole("link", {
+        name: t("Comments for {stage}", { stage: t("Imagine") }),
+        exact: true,
+      }),
+    );
     await expect(
       page.getByRole("dialog", { name: `${t("Comments")} · ${t("Imagine")}` }),
     ).toBeVisible();
@@ -100,21 +107,13 @@ test("private capture, invitation, guided editing, conflict, and removal on real
     await expect(page.getByLabel(t("Your answer, learning, or uncertainty"))).toHaveValue(
       "A friend’s different draft.",
     );
-    await expect(page.getByText(t("Switch stage"), { exact: true })).toHaveCount(0);
-    await openVisibleControl(
-      page,
-      page
-        .getByRole("navigation", { name: t("Project path") })
-        .getByRole("link", { name: t("All stages"), exact: true }),
-    );
-    await openVisibleControl(
-      page,
-      page
-        .getByRole("table", { name: t("Project stages") })
-        .getByRole("link", { name: t("Spark"), exact: true }),
-    );
-    await page.goBack();
-    await page.goBack();
+    const editingUrl = page.url();
+    const stages = page.getByRole("table", { name: t("Project stages") });
+    const spark = stages.getByRole("button", { name: t("Spark"), exact: true });
+    await openVisibleControl(page, spark);
+    await expect(spark).toHaveAttribute("aria-expanded", "true");
+    await expect(stages.getByRole("table", { name: t("Questions and answers") })).toHaveCount(2);
+    await expect(page).toHaveURL(editingUrl);
     await expect(page.getByLabel(t("Your answer, learning, or uncertainty"))).toHaveValue(
       "A friend’s different draft.",
     );

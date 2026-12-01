@@ -58,7 +58,7 @@ export function AnswerEditor({
       if (result.savedRevision) {
         setRevision(result.savedRevision);
         setDirty(false);
-        router.push(backHref);
+        router.push(backHref, { scroll: false });
       }
       setReconciled(false);
       return result;
@@ -71,9 +71,13 @@ export function AnswerEditor({
   }, []);
   useUnsavedDraftGuard(dirty, t("Leave this unsaved draft?"));
   return (
-    <Panel className={"answer-panel max-[700px]:p-5"}>
-      <Link href={backHref} className={"back-link text-[13px] text-muted"}>
-        {t("← Back to this stage")}{" "}
+    <Panel className="answer-panel min-w-0 max-w-full">
+      <Link
+        href={backHref}
+        scroll={false}
+        className="back-link inline-flex min-h-8 items-center text-[13px] text-muted pointer-coarse:min-h-11"
+      >
+        {t("Close answer")}{" "}
       </Link>
       <Eyebrow className="node-kind mb-3">
         {node.kind === "question"

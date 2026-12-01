@@ -844,8 +844,8 @@ export async function measureProjectInteractions(
   await trigger.waitFor();
 
   const stageStarted = Date.now();
-  await page.locator(`a[href="${projectPath}?stage=spark"]`).first().click();
-  await page.waitForURL((url) => url.searchParams.get("stage") === "spark");
+  await page.locator('[data-stage="spark"] button[aria-expanded]').click();
+  await page.locator('[data-stage="spark"] button[aria-expanded="true"]').waitFor();
   const stageSwitchMs = Date.now() - stageStarted;
   const stageSwitchOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > innerWidth,

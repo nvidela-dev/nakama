@@ -55,7 +55,11 @@ export function DiscussionDrawer({
             <h2 className="text-sm font-semibold">{t("Comments")}</h2>
             <p className="text-xs text-muted wrap-anywhere">{label}</p>
           </div>
-          <ToolbarAction label={t("Close comments")} onClick={() => setOpen(false)}>
+          <ToolbarAction
+            label={t("Close comments")}
+            className="max-[700px]:size-11!"
+            onClick={() => setOpen(false)}
+          >
             <Icon name="close" />
           </ToolbarAction>
         </header>
