@@ -67,13 +67,13 @@ test("self-improvement capture, answers, tasks, artifacts and experiments", asyn
     await pool.end();
   }
   await switchLanguage(page, "es");
-  await expect(page.locator(".stage-label").first()).toHaveText("Patrón");
+  await expect(page.locator(".journey table tbody th a").first()).toHaveText("Patrón");
   await page.screenshot({
     path: test.info().outputPath("self-improvement-spanish.png"),
     fullPage: true,
   });
   await switchLanguage(page, "en");
-  await expect(page.locator(".stage-label").first()).toHaveText("Pattern");
+  await expect(page.locator(".journey table tbody th a").first()).toHaveText("Pattern");
   await page.goto(`/projects/${fixtureId}?stage=pattern&node=self-scope`);
   await page
     .getByLabel("Your answer, learning, or uncertainty")
@@ -106,7 +106,10 @@ test("self-improvement capture, answers, tasks, artifacts and experiments", asyn
     "Synthetic practice journal.",
   );
   await page.goto(`/projects/${fixtureId}/lab`);
-  await expect(page.getByRole("heading", { name: "Plan an iteration", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "New experiment" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Plan an experiment", exact: true }),
+  ).toBeVisible();
   await page
     .getByLabel("Claim · what do you want to learn?")
     .fill("A prepared first step helps me start before opening messages");
@@ -116,7 +119,13 @@ test("self-improvement capture, answers, tasks, artifacts and experiments", asyn
   await page
     .getByLabel("Success criteria · what would count?")
     .fill("Start with the chosen task on all three mornings");
-  await page.getByRole("button", { name: "Create iteration", exact: true }).click();
+  await page.getByRole("button", { name: "Create experiment", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "A prepared first step helps me start before opening messages",
+      exact: true,
+    })
+    .click();
   await page.getByLabel("Executor · person or external agent").fill("Synthetic browser verifier");
   await page.getByRole("button", { name: "Start run", exact: true }).click();
   await page.getByText("Add evidence or measurement", { exact: true }).click();

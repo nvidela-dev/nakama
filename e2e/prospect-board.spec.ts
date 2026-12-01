@@ -1,3 +1,4 @@
+import { checkPhoneLayouts, openVisibleControl } from "./mobile-workspaces";
 import { test, expect } from "@playwright/test";
 import { clerk } from "@clerk/testing/playwright";
 import { Pool } from "pg";
@@ -124,6 +125,20 @@ test("a private image follows a business from the backlog into fullscreen, its d
       .getByRole("region", { name: "Attempted contact", exact: true })
       .getByRole("link", { name, exact: true });
     await expect(active).toBeVisible();
+    await checkPhoneLayouts(page, async (t) => {
+      const picker = page.getByLabel(t("Board stage"), { exact: true });
+      await picker.selectOption("attempted_contact");
+      const move = page.getByRole("combobox", { name: t("Move {name} to stage", { name }) });
+      await move.selectOption("ready");
+      await expect(picker).toHaveValue("ready");
+      await move.selectOption("attempted_contact");
+      await expect(picker).toHaveValue("attempted_contact");
+      const business = page.getByRole("link", { name, exact: true });
+      await openVisibleControl(page, business);
+      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+      await page.goBack();
+    });
+    await page.setViewportSize({ width: 1280, height: 900 });
     await active.click();
     await page.getByLabel("Next action").fill("Call on Friday");
     await page.getByRole("button", { name: "Add to-do" }).click();

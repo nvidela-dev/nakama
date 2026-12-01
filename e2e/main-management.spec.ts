@@ -24,11 +24,11 @@ test("project edits, deletion, and whitelist management work from the main scree
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible({ timeout: 15000 });
   const path = new URL(page.url()).pathname;
   await page.getByRole("button", { name: /Creative/ }).click();
-  await expect(page.locator(".stage-card")).toHaveCount(5);
+  await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
   await page.goto("/projects");
   let card = page
-    .locator(".project-card")
-    .filter({ has: page.getByRole("heading", { name, exact: true }) });
+    .locator(".exploration-row")
+    .filter({ has: page.getByRole("link", { name, exact: true }) });
   await card.getByRole("button", { name: "Project actions", exact: true }).click();
   await card.getByRole("button", { name: "Edit project", exact: true }).click();
   let dialog = page.getByRole("dialog");
@@ -42,8 +42,8 @@ test("project edits, deletion, and whitelist management work from the main scree
   await expect(page).toHaveURL(/\/projects$/);
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   card = page
-    .locator(".project-card")
-    .filter({ has: page.getByRole("heading", { name: `${name} edited`, exact: true }) });
+    .locator(".exploration-row")
+    .filter({ has: page.getByRole("link", { name: `${name} edited`, exact: true }) });
   await expect(card).toBeVisible();
   await card.getByRole("button", { name: "Project actions", exact: true }).click();
   await card.getByRole("button", { name: "Edit project", exact: true }).click();

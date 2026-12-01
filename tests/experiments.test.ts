@@ -3,10 +3,12 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
-import { projectService, type Actor } from "../src/features/projects/server/projects";
+import { projectService } from "../src/features/projects/server/projects";
+import { type Actor } from "@/shared/contracts/actor";
 import { experimentService } from "../src/features/experiments/server/experiments";
 import type { Database } from "../src/server/database/database";
 import { taskService } from "../src/features/tasks/server/tasks";
+import { projectContext } from "../src/features/projects/server/context-export";
 import { guidanceService } from "../src/features/guidance/server/guidance";
 import { required } from "../src/shared/lib/required";
 const sql = new PGlite();
@@ -417,7 +419,13 @@ test("unmigrated databases fail safely after membership checks and become ready 
   };
   try {
     for (const f of (await readdir("migrations"))
-      .filter((f) => f.endsWith(".sql") && !f.startsWith("016_") && !f.startsWith("029_"))
+      .filter(
+        (f) =>
+          f.endsWith(".sql") &&
+          !f.startsWith("016_") &&
+          !f.startsWith("029_") &&
+          !f.startsWith("040_"),
+      )
       .sort())
       await old.exec(await readFile(`migrations/${f}`, "utf8"));
     const id = await projectService(oldDb).create(owner, {
@@ -455,6 +463,9 @@ test("unmigrated databases fail safely after membership checks and become ready 
       ],
     );
     await old.exec(await readFile("migrations/029_iteration_workflow.sql", "utf8"));
+    assert.equal(await service.available(owner, id), false);
+    assert.match((await projectContext(oldDb, owner, id)).markdown, /Migration fixture/);
+    await old.exec(await readFile("migrations/040_exploration_lab.sql", "utf8"));
     assert.equal(await service.available(owner, id), true);
     const migrated = required((await service.list(owner, id))[0]);
     assert.equal(migrated.id, experiment);
@@ -541,7 +552,7 @@ test("every project flow supports a linked test, retained results and a separate
 test("iteration stages preserve results and reflection history stays bounded and project-scoped", async () => {
   const projectId = await setup();
   let item = required((await lab.create(owner, projectId, plan))[0]);
-  assert.equal(item.stage, "plan");
+  assert.equal(item.stage, "todo");
   item = required(
     (
       await lab.change(member, projectId, item.id, item.revision, {
@@ -619,4 +630,104 @@ test("iteration stages preserve results and reflection history stays bounded and
   await assert.rejects(lab.reflectionHistory(outsider, projectId, item.id, "learned", 2147483647));
   const other = await setup();
   await assert.rejects(lab.reflectionHistory(owner, other, item.id, "learned", 2147483647));
+});
+
+test("experiment items and confirmed deletion are scoped to one current experiment revision", async () => {
+  const projectId = await setup();
+  const otherProject = await setup();
+  const [foreign] = await lab.create(owner, otherProject, plan);
+  let [card] = await lab.create(owner, projectId, plan);
+  assert.ok(card && foreign);
+  const sibling = required(
+    (await lab.create(member, projectId, { ...plan, claim: "Keep this card" })).find(
+      (e) => e.id !== card?.id,
+    ),
+  );
+  const id = card.id;
+  const update = async (op: unknown) => {
+    const current = required((await lab.list(owner, projectId)).find((e) => e.id === id));
+    return required(
+      (await lab.change(member, projectId, id, current.revision, op)).find((e) => e.id === id),
+    );
+  };
+  for (const stage of ["plan", "run", "review", "follow_up", "todo"]) {
+    card = await update({ kind: "stage", stage });
+    assert.equal(card.stage, stage);
+  }
+  card = await update({ kind: "addItem", title: "Collect a sample" });
+  const item = required(card.items[0]);
+  assert.equal(item.completed, false);
+  await assert.rejects(
+    lab.change(member, projectId, sibling.id, sibling.revision, {
+      kind: "setItem",
+      itemId: item.id,
+      completed: true,
+    }),
+    /item not found/,
+  );
+  card = await update({ kind: "setItem", itemId: item.id, completed: true });
+  assert.equal(card.items[0]?.completed, true);
+  card = await update({ kind: "start", executor: "Synthetic tester" });
+  const runId = required(card.runs[0]).id;
+  await update({
+    kind: "evidence",
+    runId,
+    evidenceKind: "observation",
+    content: "One sample",
+    source: "Synthetic",
+  });
+  await update({
+    kind: "propose",
+    runId,
+    agent: "Test agent",
+    content: "Repeat",
+    source: "Synthetic",
+  });
+  await update({ kind: "finish", runId, status: "completed", effortMinutes: null });
+  await update({
+    kind: "review",
+    runId,
+    assessment: "inconclusive",
+    nextAction: "revise",
+    rationale: "Small sample",
+  });
+  card = await update({ kind: "reflection", prompt: "next", content: "Repeat" });
+  const projectTasks = taskService(db);
+  const original = await projectTasks.list(owner, projectId);
+  const independent = await projectTasks.change(owner, projectId, original.revision, {
+    kind: "add",
+    title: "Independent project task",
+    parentId: null,
+  });
+  const remove = { kind: "delete", confirmed: true };
+  await assert.rejects(
+    lab.change(owner, projectId, id, card.revision, { kind: "delete", confirmed: false }),
+  );
+  await assert.rejects(lab.change(outsider, projectId, id, card.revision, remove));
+  await assert.rejects(lab.change(member, otherProject, id, card.revision, remove), /not found/);
+  await assert.rejects(lab.change(owner, projectId, id, card.revision - 1, remove), /changed/);
+  await db.query("DELETE FROM project_memberships WHERE project_id=$1 AND user_id=$2", [
+    projectId,
+    member.userId,
+  ]);
+  await assert.rejects(lab.change(member, projectId, id, card.revision, remove));
+  assert.deepEqual(await lab.change(owner, projectId, id, card.revision, remove), [sibling]);
+  await assert.rejects(lab.change(owner, projectId, id, card.revision, remove), /not found/);
+  for (const table of [
+    "experiment_items",
+    "experiment_plans",
+    "experiment_runs",
+    "experiment_evidence",
+    "experiment_reviews",
+    "experiment_proposals",
+    "iteration_reflections",
+  ]) {
+    assert.deepEqual(
+      (await db.query(`SELECT 1 FROM ${table} WHERE experiment_id=$1`, [id])).rows,
+      [],
+    );
+  }
+  assert.deepEqual(await lab.list(owner, otherProject), [foreign]);
+  assert.deepEqual((await projectTasks.list(owner, projectId)).tasks, independent.tasks);
+  assert.equal((await projects.get(owner, projectId)).id, projectId);
 });

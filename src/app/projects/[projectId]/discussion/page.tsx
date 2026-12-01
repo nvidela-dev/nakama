@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { actor } from "@/features/access/server/auth";
-import { projectService, ProjectError } from "@/features/projects/server/projects";
+import { projectService } from "@/features/projects/server/projects";
+import { ProjectError } from "@/shared/contracts/errors";
 import { collaborationService, commentTarget } from "@/features/collaboration/server/collaboration";
 import { Discussion } from "@/features/collaboration/components/discussion";
 import { database } from "@/server/database/db";
@@ -52,6 +53,7 @@ export default async function TaskDiscussion({
         comments={comments}
         userId={person.userId}
         owner={project.role === "owner"}
+        readOnly={project.role === "viewer"}
         olderHref={
           comments.next
             ? `/projects/${projectId}/discussion?commentsBefore=${encodeURIComponent(comments.next)}`

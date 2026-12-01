@@ -535,3 +535,25 @@ Screening holds the first recruiter interview. Interviewing holds subsequent rou
 ## Private prospect assessment and call debrief — 2026-11-23
 
 Assess fit precedes Ready to call for new businesses. The owner can save incomplete assessments; four complete ratings enable an informational average, not a decision. Only an explicit ready choice and confirmed move advances the stage. Store private drafts, dated call debriefs with outcome-specific prompts, and dated next actions separately from existing shared outreach. Retain previous stages and history when migrating. See [business prospects](domain.md#business-prospects).
+
+## Whole-codebase audit execution — 2026-11-23
+
+Use current main and a fresh measurement as the baseline for each audit phase. The original findings describe migrations 001–015. The first rendering change uses Clerk’s built-in English copy, loads Uruguayan Spanish when selected, and renders project activity on the server using the viewer’s locale. The activity feed keeps its UTC dates and paginated links. The four phases and their verification status are tracked in [AHA-198](https://linear.app/ahab/issue/AHA-198/execute-the-nakama-whole-codebase-audit).
+
+The audit branch implements the four phases tracked under [AHA-198](https://linear.app/ahab/issue/AHA-198). Keep Clerk admission request-scoped and preserve database membership checks on every independent read and mutation. Page older answer revisions in groups of 25. Normalize section comments with migration 035 and keep legacy application writes compatible during a rolling release. The historical author fallback and outcome-node classification are recorded in the [domain reference](domain.md). Hosted migration and deployment are separate release actions.
+
+## Collaborator display names · November 23, 2026
+
+The project roster reflects the public Clerk name a member last used in Nakama. A profile rename keeps the names recorded on earlier comments, activity, answer revisions and reviews. Membership continues to use the Clerk user ID.
+## Accepted: artifact versions and question evidence — 2026-11-23
+
+Retain previous outputs when files are replaced or the output changes on the same artifact, with no automatic trimming or expiry. Open earlier output through the current project access boundary. A different artifact always starts a separate history, even for identical filenames. Allow a supported image or Markdown file to be attached while answering a question, atomically with the revision save and with the existing size limits. Current permissions govern both file types; revoked collaborators cannot retrieve a direct link and prior contributions remain attributed for authorized members. These changes require migrations 038 and 039 before deploying matching code.
+## Exploration Lab decisions — 2026-11-28
+
+Each Exploration uses a Lab board. A new experiment starts in To Do, followed by Planning, Trying it, Reviewing evidence and Next decision. Members can revisit a stage. Opening a card brings together its checklist, plans, runs, evidence, reflections and decisions. Independent project tasks and milestone boards retain their records. An experiment milestone remains a label. Results belong to the Exploration that produced them.
+
+An owner or member can confirm permanent deletion of one experiment and its dependent records. Other experiments and Exploration records stay available. Automatic invitation emails, larger artifact uploads, self-service account deletion, reusable outcomes and experiment scheduling remain deferred.
+
+## Exploration tables · 2026-11-28
+
+Explorations use compact tables like Consultancy and Job Search. Each stage links to its questions and shows the percentage of its questions marked answered. The complete question register groups rows by stage and shows saved answers alongside the prompts. Stage-specific views group questions, activities and decisions. The map and experiment board remain optional views.

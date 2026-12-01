@@ -18,6 +18,13 @@ test("dialog traps focus, closes with Escape and restores its trigger", async ({
   await expect(dialog).not.toBeVisible();
   await expect(trigger).toBeFocused();
 });
+test("the pending spinner keeps the button's accessible name", async ({ page }) => {
+  await story(page, "ui-button--pending");
+  const save = page.getByRole("button", { name: "Saving…", exact: true });
+  await expect(save).toBeDisabled();
+  await expect(save).toHaveAttribute("aria-busy", "true");
+});
+
 test("tab keyboard navigation preserves drafts in inactive panels", async ({ page }) => {
   await story(page, "ui-tabs--persistent-panels");
   await page.getByLabel("Draft").fill("Keep this draft");
@@ -390,6 +397,11 @@ test("experiment lab preserves a review draft after a failed save and fits a pho
   page,
 }) => {
   await story(page, "features-experiments-lab--evidence-review");
+  await page
+    .getByRole("button", {
+      name: "Can a shorter form help participants finish without assistance?",
+    })
+    .click();
   await page.getByText("Review claim against evidence", { exact: true }).click();
   const rationale = page.getByLabel("Rationale, scope and remaining uncertainty", { exact: true });
   await rationale.fill("Three of five falls below the success criterion.");
@@ -407,6 +419,7 @@ test("experiment lab starts with three required fields and exposes optional deta
   page,
 }) => {
   await story(page, "features-experiments-lab--empty");
+  await page.getByRole("button", { name: "New experiment" }).click();
   await expect(page.getByLabel("Baseline (if known)", { exact: true })).toBeHidden();
   await page
     .getByLabel("Claim · what do you want to learn?", { exact: true })
@@ -417,7 +430,7 @@ test("experiment lab starts with three required fields and exposes optional deta
   await page
     .getByLabel("Success criteria · what would count?", { exact: true })
     .fill("Four finish independently");
-  await page.getByRole("button", { name: "Create iteration", exact: true }).click();
+  await page.getByRole("button", { name: "Create experiment", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Preview only");
   await expect(page.getByLabel("Claim · what do you want to learn?", { exact: true })).toHaveValue(
     "A shorter form helps",
@@ -429,6 +442,11 @@ test("experiment lab flags changed context and previews an explicitly scoped bri
   page,
 }) => {
   await story(page, "features-experiments-lab--changed-context");
+  await page
+    .getByRole("button", {
+      name: "Can a shorter form help participants finish without assistance?",
+    })
+    .click();
   await expect(
     page.getByText("Context changed · reconcile before accepting results or recording a review.", {
       exact: true,
@@ -445,7 +463,7 @@ test("testing an existing idea opens an editable claim without inventing a metho
   page,
 }) => {
   await story(page, "features-experiments-lab--from-idea");
-  const capture = page.getByRole("heading", { name: "Plan an iteration" }).locator("..");
+  const capture = page.getByRole("heading", { name: "Plan an experiment" }).locator("..");
   await expect(capture).toBeVisible();
   await expect(capture.locator('textarea[name="claim"]')).toHaveValue(
     "A shorter setup could help a new user finish independently.",
@@ -458,7 +476,7 @@ test("testing an existing idea opens an editable claim without inventing a metho
   await capture.locator('textarea[name="claim"]').fill("Edited claim");
   await capture.locator('textarea[name="method"]').fill("Observe five sessions");
   await capture.locator('textarea[name="criteria"]').fill("Four complete independently");
-  await page.getByRole("button", { name: "Create iteration", exact: true }).click();
+  await page.getByRole("button", { name: "Create experiment", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Draft retained");
   await expect(capture.locator('textarea[name="claim"]')).toHaveValue("Edited claim");
 });
@@ -735,7 +753,7 @@ test.describe("touch layout checks", () => {
     });
   }
 
-  test("lab milestone labels remain separate from their counts at narrow widths", async ({
+  test("experiment board stages fit narrow screens and open the saved card by touch", async ({
     page,
   }) => {
     for (const width of [320, 640, 1024]) {
@@ -743,25 +761,30 @@ test.describe("touch layout checks", () => {
       await page.goto(
         "/iframe.html?id=features-experiments-lab--changed-context&viewMode=story&globals=a11y.manual:!true;locale:es",
       );
-      const milestones = page.getByRole("list", { name: "Hitos registrados", exact: true });
-      await expect(milestones).toBeVisible();
-      const labels = await milestones.locator("li").evaluateAll((items) =>
-        items.map((item) => {
-          const label = item.querySelector("strong")!;
-          const range = document.createRange();
-          range.selectNodeContents(label);
-          return {
-            label: label.textContent,
-            labelRight: range.getBoundingClientRect().right,
-            countLeft: item.lastElementChild!.getBoundingClientRect().left,
-          };
-        }),
+      await expect(page.getByRole("table", { name: "Experimentos" })).toBeVisible();
+      await page.getByRole("button", { name: "Tablero", exact: true }).tap();
+      const board = page.getByRole("region", { name: "Tablero de experimentos" });
+      await expect(board.getByRole("heading")).toHaveCount(5);
+      const card = board.getByRole("button", {
+        name: "Can a shorter form help participants finish without assistance?",
+      });
+      expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
       );
-      await milestones.screenshot({ path: test.info().outputPath(`lab-milestones-${width}.png`) });
-      for (const label of labels)
-        expect
-          .soft(label.labelRight, `${label.label} at ${width}px`)
-          .toBeLessThanOrEqual(label.countLeft);
+      await card.tap();
+      await expect(page.getByRole("combobox", { name: "Etapa del experimento" })).toHaveValue(
+        "review",
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      await page.getByRole("button", { name: "Eliminar experimento", exact: true }).tap();
+      const dialog = page.getByRole("dialog", { name: "Eliminar experimento" });
+      await expect(dialog).toContainText("Can a shorter form help");
+      await dialog.getByRole("button", { name: "Cancelar" }).tap();
+      await page.getByRole("button", { name: "Volver al tablero" }).tap();
+      await expect(card).toBeVisible();
     }
   });
 
@@ -868,6 +891,29 @@ test("private prospect call debrief switches branches and saves or records the s
   await page.getByRole("button", { name: "Record call" }).click();
   await expect(page.getByText("Call recorded")).toBeVisible();
   await expect(outcome).toHaveValue("");
+});
+
+test("exact-name confirmation enables only a matching name", async ({ page }) => {
+  await story(page, "ui-form-patterns--exact-name");
+  const field = page.getByLabel("Enter Prototype to confirm"),
+    submit = page.getByRole("button", { name: "Delete project" });
+  await expect(submit).toBeDisabled();
+  await field.fill("prototype");
+  await expect(submit).toBeDisabled();
+  await field.fill("Prototype");
+  await submit.click();
+  await expect(page.getByRole("status")).toHaveText("Confirmed");
+});
+test("artifact lightbox navigates images and restores focus", async ({ page }) => {
+  await story(page, "artifacts-lightbox--keyboard-navigation");
+  const trigger = page.getByRole("button", { name: "Open preview" });
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("img", { name: "Small icon" })).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.getByRole("img", { name: "Large icon" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
 });
 
 test("catalogue toolbar groups actions and preserves advanced filters when collapsed", async ({

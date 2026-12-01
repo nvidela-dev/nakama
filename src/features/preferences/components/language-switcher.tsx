@@ -28,7 +28,7 @@ export function LanguageSwitcher() {
             key={code}
             lang={code}
             title={label}
-            aria-label={label}
+            aria-label={`${mark} — ${label}`}
             aria-pressed={code === locale}
             aria-disabled={pending || undefined}
             variant="ghost"

@@ -2,7 +2,7 @@ import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { DesignProvider } from "@/shared/ui/design-provider";
 import { palettes, parseStyleTheme, styleThemeProperties } from "@/shared/ui/style-theme";
 import { cookies } from "next/headers";
-import { messages } from "@/shared/i18n/index";
+import { messages, translator } from "@/shared/i18n/index";
 import { getLocale, getT } from "@/shared/i18n/server";
 import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -13,8 +13,6 @@ import "./globals.css";
 import { Show } from "@clerk/nextjs";
 import { DesktopSidebar } from "@/features/shell/components/workspace-sidebar";
 import { LanguageProvider } from "@/shared/i18n/provider";
-import { enUS } from "@clerk/localizations/en-US";
-import { esUY } from "@clerk/localizations/es-UY";
 export async function generateViewport(): Promise<Viewport> {
   const theme = parseStyleTheme((await cookies()).get("nakama-theme")?.value);
   return { themeColor: palettes[theme].bg, colorScheme: theme === "day" ? "light" : "dark" };
@@ -36,8 +34,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [t, owner] = await Promise.all([getT(), currentIsAdmin()]);
-  const locale = await getLocale();
+  const [locale, owner] = await Promise.all([getLocale(), currentIsAdmin()]);
+  const t = translator(locale);
+  const clerkEnabled = authConfigured();
+  const clerkProps =
+    clerkEnabled && locale === "es"
+      ? { localization: (await import("@clerk/localizations/es-UY")).esUY }
+      : {};
   const theme = parseStyleTheme((await cookies()).get("nakama-theme")?.value);
   const content = (
     <>
@@ -78,13 +81,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <AntdRegistry>
           <DesignProvider mode={theme}>
             <LanguageProvider locale={locale} dictionary={locale === "es" ? messages : {}}>
-              {authConfigured() ? (
-                <ClerkProvider localization={locale === "es" ? esUY : enUS}>
-                  {content}
-                </ClerkProvider>
-              ) : (
-                content
-              )}
+              {clerkEnabled ? <ClerkProvider {...clerkProps}>{content}</ClerkProvider> : content}
             </LanguageProvider>
           </DesignProvider>
         </AntdRegistry>

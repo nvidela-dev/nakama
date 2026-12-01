@@ -1,8 +1,8 @@
-"use client";
+import { projectPageHref } from "@/shared/navigation/project-href";
 import Link from "next/link";
 import type { Activity, Page, FeedKind } from "@/features/collaboration/model";
 import type { Flow } from "@/features/guidance/model/flows";
-import { useLocale, useT } from "@/shared/i18n/provider";
+import { translator, type Locale } from "@/shared/i18n/index";
 import { formatDate } from "@/shared/i18n/date";
 const labels: Record<FeedKind, string> = {
   artifact_created: "created an artifact",
@@ -22,6 +22,8 @@ const labels: Record<FeedKind, string> = {
   invitation_revoked: "revoked an invitation",
   member_joined: "joined the project",
   member_removed: "removed a member",
+  member_role_changed: "changed a member’s role",
+  ownership_transferred: "transferred project ownership",
   comment_created: "posted a comment",
   comment_edited: "edited a comment",
   comment_deleted: "removed a comment",
@@ -31,20 +33,21 @@ const labels: Record<FeedKind, string> = {
   stage_reviewed: "reviewed a stage",
 };
 export function ActivityFeed({
+  locale,
   projectId,
   activity,
   flow,
   olderHref,
   latestHref,
 }: {
+  locale: Locale;
   projectId: string;
   activity: Page<Activity>;
   flow?: Flow | undefined;
   olderHref?: string | undefined;
   latestHref?: string | undefined;
 }) {
-  const t = useT(),
-    locale = useLocale();
+  const t = translator(locale);
   const activityHint = t(
     "Earlier history includes recorded answers and stage reviews. Other activity starts with this release.",
   );
@@ -75,7 +78,7 @@ export function ActivityFeed({
               query.set("view", "tasks");
             if (event.kind.startsWith("artifact") || event.stage_id === "artifacts")
               query.set("view", "artifacts");
-            const href = `/projects/${projectId}${query.size ? `?${query}` : ""}`;
+            const href = projectPageHref(`/projects/${projectId}`, query);
             return (
               <li
                 key={event.sort_key}

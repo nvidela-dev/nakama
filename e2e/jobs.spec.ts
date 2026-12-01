@@ -1,3 +1,4 @@
+import { checkPhoneLayouts, openVisibleControl } from "./mobile-workspaces";
 import { test, expect } from "@playwright/test";
 import { clerk } from "@clerk/testing/playwright";
 import { jobDate } from "../src/features/jobs/model";
@@ -167,8 +168,17 @@ test("owner can pursue a lead, record an interview and send it back to the backl
   } finally {
     await outsider.close();
   }
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/jobs");
-  await page.getByRole("table", { name: "Leads backlog" }).waitFor();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+  await checkPhoneLayouts(page, async (t) => {
+    const input = page.getByRole("searchbox", { name: t("Search roles") });
+    await input.fill(role);
+    await page.getByRole("button", { name: t("Apply filters") }).click();
+    const leads = page.getByRole("region", { name: t("Leads backlog") });
+    await openVisibleControl(page, leads.getByRole("link", { name: new RegExp(t("Date found")) }));
+    await openVisibleControl(page, leads.getByRole("link", { name: new RegExp(role) }));
+    await expect(page.getByRole("heading", { name: role, exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(input).toHaveValue(role);
+    await expect(leads.getByRole("link", { name: new RegExp(role) })).toBeVisible();
+  });
 });

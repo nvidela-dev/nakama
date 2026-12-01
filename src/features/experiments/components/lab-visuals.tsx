@@ -1,40 +1,7 @@
 "use client";
 import { useT } from "@/shared/i18n/provider";
-import { Icon, type IconName } from "@/shared/ui/icon";
+import { Icon } from "@/shared/ui/icon";
 import type { Experiment } from "../model";
-
-/** Recorded milestones, not a confidence score or a compulsory sequence. */
-export function LabPath({ experiment }: { experiment?: Experiment }) {
-  const t = useT();
-  const steps: [string, IconName, number][] = [
-    ["Plan", "idea", experiment?.plans.length ?? 0],
-    ["Run", "arrowRight", experiment?.runs.length ?? 0],
-    ["Evidence", "markdown", experiment?.evidence.length ?? 0],
-    ["Review", "answered", experiment?.reviews.length ?? 0],
-  ];
-  return (
-    <ol
-      aria-label={t("Recorded milestones")}
-      className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2"
-    >
-      {steps.map(([label, icon, count], index) => (
-        <li
-          key={label}
-          className={`flex items-center gap-3 rounded-lg border p-3 ${count ? "border-lime bg-lime/10" : "border-line bg-panel"}`}
-        >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line">
-            <Icon name={icon} size={20} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <span className="text-[11px] text-muted">0{index + 1}</span>
-            <strong className="block text-[14px]">{t(label)}</strong>
-          </div>
-          <span className="text-[22px] tabular-nums">{count || "—"}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 export function LabResults({ experiment }: { experiment: Experiment }) {
   const t = useT();

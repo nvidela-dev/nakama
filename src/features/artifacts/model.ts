@@ -6,6 +6,7 @@ export type ArtifactFile = Pick<
   DatabaseRows["artifact_files"],
   "id" | "name" | "media_type" | "size"
 >;
+export type AttributedArtifactFile = ArtifactFile & { author?: string | null };
 export type Artifact = Omit<
   DatabaseRows["project_artifacts"],
   "created_by" | "updated_by" | "created_at"
@@ -21,8 +22,14 @@ export type ArtifactCard = Omit<Artifact, "tasks"> & {
   file_count: number;
   stage_name?: string | null;
 };
+export type ArtifactVersion = {
+  version: number;
+  files: AttributedArtifactFile[];
+  github_url: string | null;
+};
 export type ArtifactDetail = Artifact & {
-  files: ArtifactFile[];
+  versions?: ArtifactVersion[];
+  files: AttributedArtifactFile[];
   markdown: string | null;
   shirt: ShirtDesign | null;
 };
@@ -39,3 +46,14 @@ export const artifactFileUrl = (projectId: string, artifactId: string, fileId: s
 export const emptyArtifactFilters = { search: "", project: "all", kind: "all", status: "all" };
 export type ArtifactFilters = typeof emptyArtifactFilters;
 export type ArtifactPage = { items: ArtifactCard[]; next: string | null };
+
+export type ArtifactDraft = Pick<Artifact, "name" | "description" | "status"> & {
+  stageId: string;
+  githubUrl: string;
+};
+
+export const artifactUploadByteLimit = 2 * 1024 * 1024;
+export const artifactStatusLabels = {
+  in_progress: "In progress",
+  ready: "Ready to use",
+} satisfies Record<Artifact["status"], string>;

@@ -1,14 +1,12 @@
 # Visual and interaction direction
 
-**Confirmed direction:** spatial, 3D, chill, piratey/hackery, lovely and satisfying with friends. Named stages expand into downward trees; nodes open readable guidance and answers. Specific theme assets, palettes, metaphors, and rendering technology remain proposals.
+Explorations use a table register, a linked stage table and a two-column Question and Answer table. The optional map provides a spatial view of the same records.
 
 ## Navigation contract
 
-1. Project overview: name, purpose, flow, members, named stages, progress, and a suggested next action.
-2. Expanded stage: downward question/activity tree, visible branches and outcomes, clear current location, and stage discussion.
-3. Open node: plain-language question, optional example, answer editor, save state, relevant learning/evidence, and node discussion. Close/back returns to the same stage location.
-
-A persistent breadcrumb and simple stage list accompany spatial navigation. Direct links identify a stage/node without bypassing access checks. Project-level comments live in a clearly labeled discussion area. The project menu offers context export once implemented.
+1. The overview links to every stage and shows its answered-question count and completion percentage.
+2. All questions groups the complete register by stage. Opening one stage shows its questions, activities and decisions in sections. Switch stage opens the linked stage list.
+3. Each answer opens its existing editor or read-only detail, examples, evidence, history and discussion. Saving returns to the stage and updates its table.
 
 ## Copy and feedback
 
@@ -211,3 +209,7 @@ Task-card move actions and Experiment Lab heading actions wrap onto additional r
 ## Business and Jobs workspaces
 
 Backlog and board views, search and filters, and page-level actions share one workspace toolbar. Business catalogue follows the Jobs and interviews filter layout: compact labeled controls inline, with infrequent filters under More filters and a count of active advanced groups. The disclosure preserves selections when closed. The owner’s Add business, Import catalogue and Catalogue access actions sit with fullscreen in the toolbar. Jobs keeps its existing filter order and moves Add job lead into the action group. Controls wrap on narrow screens and icon actions keep accessible names and touch targets. Filtering and clearing keep the current workspace view.
+
+## Exploration Lab board — 2026-11-28
+
+Open Lab in an Exploration to see experiments grouped by stage. Select New experiment to enter a claim, method and success criteria. Saving places the card in To Do. Open the card to move it, manage its checklist, inspect evidence or review the result. The board stacks stages on phones. A stage selector supports touch and keyboard input. The delete dialog names the selected experiment and describes the history it will remove.

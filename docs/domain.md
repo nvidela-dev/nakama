@@ -11,7 +11,7 @@ This logical model guides the implementation. M1/M2 tables live in reviewed SQL 
 | Flow template | Versioned project guidance; projects retain their chosen version. |
 | Stage | Named flow section containing a question subdiagram and discussion. |
 | Node | Stable, addressable question, activity, or outcome; not every diagram box needs a text field. |
-| Answer revision | Content with author, timestamp, revision ID, and optional evidence. |
+| Answer revision | Content with author, timestamp, revision ID, and optional evidence. One supported image or Markdown file can be attached on each save, within the existing file limits. Saved files belong to the exact revision and stay available through question history to current project members. |
 | Learning | Observation, including an unfavorable result or uncertainty. |
 | Decision | Explicit choice with rationale and author/time, not inferred from completion count. |
 | Comment | Discussion targeting exactly one project, stage, node, or project activity scope; not automatically an answer. |
@@ -54,7 +54,7 @@ Template updates never silently rewrite existing projects. Flow/version migratio
 
 ## Comment and activity records — 2026-10-22
 
-Comments belong to one project and one scope: project, stage, node, project tasks, or project artifacts. Stage/node targets require the selected project flow; the server validates stable template keys. Authors retain their membership-time display attribution when they leave. Revisions prevent silent overwrites. Deleted bodies are blanked permanently while the comment ID, original author/time, and deletion marker remain. Discussion does not count toward answered progress or invalidate answer reviews.
+Comments belong to one project and one scope: project, stage, node, project tasks, or project artifacts. Stage/node targets require the selected project flow; the server validates stable template keys. Authors retain their display name recorded with each comment when they leave. Revisions prevent silent overwrites. Deleted bodies are blanked permanently while the comment ID, original author/time, and deletion marker remain. Discussion does not count toward answered progress or invalidate answer reviews.
 
 Activity describes attributable recorded actions. Current comment bodies are not duplicated into activity. Existing answer revisions and stage reviews provide historical source events; new project, flow, invitation, membership, and comment events are stored in a project-owned activity table. Former-member labels do not re-grant access. Whole-project deletion cascades through both stores.
 
@@ -74,7 +74,7 @@ An Artifact belongs to exactly one project and optionally one of its selected fl
 
 Artifacts begin In progress and may exist before their output. Ready (shown as Ready to use / Listo para usar) is an explicit state requiring at least one correctly typed image, a Markdown file, or a GitHub link. An artifact's own shared to-do list holds up to 100 flat, individually named Ready/In progress/Done tasks. Tasks do not automatically set artifact readiness, guided progress, or project state; these tasks are separate from the project's hierarchical To-do list and its Lock-In file interchange.
 
-One artifact revision protects metadata, to-dos, uploads, file removal, and deletion. A stale writer receives the latest authorized snapshot and retains drafts for explicit reconciliation. Replacing Markdown removes the earlier file after validation in the same transaction; this slice does not retain artifact version history. Removing an image artifact's last ready output requires first returning it to In progress. Deleting an artifact removes its files/to-dos; project deletion cascades through artifacts too.
+One artifact revision protects metadata, to-dos, uploads, file removal, and deletion. A stale writer receives the latest authorized snapshot and retains drafts for explicit reconciliation. Replacing a file or changing the output set retains the previous output as an artifact version in the same transaction. Earlier output is still opened through the project-member-checked file route. New artifacts have independent histories. Software history retains earlier links, not copies of the external repository contents. Removing an image artifact's last ready output requires first returning it to In progress. Deleting an artifact removes its files/to-dos; project deletion cascades through artifacts too.
 
 ## Project lineage — 2026-10-23
 
@@ -110,7 +110,7 @@ A **Review** belongs to a completed run and preserves its plan, execution and ev
 
 **Agent contributions** are manually submitted proposals attached to a run, retaining original content, claimed agent attribution, sources and submitting member. A human accepts, edits or rejects with a review note, including changed-context reconciliation. Accepted content becomes attributed AI analysis; it does not change questionnaire answers or record a claim assessment. This is manual provenance, not authenticated proof of agent identity.
 
-Project task hierarchy/status/Lock-In, artifacts/readiness, stage reviews, discussions and lineage remain independent. Whole-project deletion cascades through lab records. Individual experiment deletion is not exposed in this slice.
+Project task hierarchy/status/Lock-In, artifacts/readiness, stage reviews, discussions and lineage remain independent. Each Lab card represents one experiment. New experiments start in To Do. Existing cards retain their stage and history. Completing a checklist item only updates that item. Reviews and their results belong to the originating Exploration. Confirmed experiment deletion removes that card and its dependent records.
 
 ### Universal experiment cycle — 2026-10-26
 
@@ -133,3 +133,9 @@ A prospect is a business in Nakama's standalone, private sales backlog. Its sing
 The catalogue owner can save a private, revision-checked fit assessment and advance a business from Assess fit only by explicitly selecting Ready to call and confirming the move. Research and Park record a decision without changing the stage. Four independent ratings describe evidence, impact, fit and likelihood to pay; the average appears only when all four are present and never moves a card. A private call debrief distinguishes connected calls that went well or poorly from no answer and voicemail. Drafts are editable; recorded debriefs are dated history and do not replace existing outreach events. Next actions may have draft dates, but their dates are required before the call is recorded.
 
 A source package records what the previous catalogue contained at import. Nakama identifies the same business by catalogue and stable source ID. Research added in Nakama, contact corrections, assignment and outreach have their own durable records. The import receipt describes the input and image coverage at the time of publication.
+
+### Activity attribution and flow outputs
+
+Comments and recorded activity retain the display name captured at the time. Historical answers and stage reviews use the current member display name while it is available. After a member leaves, those entries display “Former member.” The activity feed never substitutes a private contact address.
+
+Capture fields, project state choices and revisit destinations belong to the flow template. The investigation deliverable and platform production deliverable are outcome nodes. Their stored node IDs, choices and revision histories remain valid. Question-progress counts include question nodes.

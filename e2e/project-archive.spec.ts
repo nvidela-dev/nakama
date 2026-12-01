@@ -21,8 +21,8 @@ test("an owner can archive from the dashboard and restore from either project me
   await expect(projectHeading).toBeVisible();
   const path = new URL(page.url()).pathname;
   const card = page
-    .locator(".project-card")
-    .filter({ has: page.getByRole("heading", { name, exact: true }) });
+    .locator(".exploration-row")
+    .filter({ has: page.getByRole("link", { name, exact: true }) });
   try {
     await page.goto("/projects");
     await card.getByRole("button", { name: "Project actions" }).click();

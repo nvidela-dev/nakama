@@ -18,19 +18,10 @@ test("desktop, ultrawide and phone keep responsive exploration navigation", asyn
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Creative/ }).click();
   const projectPath = new URL(page.url()).pathname;
-  await expect(page.locator(".stage-card:visible")).toHaveCount(5);
-  const compact = await page.locator(".stage-card:visible").first().boundingBox();
-  expect(compact!.height).toBeGreaterThanOrEqual(88);
-  await expect(page.locator(".stage-connector")).toHaveCount(4);
-  await expect(page.locator(".stage-card [role=progressbar]")).toHaveCount(5);
-  await expect(page.locator(".stage-card [role=progressbar]").first()).toHaveAttribute(
-    "aria-valuenow",
-    "2",
-  );
-  await expect(page.locator(".stage-card [role=progressbar]").nth(1)).toHaveAttribute(
-    "aria-valuenow",
-    "0",
-  );
+  await expect(page.locator(".journey table tbody tr:visible")).toHaveCount(5);
+  const stages = page.getByRole("table", { name: "Project stages" });
+  await expect(stages.getByRole("row").nth(1)).toContainText("100%");
+  await expect(stages.getByRole("row").nth(2)).toContainText("0%");
   await page.screenshot({
     path: test.info().outputPath("desktop-compact.png"),
     fullPage: true,
@@ -39,48 +30,38 @@ test("desktop, ultrawide and phone keep responsive exploration navigation", asyn
   await expect(page.locator(".workspace:visible")).toHaveCount(1);
   const workspace = await page.locator(".workspace:visible").boundingBox();
   expect(workspace!.width).toBeGreaterThanOrEqual(1440);
-  const last = await page.locator(".stage-card:visible").last().boundingBox();
+  const last = await page.locator(".journey table tbody tr:visible").last().boundingBox();
   expect(last!.y + last!.height).toBeLessThan(1100);
   await page.screenshot({
     path: test.info().outputPath("ultrawide-overview.png"),
     fullPage: true,
   });
-  await page.locator(".stage-card").filter({ hasText: "Imagine" }).click();
-  await expect(page.locator(".tree-row").first().locator(".question-node")).toHaveCount(3);
+  await stages.getByRole("link", { name: "Imagine" }).click();
+  const questions = page.getByRole("table", { name: "Questions and answers" });
+  await expect(questions.getByRole("columnheader")).toHaveText(["Question", "Answer"]);
+  await expect(questions.getByRole("rowheader").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
-  const connector = page.locator(".tree-connector").first();
-  await expect(connector).toBeVisible();
-  expect((await connector.locator("svg").boundingBox())!.width).toBeGreaterThanOrEqual(44);
-  await expect(connector.locator("svg")).toHaveAttribute("stroke-width", "3");
-  expect(
-    (await page.locator(".question-node").first().boundingBox())!.height,
-  ).toBeGreaterThanOrEqual(88);
   await page.screenshot({
     path: test.info().outputPath("ultrawide-branches.png"),
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(projectPath);
-  await expect(page.locator(".stage-card:visible")).toHaveCount(5);
-  expect(
-    await page
-      .locator(".stage-card")
-      .first()
-      .evaluate((el) => getComputedStyle(el).paddingTop),
-  ).toBe("16px");
+  await expect(page.locator(".journey table tbody tr:visible")).toHaveCount(5);
+  await expect(stages.getByRole("link", { name: "Imagine" })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   await page.screenshot({
     path: test.info().outputPath("phone-unchanged.png"),
     fullPage: true,
   });
   await page.goto(`${projectPath}?stage=imagine`);
-  await expect(page.locator(".tree-connector").first()).toBeVisible();
+  await expect(questions).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   await page.screenshot({
     path: test.info().outputPath("phone-expanded-flow.png"),
     fullPage: true,
   });
-  await page.locator(".question-node").first().focus();
+  await questions.getByRole("rowheader").getByRole("link").first().focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/node=inspiration/);
   for (const width of [390, 1440]) {
@@ -118,7 +99,7 @@ test("viewport changes keep capture and answer drafts, selections and saving int
   await page.getByRole("button", { name: "Create project" }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Creative/ }).click();
-  await expect(page.locator(".stage-card")).toHaveCount(5);
+  await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
   const project = new URL(page.url()).pathname;
   for (const width of [1280, 1440, 1900]) {
     await page.setViewportSize({ width, height: 1080 });
@@ -157,7 +138,7 @@ test("viewport changes keep capture and answer drafts, selections and saving int
   await page.getByRole("button", { name: "Save answer" }).click();
   await expect(page).toHaveURL(`${project}?stage=experiment`);
   await page.reload();
-  await expect(page.locator(".node-tree")).toBeVisible();
+  await expect(page.locator(".journey table:visible")).toBeVisible();
   await page.goto(`${project}?stage=experiment&node=experiment-direction`);
   await expect(page.getByLabel("Your answer, learning, or uncertainty")).toHaveValue(
     "Keep this draft across desktop layouts.",

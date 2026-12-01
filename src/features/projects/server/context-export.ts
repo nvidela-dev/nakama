@@ -5,7 +5,8 @@ import { flowIdSchema } from "@/shared/contracts/domain-schemas";
 import { queryRows, required } from "@/server/database/query";
 import type { Database } from "@/server/database/database";
 import type { Actor } from "@/shared/contracts/actor";
-import { ProjectError, membership } from "./projects";
+import { ProjectError } from "@/shared/contracts/errors";
+import { membership } from "@/server/database/membership";
 import { contextSections } from "./context-queries";
 
 const rowSchema = z.record(
@@ -170,7 +171,13 @@ export async function projectContext(
       }
     }
     for (const data of byNode.values()) record(overview, data);
+    const [labSchema] = await queryRows(
+      tx,
+      z.object({ items: z.boolean() }),
+      "SELECT to_regclass('public.experiment_items') IS NOT NULL AS items",
+    );
     for (const [title, sql] of contextSections) {
+      if (title === "Experiment items" && !labSchema?.items) continue;
       if (title === "Discussion" && omit === "discussion") continue;
       const section = addSection(title);
       for (let offset = 0; ; offset += 256) {

@@ -1,12 +1,21 @@
+import { membershipSchema } from "@/server/database/row-schemas";
+import { flowCountSchema } from "./schemas";
+import {
+  projectNameSchema,
+  projectDescriptionSchema,
+  uuidSchema as uuid,
+} from "@/shared/contracts/domain-schemas";
+import {
+  membership,
+  refreshMemberLabel,
+  requireActor,
+  withProjectRead,
+  type ProjectRead,
+} from "@/server/database/membership";
 import { isLinearLink } from "@/shared/contracts/linear-link";
 import { listPage, listPageSize, readListCursor } from "@/server/database/list-page";
-import {
-  invitationAcceptanceSchema,
-  projectSchema,
-  membershipSchema,
-  memberSchema,
-  invitationSchema,
-} from "@/server/database/row-schemas";
+import { invitationAcceptanceSchema, invitationSchema } from "@/features/projects/server/schemas";
+import { projectSchema, memberSchema } from "@/server/database/row-schemas";
 import { flowIdSchema } from "@/shared/contracts/domain-schemas";
 import { queryRows, required } from "@/server/database/query";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -15,56 +24,15 @@ import { z } from "zod";
 import type { Database, Queryable } from "@/server/database/database";
 
 import { ProjectError } from "@/shared/contracts/errors";
-export { ProjectError } from "@/shared/contracts/errors";
 import type { Actor } from "@/shared/contracts/actor";
-export type { Actor } from "@/shared/contracts/actor";
 export type { Project, Member, Invitation } from "@/features/projects/model";
 const projectInput = z.object({
-  name: z.string().trim().min(1).max(100),
-  description: z.string().trim().min(1).max(2000),
+  name: projectNameSchema,
+  description: projectDescriptionSchema,
 });
-const uuid = z.uuid();
+
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
-function requireActor(actor: Actor) {
-  if (!actor.userId) throw new ProjectError("Please sign in to continue.");
-}
-export async function membership(
-  tx: Queryable,
-  actor: Actor,
-  projectId: string,
-  ownerOnly = false,
-) {
-  requireActor(actor);
-  if (!uuid.safeParse(projectId).success) throw new ProjectError("Project not found.");
-  const rows = await queryRows(
-    tx,
-    membershipSchema,
-    "SELECT role FROM project_memberships WHERE project_id = $1 AND user_id = $2 FOR SHARE",
-    [projectId, actor.userId],
-  );
-  if (!rows[0] || (ownerOnly && rows[0].role !== "owner"))
-    throw new ProjectError("Project not found or access is no longer available.");
-  return rows[0];
-}
-const verifiedProject = Symbol("verified project membership");
-export type ProjectRead = {
-  readonly [verifiedProject]: true;
-  readonly tx: Queryable;
-  readonly actor: Actor;
-  readonly projectId: string;
-  readonly role: Awaited<ReturnType<typeof membership>>["role"];
-};
-export function withProjectRead<T>(
-  db: Database,
-  actor: Actor,
-  projectId: string,
-  read: (scope: ProjectRead) => Promise<T>,
-) {
-  return db.transaction(async (tx) => {
-    const { role } = await membership(tx, actor, projectId);
-    return read({ [verifiedProject]: true, tx, actor, projectId, role });
-  });
-}
+const projectInvitationRole = z.enum(["member", "viewer"]);
 export async function readProject({ tx, projectId, role }: ProjectRead) {
   const rows = await queryRows(
     tx,
@@ -86,18 +54,26 @@ export async function readPeople({ tx, projectId, role }: ProjectRead) {
       ? await queryRows(
           tx,
           invitationSchema,
-          "SELECT id, email, expires_at, accepted_at, revoked_at FROM project_invitations WHERE project_id = $1 ORDER BY created_at DESC",
+          "SELECT id, email, expires_at, accepted_at, revoked_at, role FROM project_invitations WHERE project_id = $1 ORDER BY created_at DESC",
           [projectId],
         )
       : [];
-  return { members, invitations };
+  const formerMembers = await queryRows(
+    tx,
+    memberSchema.pick({ user_id: true, display_name: true }),
+    "SELECT user_id, display_name FROM project_former_members WHERE project_id=$1 ORDER BY user_id",
+    [projectId],
+  );
+  return { members, invitations, formerMembers };
 }
 function projectChoices(tx: Queryable, actor: Actor, activeOnly = false) {
   requireActor(actor);
   return queryRows(
     tx,
-    projectSchema.pick({ id: true, name: true }).extend({ flow_id: flowIdSchema.nullable() }),
-    "SELECT p.id,p.name,f.flow_id FROM projects p JOIN project_memberships m ON m.project_id=p.id LEFT JOIN project_flows f ON f.project_id=p.id WHERE m.user_id=$1 AND (NOT $2::boolean OR NOT p.archived) ORDER BY p.created_at DESC,p.id",
+    projectSchema
+      .pick({ id: true, name: true, role: true })
+      .extend({ flow_id: flowIdSchema.nullable() }),
+    "SELECT p.id,p.name,m.role,f.flow_id FROM projects p JOIN project_memberships m ON m.project_id=p.id LEFT JOIN project_flows f ON f.project_id=p.id WHERE m.user_id=$1 AND (NOT $2::boolean OR NOT p.archived) ORDER BY p.created_at DESC,p.id",
     [actor.userId, activeOnly],
   );
 }
@@ -146,6 +122,7 @@ export function projectService(db: Database) {
           "INSERT INTO project_memberships (project_id, user_id, display_name, role) VALUES ($1, $2, $3, 'owner')",
           [id, actor.userId, actor.displayName || "Crew member"],
         );
+        await refreshMemberLabel(tx, actor, id);
         await recordActivity(tx, actor, id, "project_created");
       });
       return id;
@@ -210,7 +187,7 @@ export function projectService(db: Database) {
       requireActor(actor);
       return queryRows(
         db,
-        z.object({ flow_id: flowIdSchema.nullable(), total: z.number().int() }),
+        flowCountSchema,
         "SELECT f.flow_id,count(*)::int AS total FROM project_memberships m JOIN projects p ON p.id=m.project_id LEFT JOIN project_flows f ON f.project_id=m.project_id WHERE m.user_id=$1 AND p.archived=$2 GROUP BY f.flow_id",
         [actor.userId, archived],
       );
@@ -221,14 +198,34 @@ export function projectService(db: Database) {
     async people(actor: Actor, projectId: string) {
       return withProjectRead(db, actor, projectId, readPeople);
     },
-    async invite(actor: Actor, projectId: string, input: unknown) {
+    async invite(
+      actor: Actor,
+      projectId: string,
+      input: unknown,
+      requestedRole: unknown = "member",
+      recipientIds: readonly string[] = [],
+    ) {
       const parsed = z.email().trim().toLowerCase().max(254).safeParse(input);
       if (!parsed.success) throw new ProjectError("Enter a valid email address.");
+      const role = projectInvitationRole.safeParse(requestedRole);
+      if (!role.success) throw new ProjectError("Choose Collaborator or Viewer.");
       const email = parsed.data;
       return db.transaction(async (tx) => {
         await membership(tx, actor, projectId, true);
         // Serialize invitation replacement for this project, including simultaneous submissions.
         await tx.query("SELECT id FROM projects WHERE id = $1 FOR NO KEY UPDATE", [projectId]);
+        if (
+          recipientIds.length &&
+          (
+            await queryRows(
+              tx,
+              membershipSchema,
+              "SELECT role FROM project_memberships WHERE project_id=$1 AND user_id=ANY($2::text[]) LIMIT 1",
+              [projectId, recipientIds],
+            )
+          ).length
+        )
+          throw new ProjectError("Choose an approved person who is not already a project member.");
         await tx.query(
           "UPDATE project_invitations SET revoked_at = now() WHERE project_id = $1 AND email = $2 AND accepted_at IS NULL AND revoked_at IS NULL",
           [projectId, email],
@@ -236,8 +233,8 @@ export function projectService(db: Database) {
         const token = randomBytes(32).toString("base64url");
         const id = randomUUID();
         await tx.query(
-          "INSERT INTO project_invitations (id, project_id, email, token_hash, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5, now() + interval '7 days')",
-          [id, projectId, email, digest(token), actor.userId],
+          "INSERT INTO project_invitations (id, project_id, email, token_hash, invited_by, expires_at, role) VALUES ($1, $2, $3, $4, $5, now() + interval '7 days', $6)",
+          [id, projectId, email, digest(token), actor.userId, role.data],
         );
         await recordActivity(tx, actor, projectId, "invitation_created");
         return { id, token };
@@ -261,10 +258,16 @@ export function projectService(db: Database) {
       if (!/^[A-Za-z0-9_-]{43}$/.test(token))
         throw new ProjectError("This invitation is unavailable.");
       return db.transaction(async (tx) => {
+        // Acceptance and issue/replacement take the project lock before an invitation row.
+        await tx.query(
+          `SELECT p.id FROM projects p JOIN project_invitations i ON i.project_id=p.id
+          WHERE i.token_hash=$1 AND i.email=ANY($2::text[]) FOR NO KEY UPDATE OF p`,
+          [digest(token), actor.verifiedEmails.map((email) => email.toLowerCase())],
+        );
         const rows = await queryRows(
           tx,
           invitationAcceptanceSchema,
-          "SELECT project_id, email, invited_by, accepted_by, revoked_at, expires_at <= now() AS expired FROM project_invitations WHERE token_hash = $1 FOR UPDATE",
+          "SELECT project_id, email, invited_by, accepted_by, revoked_at, role, expires_at <= now() AS expired FROM project_invitations WHERE token_hash = $1 FOR UPDATE",
           [digest(token)],
         );
         const invitation = rows[0];
@@ -282,24 +285,95 @@ export function projectService(db: Database) {
         }
         if (invitation.expired)
           throw new ProjectError("This invitation has expired. Ask for a new link.");
-        await membership(
-          tx,
-          { userId: invitation.invited_by, verifiedEmails: [] },
-          invitation.project_id,
-          true,
+        // The project retains valid issued invitations across an ownership transfer.
+        // Keep original attribution; only the current owner can replace or revoke them.
+        const owners = await tx.query(
+          "SELECT role FROM project_memberships WHERE project_id=$1 AND role='owner'",
+          [invitation.project_id],
         );
+        if (!owners.rows.length) throw new ProjectError("This invitation is unavailable.");
         const joined = await queryRows(
           tx,
           memberSchema.pick({ user_id: true }),
-          "INSERT INTO project_memberships (project_id, user_id, display_name, role) VALUES ($1, $2, $3, 'member') ON CONFLICT DO NOTHING RETURNING user_id",
-          [invitation.project_id, actor.userId, actor.displayName || "Crew member"],
+          "INSERT INTO project_memberships (project_id, user_id, display_name, role) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING RETURNING user_id",
+          [
+            invitation.project_id,
+            actor.userId,
+            actor.displayName || "Crew member",
+            invitation.role,
+          ],
         );
         await tx.query(
           "UPDATE project_invitations SET accepted_by = $1, accepted_at = now() WHERE token_hash = $2",
           [actor.userId, digest(token)],
         );
-        if (joined.length) await recordActivity(tx, actor, invitation.project_id, "member_joined");
+        if (joined.length) {
+          await refreshMemberLabel(tx, actor, invitation.project_id);
+          await recordActivity(tx, actor, invitation.project_id, "member_joined");
+        }
         return invitation.project_id;
+      });
+    },
+    async changeMemberRole(actor: Actor, projectId: string, userId: string, input: unknown) {
+      const role = projectInvitationRole.safeParse(input);
+      if (!role.success) throw new ProjectError("Choose Collaborator or Viewer.");
+      await db.transaction(async (tx) => {
+        await membership(tx, actor, projectId, true);
+        const changed = await queryRows(
+          tx,
+          memberSchema.pick({ display_name: true }),
+          "UPDATE project_memberships SET role=$3 WHERE project_id=$1 AND user_id=$2 AND role <> 'owner' AND role <> $3 RETURNING display_name",
+          [projectId, userId, role.data],
+        );
+        if (changed[0])
+          await recordActivity(tx, actor, projectId, "member_role_changed", {
+            subjectName: changed[0].display_name,
+          });
+        else {
+          const target = await tx.query(
+            "SELECT 1 FROM project_memberships WHERE project_id=$1 AND user_id=$2 AND role <> 'owner'",
+            [projectId, userId],
+          );
+          if (!target.rows.length) throw new ProjectError("Project member not found.");
+        }
+      });
+    },
+    async transferOwnership(actor: Actor, projectId: string, recipientId: string) {
+      requireActor(actor);
+      if (!uuid.safeParse(projectId).success || !recipientId || recipientId === actor.userId)
+        throw new ProjectError("Choose an active project collaborator.");
+      await db.transaction(async (tx) => {
+        // Lock the current owner row before consulting the recipient. Other owner
+        // operations take a shared lock on this same row and cannot race the handoff.
+        const [current] = await queryRows(
+          tx,
+          membershipSchema,
+          "SELECT role FROM project_memberships WHERE project_id=$1 AND user_id=$2 FOR UPDATE",
+          [projectId, actor.userId],
+        );
+        if (current?.role !== "owner")
+          throw new ProjectError("Project not found or access is no longer available.");
+        const [recipient] = await queryRows(
+          tx,
+          memberSchema.pick({ role: true, display_name: true }),
+          "SELECT role,display_name FROM project_memberships WHERE project_id=$1 AND user_id=$2 FOR UPDATE",
+          [projectId, recipientId],
+        );
+        if (recipient?.role !== "member")
+          throw new ProjectError("Choose an active project collaborator.");
+        await tx.query(
+          "UPDATE project_memberships SET role='member' WHERE project_id=$1 AND user_id=$2 AND role='owner'",
+          [projectId, actor.userId],
+        );
+        const granted = await tx.query(
+          "UPDATE project_memberships SET role='owner' WHERE project_id=$1 AND user_id=$2 AND role='member' RETURNING user_id",
+          [projectId, recipientId],
+        );
+        if (granted.rows.length !== 1)
+          throw new ProjectError("Choose an active project collaborator.");
+        await recordActivity(tx, actor, projectId, "ownership_transferred", {
+          subjectName: recipient.display_name,
+        });
       });
     },
     async remove(actor: Actor, projectId: string, userId: string) {
@@ -322,14 +396,19 @@ export function projectService(db: Database) {
         const removed = await queryRows(
           tx,
           memberSchema.pick({ display_name: true }),
-          "DELETE FROM project_memberships WHERE project_id = $1 AND user_id = $2 AND role = 'member' RETURNING display_name",
+          "DELETE FROM project_memberships WHERE project_id = $1 AND user_id = $2 AND role <> 'owner' RETURNING display_name",
           [projectId, userId],
         );
         const removedMember = removed[0];
-        if (removedMember)
+        if (removedMember) {
+          await tx.query(
+            "INSERT INTO project_former_members(project_id,user_id,display_name) VALUES($1,$2,$3) ON CONFLICT(project_id,user_id) DO UPDATE SET display_name=excluded.display_name",
+            [projectId, userId, removedMember.display_name],
+          );
           await recordActivity(tx, actor, projectId, "member_removed", {
             subjectName: removedMember.display_name,
           });
+        }
       });
     },
   };

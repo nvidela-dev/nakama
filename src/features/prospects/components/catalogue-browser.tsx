@@ -1,12 +1,11 @@
 "use client";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { CatalogueToolbar } from "./catalogue-toolbar";
-import { Feedback } from "@/shared/ui/feedback";
+import { SalesBoard } from "./sales-board";
 import { useT } from "@/shared/i18n/provider";
-import type { ActionState } from "@/shared/contracts/action-state";
 import type { BrowseResult } from "../filters";
 import { catalogueHref, type BusinessCard } from "../filters";
 import { statusLabel, type SalesStage } from "../model";
@@ -28,10 +27,6 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
     params = new URLSearchParams(query),
     board = params.get("view") === "board",
     focus = params.get("focus") === "1";
-  const [dragged, setDragged] = useState<BusinessCard | null>(null),
-    [hover, setHover] = useState<SalesStage | null>(null);
-  const [feedback, setFeedback] = useState<ActionState>({}),
-    [pending, start] = useTransition();
   const exit = useRef<HTMLAnchorElement>(null);
   const exitLink = catalogueHref(params, { focus: null, page });
   useEffect(() => {
@@ -45,26 +40,6 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
     return () => window.removeEventListener("keydown", escape);
   }, [focus, exitLink, router]);
   const count = Object.values(listing.counts).reduce((a, b) => a + b, 0);
-  const legacyLane = (listing.counts.in_progress ?? 0) > 0;
-  const boardStages = legacyLane ? [...availableStages, "in_progress" as const] : availableStages;
-  function move(card: BusinessCard, status: SalesStage) {
-    if (
-      pending ||
-      card.status === status ||
-      card.status === "assess_fit" ||
-      status === "assess_fit"
-    )
-      return;
-    start(async () => {
-      try {
-        setFeedback(
-          await updateProspect({ type: "stage", id: card.id, revision: card.revision, status }),
-        );
-      } catch {
-        setFeedback({ error: "Unable to save. Please try again." });
-      }
-    });
-  }
   const businessHref = (id: string) => catalogueHref(params, { business: id, page });
   function businessLink(card: BusinessCard, large = false) {
     return (
@@ -73,7 +48,7 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
         prefetch={false}
         className={
           large
-            ? "grid gap-2 font-semibold wrap-anywhere hover:underline"
+            ? "grid min-h-11 min-w-11 items-center gap-2 font-semibold wrap-anywhere hover:underline"
             : "flex items-center gap-3 font-semibold wrap-anywhere hover:underline"
         }
       >
@@ -94,37 +69,6 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
         )}
         <span>{card.name}</span>
       </Link>
-    );
-  }
-  function tile(card: BusinessCard) {
-    return (
-      <li
-        key={card.id}
-        draggable={!pending && card.status !== "assess_fit"}
-        onDragStart={(e) => {
-          e.dataTransfer.effectAllowed = "move";
-          e.dataTransfer.setData("text/plain", card.id);
-          setDragged(card);
-        }}
-        onDragEnd={() => {
-          setDragged(null);
-          setHover(null);
-        }}
-        className="rounded-lg border border-line bg-panel p-3 grid gap-1.5"
-      >
-        {businessLink(card, true)}
-        <span className="text-xs text-muted">
-          {[
-            card.city,
-            card.industry,
-            t(card.called ? "Called" : "Not called"),
-            card.open_todos ? t("{count} open to-dos", { count: card.open_todos }) : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-        <SalesSummary summary={card} t={t} compact />
-      </li>
     );
   }
   const hasFilters = [...params.keys()].some((key) => !["view", "focus", "match"].includes(key));
@@ -148,51 +92,15 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
         page={page}
         query={query}
       />
-      <Feedback state={feedback} />
       {board ? (
-        <div className="overflow-x-auto pb-3" tabIndex={0} role="region" aria-label={t("My board")}>
-          <div className="grid grid-flow-col auto-cols-[minmax(13.5rem,1fr)] gap-3">
-            {boardStages.map((stage) => {
-              const cards = listing.cards.filter((c) => c.status === stage),
-                total = listing.counts[stage] ?? 0;
-              return (
-                <section
-                  aria-label={t(statusLabel[stage])}
-                  key={stage}
-                  onDragOver={(e) => {
-                    if (dragged && stage !== "in_progress" && stage !== "assess_fit") {
-                      e.preventDefault();
-                      setHover(stage);
-                    }
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (dragged && stage !== "in_progress") move(dragged, stage);
-                    setHover(null);
-                    setDragged(null);
-                  }}
-                  className={`min-w-0 min-h-36 rounded-xl border p-2.5 bg-[var(--theme-surface)] ${hover === stage ? "border-lime" : "border-line"}`}
-                >
-                  <h3 className="mb-3 flex justify-between gap-2 font-semibold">
-                    <span>{t(statusLabel[stage])}</span>
-                    <span className="text-muted tabular-nums">{total}</span>
-                  </h3>
-                  {stage === "assess_fit" && (
-                    <p className="mb-2 text-xs text-muted">
-                      {t("Open the business to assess fit before calling.")}
-                    </p>
-                  )}
-                  {stage === "in_progress" && (
-                    <p className="mb-2 text-xs text-muted">
-                      {t("Move these businesses to a specific stage when you review them.")}
-                    </p>
-                  )}
-                  <ul className="grid gap-2">{cards.map(tile)}</ul>
-                </section>
-              );
-            })}
-          </div>
-        </div>
+        <SalesBoard
+          listing={listing}
+          availableStages={availableStages}
+          businessLink={businessLink}
+          onMove={(card, status) =>
+            updateProspect({ type: "stage", id: card.id, revision: card.revision, status })
+          }
+        />
       ) : (
         <div
           className="min-w-0 rounded-xl border border-line bg-panel overflow-x-auto"

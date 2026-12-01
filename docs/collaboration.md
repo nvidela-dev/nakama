@@ -15,7 +15,7 @@ Projects are private to active members. Two roles keep the first version underst
 | Edit project name/description; permanently delete project | Yes | No | No |
 | Transfer ownership | Yes, to an active member | No | No |
 
-Creating a project creates its owner membership atomically. The last owner cannot leave or be removed without transfer. No read-only role or private node-level discussions in the first version; all project content is visible to all active members. Do not confuse project privacy with the GitHub repository's visibility.
+Creating a project creates its owner membership atomically. The last owner cannot leave or be removed without transfer. Collaborators retain edit access. A Viewer can browse the same project material but cannot change shared content. Membership alone does not grant owner controls. There are no private node-level discussions. Do not confuse project privacy with the GitHub repository's visibility.
 
 ## Invitations and removal
 
@@ -43,7 +43,7 @@ Exercise owner/member/non-member across two projects with overlapping membership
 
 Owners can edit the name and description in project settings. Updates use a project revision snapshot to reject stale submissions. When a flow exists, changed fields save through the same answer-revision behavior as guided edits, preserving attribution and invalidating dependent reviews. Both field changes commit atomically. Members retain the existing ability to answer guided questions; project settings do not change that policy.
 
-Owners may permanently delete a project after entering its exact current name in an explicit confirmation form. Deletion atomically removes its memberships, invitations, selected flow, answers, answer revisions, stage reviews, review history, and project record. No retained tombstone or in-app recovery exists for this operation. This policy applies only to whole-project deletion; account deletion, ownership transfer and account retention remain unresolved. Authorization is checked server-side for both operations. An old project URL or invitation grants no access after deletion. No existing project is deleted by deploying the feature.
+Owners may permanently delete a project after entering its exact current name in an explicit confirmation form. Deletion atomically removes its memberships, invitations, selected flow, answers, answer revisions, stage reviews, review history, and project record. No retained tombstone or in-app recovery exists for this operation. This policy applies only to whole-project deletion; account deletion and account retention remain separate. Authorization is checked server-side for both operations. An old project URL or invitation grants no access after deletion. No existing project is deleted by deploying the feature.
 
 ## Application admission and administrator — 2026-10-22
 
@@ -91,7 +91,7 @@ Metadata, files, and to-dos share a revision; conflicts preserve the editing per
 
 ## Project lineage access — 2026-10-23
 
-Creating or removing a relationship requires current membership in both source and spawned projects; either Owner or Member may do this. Spawning gives only its creator membership in the new project. Linking does not invite or admit anyone. A project's relationship list includes only other projects the viewer currently belongs to, with no hidden names, IDs, placeholders, or counts. Direct navigation checks the destination's membership as usual. Source selection lists only the viewer's projects; the server rechecks submitted IDs inside the creation transaction. Removing membership hides that endpoint and prevents subsequent link changes.
+Creating or removing a relationship requires current Owner or Collaborator access in both source and spawned projects. Spawning gives only its creator membership in the new project. Linking does not invite or admit anyone. A project's relationship list includes only other projects the viewer currently belongs to, with no hidden names, IDs, placeholders, or counts. Direct navigation checks the destination's membership as usual. Source selection lists only the viewer's projects; the server rechecks submitted IDs inside the creation transaction. Removing membership hides that endpoint and prevents subsequent link changes.
 
 ## Chat references — 2026-10-23
 
@@ -101,7 +101,7 @@ Selection inserts a named internal link into the existing plain-text draft at th
 
 ## Experiment lab access — 2026-10-26
 
-Active owners and members can read, plan, run, add evidence, submit/review agent contributions, review claims and export a scoped brief. Every service operation checks membership in its transaction. Composite foreign keys and server checks keep plans, runs, evidence, reviews and proposals in one project/experiment; no admin bypass exists. Experiment revisions reject concurrent stale writes without overwriting drafts. The UI offers an explicit reload for comparison. Saved histories preserve actor IDs; current member names are resolved for display, with former-member fallback. Lab history currently lives in the lab, not the general project activity feed.
+Active owners and members can read, plan, run, add evidence, submit/review agent contributions, review claims and export a scoped brief. Every service operation checks membership in its transaction. Composite foreign keys and server checks keep plans, runs, evidence, reviews and proposals in one project/experiment; no admin bypass exists. Experiment revisions reject concurrent stale writes without overwriting drafts. The UI offers an explicit reload for comparison. Saved histories preserve actor IDs; current member names are resolved for display, with former-member fallback. Lab history currently lives in the lab, not the general project activity feed. Owners and members can manage an experiment’s items and confirm deletion of the individual experiment. The transaction checks current project membership, the experiment’s project and its revision before the database removes dependent records.
 
 ## Business prospects
 
@@ -113,3 +113,12 @@ The catalogue list and sales board share the same search, filters and access che
 
 
 Only the catalogue owner can read or write private prospect assessments, call debrief drafts, recorded debriefs and their dated next actions. Assignment, individual sharing and full-catalogue collaborator grants do not confer access. These records are separate from the shared business timeline, existing call logs, board summaries and source imports.
+
+
+## Read-only project roles and ownership handoffs
+
+Owners can issue a verified-email invitation to a Collaborator (default, retaining existing Member behavior) or Viewer, and can change the role of an active participant. Viewers can read the project, answer history, discussion, to-dos, artifacts and evidence; every shared mutation rechecks the editor or owner role in its database transaction. A pending invitation is not membership.
+
+The current owner can confirm a transfer to one active Collaborator in that project. The transfer locks both participant rows, changes both roles atomically and records the handoff. The outgoing owner remains a Collaborator; the new owner alone gains owner controls. Existing issued invitations retain their role, expiration and attribution, and can be revoked by the new owner. No invitations are sent or created by the transfer. Existing content and uninvolved roles are unchanged.
+
+Removal revokes future project access, including direct links and previously used invitation links, and does not delete contributions. The project retains former contributor names separately from permissions so authorized members can still read attributed answers, comments and uploads. Migration 037 backfills names only where historical activity establishes them. Deploy all permission checks before granting Viewer access; previous builds are not compatible with active Viewer rows.

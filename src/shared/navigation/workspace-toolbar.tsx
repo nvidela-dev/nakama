@@ -27,10 +27,7 @@ export function WorkspaceToolbar({
 }: Props) {
   return (
     <div role="group" aria-label={label} className="relative grid min-w-0 gap-2">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line">
-        {views}
-        {actions && <div className="flex flex-wrap items-center gap-1">{actions}</div>}
-      </div>
+      <WorkspaceToolbarHeader views={views} actions={actions} />
       <Form action={action} className="flex min-w-0 flex-wrap items-end gap-2">
         {children}
         <Button type="submit" variant="secondary" className="shrink-0">
@@ -46,6 +43,15 @@ export function WorkspaceToolbar({
           </Link>
         )}
       </Form>
+    </div>
+  );
+}
+
+export function WorkspaceToolbarHeader({ views, actions }: Pick<Props, "views" | "actions">) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line">
+      {views}
+      {actions && <div className="flex flex-wrap items-center gap-1">{actions}</div>}
     </div>
   );
 }

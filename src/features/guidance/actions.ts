@@ -1,13 +1,13 @@
 "use server";
-import { observeAction } from "@/server/observability/request-observability";
+import { runAction } from "@/features/access/server/action-runner";
 import { telemetry } from "@/server/observability/observability";
 
 import { revalidatePath } from "next/cache";
-import { actor } from "@/features/access/server/auth";
 import { database } from "@/server/database/db";
 import { ConflictError, guidanceService } from "@/features/guidance/server/guidance";
-import { ProjectError } from "@/features/projects/server/projects";
+import { ProjectError } from "@/shared/contracts/errors";
 import type { NodeStatus } from "@/features/guidance/model/flows";
+import { field } from "@/server/actions/form";
 export type GuidanceActionState = {
   error?: string;
   success?: string;
@@ -19,7 +19,6 @@ export type GuidanceActionState = {
     revision: number;
   };
 };
-const field = (data: FormData, name: string) => String(data.get(name) ?? "");
 function failure(error: unknown): GuidanceActionState {
   if (error instanceof ConflictError)
     return {
@@ -43,8 +42,7 @@ export async function chooseFlow(
   _state: GuidanceActionState,
   data: FormData,
 ): Promise<GuidanceActionState> {
-  return observeAction("flow.choose", async () => {
-    const person = await actor();
+  return runAction("flow.choose", async (person) => {
     try {
       await guidanceService(database()).select(person, projectId, field(data, "flow"));
     } catch (error) {
@@ -61,15 +59,30 @@ export async function saveAnswer(
   _state: GuidanceActionState,
   data: FormData,
 ): Promise<GuidanceActionState> {
-  return observeAction("answer.save", async () => {
-    const person = await actor();
+  return runAction("answer.save", async (person) => {
     try {
-      const savedRevision = await guidanceService(database()).save(person, projectId, nodeId, {
-        content: field(data, "content"),
-        status: field(data, "status"),
-        choice: field(data, "choice") || null,
-        revision: Number(field(data, "revision")),
-      });
+      const attachments = data.getAll("evidence");
+      const [attachment] = attachments;
+      if (attachments.length > 1 || (attachment !== undefined && !(attachment instanceof File)))
+        throw new ProjectError("Attach one supported evidence file per answer save.");
+      const evidence =
+        attachment instanceof File && (attachment.name || attachment.size) ? attachment : undefined;
+      if (evidence && (!evidence.size || evidence.size > 2 * 1024 * 1024))
+        throw new ProjectError("Choose a file up to 2 MB.");
+      const savedRevision = await guidanceService(database()).save(
+        person,
+        projectId,
+        nodeId,
+        {
+          content: field(data, "content"),
+          status: field(data, "status"),
+          choice: field(data, "choice") || null,
+          revision: Number(field(data, "revision")),
+        },
+        evidence
+          ? { name: evidence.name, data: new Uint8Array(await evidence.arrayBuffer()) }
+          : undefined,
+      );
       revalidatePath(`/projects/${projectId}`);
       revalidatePath("/projects");
       return { savedRevision, success: "Saved." };
@@ -85,8 +98,7 @@ export async function reviewStage(
   _state: GuidanceActionState,
   data: FormData,
 ): Promise<GuidanceActionState> {
-  return observeAction("stage.review", async () => {
-    const person = await actor();
+  return runAction("stage.review", async (person) => {
     try {
       await guidanceService(database()).reviewStage(
         person,

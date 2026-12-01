@@ -16,7 +16,7 @@ The owner-only Jobs and interviews workspace reads discovered roles from the exi
 
 ## The experience
 
-Capture a name and a brief description. See a downward path of named stages. Expand a stage into its question tree, open a node, and answer with plain-language examples. Discuss the project, a stage, or an answer with invited friends. Return to earlier questions as you learn.
+Capture a name and a brief description. See each stage and its completion percentage in a table. Open a stage or browse all questions and saved answers together. Open an answer to edit it with plain-language examples. Discuss the project, a stage, or an answer with invited friends. Return to earlier questions as you learn.
 
 Progress should feel satisfying without pretending uncertainty has disappeared. “We tried it and it did not work” is progress. So is choosing to save an idea for later.
 

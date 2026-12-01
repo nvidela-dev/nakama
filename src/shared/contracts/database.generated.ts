@@ -1,6 +1,6 @@
 // Generated from all SQL migrations by npm run db:types. Do not edit.
 // Database timestamps are Date; int8/numeric remain strings with node-postgres defaults.
-export const ActivityKindValues = ["project_created","project_edited","flow_selected","invitation_created","invitation_revoked","member_joined","member_removed","comment_created","comment_edited","comment_deleted","comment_moderated","task_created","task_edited","task_status_changed","task_deleted","tasks_imported","artifact_created","artifact_updated","artifact_deleted","project_archived","project_restored"] as const;
+export const ActivityKindValues = ["project_created","project_edited","flow_selected","invitation_created","invitation_revoked","member_joined","member_removed","comment_created","comment_edited","comment_deleted","comment_moderated","task_created","task_edited","task_status_changed","task_deleted","tasks_imported","artifact_created","artifact_updated","artifact_deleted","project_archived","project_restored","member_role_changed","ownership_transferred"] as const;
 export type ActivityKind = (typeof ActivityKindValues)[number];
 export const ArtifactKindValues = ["image","markdown","software"] as const;
 export type ArtifactKind = (typeof ArtifactKindValues)[number];
@@ -10,7 +10,7 @@ export const ArtifactStatusValues = ["in_progress","ready"] as const;
 export type ArtifactStatus = (typeof ArtifactStatusValues)[number];
 export const FlowIdValues = ["venture","creative","investigation","eshop","shirt-eshop","saas","importation","consultancy","platform","self-improvement","video-game"] as const;
 export type FlowId = (typeof FlowIdValues)[number];
-export const IterationStageValues = ["plan","run","review","follow_up"] as const;
+export const IterationStageValues = ["todo","plan","run","review","follow_up"] as const;
 export type IterationStage = (typeof IterationStageValues)[number];
 export const LabAssessmentValues = ["supported","contradicted","inconclusive"] as const;
 export type LabAssessment = (typeof LabAssessmentValues)[number];
@@ -22,12 +22,14 @@ export const LabProposalStatusValues = ["pending","accepted","edited","rejected"
 export type LabProposalStatus = (typeof LabProposalStatusValues)[number];
 export const LabRunStatusValues = ["running","completed","cancelled"] as const;
 export type LabRunStatus = (typeof LabRunStatusValues)[number];
-export const MembershipRoleValues = ["owner","member"] as const;
+export const MembershipRoleValues = ["owner","member","viewer"] as const;
 export type MembershipRole = (typeof MembershipRoleValues)[number];
 export const MilestoneStatusValues = ["active","completed","archived"] as const;
 export type MilestoneStatus = (typeof MilestoneStatusValues)[number];
 export const NodeStatusValues = ["unanswered","draft","answered","skipped","blocked"] as const;
 export type NodeStatus = (typeof NodeStatusValues)[number];
+export const ProjectInvitationRoleValues = ["member","viewer"] as const;
+export type ProjectInvitationRole = (typeof ProjectInvitationRoleValues)[number];
 export const ProjectStateValues = ["active","parked","finished_enough"] as const;
 export type ProjectState = (typeof ProjectStateValues)[number];
 export const ProspectEventKindValues = ["assignment","call","message","reply","note","membership_ended","profile","stage"] as const;
@@ -50,6 +52,7 @@ export interface DatabaseRows {
     author_id: string;
     origin: RevisionOrigin;
     created_at: Date;
+    author_name: string | null;
   };
   artifact_files: {
     id: string;
@@ -60,7 +63,18 @@ export interface DatabaseRows {
     data: Uint8Array;
     created_at: Date;
     created_by: string;
+    size: number;
+  };
+  artifact_retired_files: {
+    id: string;
+    project_id: string;
+    artifact_id: string;
+    name: string;
+    media_type: ArtifactMediaType;
+    data: Uint8Array;
     size: number | null;
+    created_at: Date;
+    created_by: string;
   };
   artifact_tasks: {
     project_id: string;
@@ -69,6 +83,15 @@ export interface DatabaseRows {
     position: number;
     title: string;
     status: TaskStatus;
+  };
+  artifact_versions: {
+    project_id: string;
+    artifact_id: string;
+    version: number;
+    file_ids: string[];
+    github_url: string | null;
+    superseded_at: Date;
+    superseded_by: string;
   };
   comment_reads: {
     comment_id: string;
@@ -87,6 +110,14 @@ export interface DatabaseRows {
     unit: string | null;
     author_id: string;
     recorded_at: Date;
+  };
+  experiment_items: {
+    id: string;
+    project_id: string;
+    experiment_id: string;
+    title: string;
+    completed: boolean;
+    created_at: Date;
   };
   experiment_plans: {
     id: string;
@@ -233,6 +264,11 @@ export interface DatabaseRows {
     selected_by: string;
     selected_at: Date;
   };
+  project_former_members: {
+    project_id: string;
+    user_id: string;
+    display_name: string;
+  };
   project_invitations: {
     id: string;
     project_id: string;
@@ -244,6 +280,7 @@ export interface DatabaseRows {
     accepted_by: string | null;
     accepted_at: Date | null;
     revoked_at: Date | null;
+    role: ProjectInvitationRole;
   };
   project_links: {
     source_id: string;
@@ -257,6 +294,7 @@ export interface DatabaseRows {
     display_name: string;
     role: MembershipRole;
     joined_at: Date;
+    profile_label_updated_at: Date | null;
   };
   project_milestones: {
     id: string;
@@ -433,6 +471,18 @@ export interface DatabaseRows {
     linear_url: string | null;
     on_board: boolean;
   };
+  question_evidence: {
+    id: string;
+    project_id: string;
+    node_id: string;
+    revision: number;
+    name: string;
+    media_type: ArtifactMediaType;
+    data: Uint8Array;
+    size: number | null;
+    created_at: Date;
+    created_by: string;
+  };
   shirt_designs: {
     project_id: string;
     artifact_id: string;
@@ -447,6 +497,7 @@ export interface DatabaseRows {
     rationale: string;
     author_id: string;
     created_at: Date;
+    author_name: string | null;
   };
   stage_reviews: {
     project_id: string;

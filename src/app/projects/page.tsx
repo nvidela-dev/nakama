@@ -1,15 +1,14 @@
+import { refreshMemberLabel } from "@/server/database/membership";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectError } from "@/shared/contracts/errors";
-import {
-  ExplorationIndexHeading,
-  explorationIndexSpacing,
-} from "@/features/projects/components/exploration-index-heading";
+import { explorationIndexSpacing } from "@/features/projects/components/exploration-index-heading";
 import { Workspace } from "@/shared/ui/workspace-layout";
-import { WaveMark } from "@/shared/ui/wave-mark";
+import { WorkspaceToolbarHeader } from "@/shared/navigation/workspace-toolbar";
+import { RouteTabs } from "@/shared/navigation/route-tabs";
 import { getT } from "@/shared/i18n/server";
 import { NewProjectButton } from "@/features/projects/components/new-project";
-import { ProjectCard } from "@/features/projects/components/project-card";
+import { ProjectManagement } from "@/features/projects/components/project-card";
 import { actor } from "@/features/access/server/auth";
 import { database } from "@/server/database/db";
 import { projectService } from "@/features/projects/server/projects";
@@ -18,7 +17,6 @@ import {
   projectActivityCounts,
   projectProgress,
 } from "@/features/projects/server/project-progress";
-import { ProjectTimeline } from "@/features/projects/components/project-timeline";
 
 export const dynamic = "force-dynamic";
 export default async function ProjectsPage({
@@ -34,6 +32,7 @@ export default async function ProjectsPage({
   const title = t(archived ? "Archived explorations" : "Explorations");
   const db = database(),
     service = projectService(db);
+  await refreshMemberLabel(db, person);
   const [page, totals] = await Promise.all([
     service.page(person, after, archived).catch((error) => {
       if (error instanceof ProjectError) notFound();
@@ -48,95 +47,120 @@ export default async function ProjectsPage({
     projectActivityCounts(db, person, ids),
   ]);
   const groups = groupProjectsByType(projects, t);
-  const actions = (
-    <>
-      <Link
-        href={archived ? "/projects" : "/projects?view=archived"}
-        className="inline-flex min-h-11 items-center text-sm underline"
-      >
-        {t(archived ? "Active projects" : "Archived projects")}
-      </Link>
-      {!archived && <NewProjectButton />}
-    </>
-  );
   return (
     <Workspace id="main" variant="dashboard" className={explorationIndexSpacing}>
       <h1 className="sr-only">{title}</h1>
-      {!projects.length && <ExplorationIndexHeading actions={actions} />}
-      <section aria-label={t("Your projects")} className="grid gap-6">
-        {projects.length ? (
-          groups.map((group, index) => (
-            <section key={group.id ?? "unset"} aria-label={t(group.name)}>
-              <ExplorationIndexHeading
-                actions={index === 0 ? actions : undefined}
-                label={t(group.name)}
-                count={
-                  totals.find((row) => row.flow_id === group.id)?.total ?? group.projects.length
-                }
-              />
-              <div className="project-list grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-2">
-                {group.projects.map((p) => {
-                  const c = counts.get(p.id);
-                  return (
-                    <ProjectCard key={p.id} project={p}>
-                      <ProjectTimeline stages={progress.get(p.id)} t={t} />
-                      {c && (
-                        <dl className="mt-3 border-t border-line pt-2 grid gap-0.5 text-xs text-muted tabular-nums">
-                          {[
-                            [t("Milestones"), `${c.covered}/${c.milestones} ${t("completed")}`],
-                            [t("Tasks"), `${c.open_tasks} ${t("open")} · ${c.tasks} ${t("total")}`],
-                            [
-                              t("Experiments"),
-                              `${c.active} ${t("active")} · ${c.completed} ${t("completed")} · ${c.experiments} ${t("total")}`,
-                            ],
-                            ...(group.id === "shirt-eshop"
-                              ? [
-                                  [
-                                    t("Shirt designs"),
-                                    `${c.shirts} ${t(c.shirts === 1 ? "design" : "designs")} · ${c.collections} ${t(c.collections === 1 ? "collection" : "collections")}`,
-                                  ],
-                                ]
-                              : []),
-                          ].map(([label, value]) => (
-                            <div key={label} className="flex justify-between gap-2">
-                              <dt>{label}</dt>
-                              <dd className="m-0">{value}</dd>
-                            </div>
-                          ))}
-                        </dl>
+      <WorkspaceToolbarHeader
+        views={
+          <RouteTabs
+            label={t("Explorations")}
+            items={[
+              {
+                href: "/projects",
+                label: t("Active projects"),
+                icon: "listTree",
+                active: !archived,
+              },
+              {
+                href: "/projects?view=archived",
+                label: t("Archived projects"),
+                icon: "box",
+                active: archived,
+              },
+            ]}
+          />
+        }
+        actions={!archived && <NewProjectButton />}
+      />
+      {projects.length ? (
+        <table className="w-full table-fixed text-left text-sm">
+          <caption className="sr-only">{title}</caption>
+          <thead className="border-b border-line text-xs text-muted">
+            <tr>
+              <th className="py-2 pr-2" scope="col">
+                {t("Exploration")}
+              </th>
+              <th className="w-20 py-2 text-right" scope="col">
+                {t("Completion")}
+              </th>
+              <th className="hidden sm:table-cell w-28 py-2 text-right" scope="col">
+                {t("Milestones")}
+              </th>
+              <th className="hidden sm:table-cell w-28 py-2 text-right" scope="col">
+                {t("Tasks")}
+              </th>
+              <th className="hidden md:table-cell w-40 py-2 text-right" scope="col">
+                {t("Experiments")}
+              </th>
+              <th className="w-12" scope="col">
+                <span className="sr-only">{t("Project actions")}</span>
+              </th>
+            </tr>
+          </thead>
+          {groups.map((group) => (
+            <tbody key={group.id ?? "unset"} className="divide-y divide-line">
+              <tr>
+                <th scope="rowgroup" colSpan={6} className="bg-panel py-2 px-2 text-xs">
+                  {t(group.name)}{" "}
+                  <span className="font-normal text-muted">
+                    {totals.find((row) => row.flow_id === group.id)?.total ?? group.projects.length}
+                  </span>
+                </th>
+              </tr>
+              {group.projects.map((project) => {
+                const count = counts.get(project.id);
+                const stages = progress.get(project.id);
+                const answered = stages?.reduce((sum, s) => sum + s.answered, 0) ?? 0;
+                const total = stages?.reduce((sum, s) => sum + s.total, 0) ?? 0;
+                return (
+                  <tr key={project.id} data-action-scope className="exploration-row">
+                    <th scope="row" className="py-2 pr-2 font-medium wrap-anywhere">
+                      <Link
+                        className="inline-flex min-h-8 items-center underline underline-offset-2 pointer-coarse:min-h-11"
+                        href={`/projects/${project.id}`}
+                      >
+                        {project.name}
+                      </Link>
+                      {group.id === "shirt-eshop" && count && (
+                        <small className="block font-normal text-muted">
+                          {t("Shirt designs")} · {count.shirts} · {count.collections}{" "}
+                          {t("collections")}
+                        </small>
                       )}
-                    </ProjectCard>
-                  );
-                })}
-              </div>
-            </section>
-          ))
-        ) : (
-          <div
-            className={
-              "empty-state text-center py-15 px-5 [border:1px_dashed_var(--color-line)] rounded-[12px] text-muted lg:compact:py-6 lg:compact:px-4"
-            }
-          >
-            <span aria-hidden="true" className={"text-[52px] text-lime lg:compact:text-[30px]"}>
-              <WaveMark />
-            </span>
-            <h3
-              className={
-                "mb-[1em] font-sans tracking-[-0.045em] text-[20px] font-semibold lg:compact:text-[15px] lg:compact:mt-3 lg:compact:mx-0 lg:compact:mb-2 text-ink mt-5"
-              }
-            >
-              {t(
-                after ? "No more projects" : archived ? "No archived projects" : "No projects yet",
-              )}
-            </h3>
-            {!after && !archived && (
-              <p className={"mb-[1em] mt-0 text-[14px]"}>
-                {t("Create an exploration to get started.")}
-              </p>
-            )}
-          </div>
-        )}
-      </section>
+                      {count && (
+                        <small className="block sm:hidden font-normal text-muted">
+                          {count.open_tasks} {t("open tasks")} · {count.experiments}{" "}
+                          {t("experiments")}
+                        </small>
+                      )}
+                    </th>
+                    <td className="py-2 text-right tabular-nums">
+                      {total ? Math.round((answered / total) * 100) + "%" : "—"}
+                    </td>
+                    <td className="hidden sm:table-cell text-right tabular-nums">
+                      {count && `${count.covered}/${count.milestones}`}
+                    </td>
+                    <td className="hidden sm:table-cell text-right tabular-nums">
+                      {count && `${count.open_tasks} ${t("open")} · ${count.tasks} ${t("total")}`}
+                    </td>
+                    <td className="hidden md:table-cell text-right text-xs tabular-nums">
+                      {count &&
+                        `${count.active} ${t("active")} · ${count.completed} ${t("completed")} · ${count.experiments} ${t("total")}`}
+                    </td>
+                    <td className="pl-2">
+                      <ProjectManagement project={project} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          ))}
+        </table>
+      ) : (
+        <p className="py-4 text-sm text-muted">
+          {t(after ? "No more projects" : archived ? "No archived projects" : "No projects yet")}
+        </p>
+      )}
       {(after || page.next) && (
         <nav className="flex gap-4 mt-4" aria-label={t("Project pages")}>
           {after && <Link href={firstPage}>{t("First page")}</Link>}

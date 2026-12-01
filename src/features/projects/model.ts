@@ -6,10 +6,11 @@ export type Member = Pick<
 >;
 export type Invitation = Pick<
   DatabaseRows["project_invitations"],
-  "id" | "email" | "expires_at" | "accepted_at" | "revoked_at"
+  "id" | "email" | "expires_at" | "accepted_at" | "revoked_at" | "role"
 >;
 
 export type StageProgress = {
+  hasMilestoneBoard: boolean;
   id: string;
   name: string;
   answered: number;

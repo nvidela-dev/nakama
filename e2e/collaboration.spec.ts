@@ -93,7 +93,7 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
     discussion.getByRole("link", { name: "https://example.com", exact: true }),
   ).toHaveAttribute("rel", "noopener noreferrer");
   await page.getByRole("button", { name: /Creative/ }).click();
-  await expect(page.locator(".stage-card")).toHaveCount(5);
+  await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
   await page.locator(".project-people-panel > summary").click();
   await page.getByLabel("Approved person", { exact: true }).selectOption(friendEmail);
   await page.getByRole("button", { name: "Create invitation link", exact: true }).click();

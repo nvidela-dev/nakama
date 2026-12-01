@@ -9,20 +9,15 @@ import Link from "next/link";
 import { useT } from "@/shared/i18n/provider";
 import { ProjectSettings } from "@/features/projects/components/project-settings";
 
-export function ProjectCard({
-  project,
-  children,
-}: {
-  project: {
-    id: string;
-    name: string;
-    description: string;
-    archived: boolean;
-    role: string;
-    content_revision: number;
-  };
-  children: ReactNode;
-}) {
+type ManagedProject = {
+  id: string;
+  name: string;
+  description: string;
+  archived: boolean;
+  role: string;
+  content_revision: number;
+};
+export function ProjectManagement({ project }: { project: ManagedProject }) {
   const t = useT();
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<"edit" | "delete">("edit");
@@ -33,31 +28,10 @@ export function ProjectCard({
     setOpening((value) => value + 1);
   }
   return (
-    <article
-      data-action-scope
-      className={[
-        `project-card ${project.role === "owner" ? "has-management" : ""}`,
-        "relative rounded-lg border border-line bg-panel p-4 hover:shadow-sm",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      <Link className={"project-card-link block"} href={`/projects/${project.id}`}>
-        <h3
-          className={[
-            "font-sans tracking-[-0.045em] font-semibold m-0 pt-1 px-0.5 pb-0.5 text-[16px] leading-[1.35] wrap-anywhere lg:compact:text-[15px]",
-            project.role === "owner" && "pr-8 pointer-coarse:pr-11",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        >
-          {project.name}
-        </h3>
-        {children}
-      </Link>
+    <>
       {project.role === "owner" && (
         <>
-          <div className="project-card-actions absolute top-1.5 right-1.5 [&_.ui-action-menu-items]:z-20">
+          <div className="project-card-actions [&_.ui-action-menu-items]:z-20">
             <ProjectActions
               projectId={project.id}
               archived={project.archived}
@@ -98,6 +72,42 @@ export function ProjectCard({
           </Dialog>
         </>
       )}
+    </>
+  );
+}
+export function ProjectCard({
+  project,
+  children,
+}: {
+  project: ManagedProject;
+  children: ReactNode;
+}) {
+  return (
+    <article
+      data-action-scope
+      className={[
+        `project-card ${project.role === "owner" ? "has-management" : ""}`,
+        "relative rounded-lg border border-line bg-panel p-4 hover:shadow-sm",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <Link className={"project-card-link block"} href={`/projects/${project.id}`}>
+        <h3
+          className={[
+            "font-sans tracking-[-0.045em] font-semibold m-0 pt-1 px-0.5 pb-0.5 text-[16px] leading-[1.35] wrap-anywhere lg:compact:text-[15px]",
+            project.role === "owner" && "pr-8 pointer-coarse:pr-11",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          {project.name}
+        </h3>
+        {children}
+      </Link>
+      <div className="absolute top-1.5 right-1.5">
+        <ProjectManagement project={project} />
+      </div>
     </article>
   );
 }
