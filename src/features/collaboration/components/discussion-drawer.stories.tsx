@@ -1,4 +1,5 @@
 import type { Meta } from "@storybook/nextjs-vite";
+import { Textarea } from "@/shared/ui/controls";
 import { DiscussionDrawer } from "./discussion-drawer";
 
 export default { title: "Collaboration/Discussion drawer" } satisfies Meta;
@@ -8,7 +9,7 @@ export const Stage = {
     <DiscussionDrawer label="Game concept">
       <p>Stage comment</p>
       <label htmlFor="draft-comment">Add a comment</label>
-      <textarea id="draft-comment" />
+      <Textarea id="draft-comment" />
     </DiscussionDrawer>
   ),
 };
