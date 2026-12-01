@@ -56,7 +56,7 @@ export const Recent: Story = {
         title: "Example exploration",
         action: "Answer saved",
         href: "/projects/example",
-        occurredAt: "2026-11-24T16:00:00.000Z",
+        occurredAt: "2026-11-23T16:00:00.000Z",
       },
     ],
   },
