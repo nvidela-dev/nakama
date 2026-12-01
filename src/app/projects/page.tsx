@@ -1,5 +1,8 @@
 import { refreshMemberLabel } from "@/server/database/membership";
 import Link from "next/link";
+import { Suspense } from "react";
+import { RegisterLoading } from "@/shared/ui/register-loading";
+import { registerTables } from "@/shared/ui/register-columns";
 import { notFound } from "next/navigation";
 import { ProjectError } from "@/shared/contracts/errors";
 import {
@@ -29,10 +32,36 @@ export default async function ProjectsPage({
 }: {
   searchParams: Promise<{ after?: string; view?: string }>;
 }) {
-  const t = await getT();
-  const person = await actor(true);
-  const { after, view } = await searchParams;
+  const [{ after, view }, person, t] = await Promise.all([searchParams, actor(true), getT()]);
   const archived = view === "archived";
+  return (
+    <Suspense
+      key={JSON.stringify([archived, after])}
+      fallback={
+        <RegisterLoading
+          register="explorations"
+          title={t(archived ? "Archived explorations" : "Explorations")}
+          label={t("Loading…")}
+          t={t}
+        />
+      }
+    >
+      <ProjectsContent person={person} after={after} archived={archived} t={t} />
+    </Suspense>
+  );
+}
+
+async function ProjectsContent({
+  person,
+  after,
+  archived,
+  t,
+}: {
+  person: Awaited<ReturnType<typeof actor>>;
+  after: string | undefined;
+  archived: boolean;
+  t: Awaited<ReturnType<typeof getT>>;
+}) {
   const firstPage = archived ? "/projects?view=archived" : "/projects";
   const title = t(archived ? "Archived explorations" : "Explorations");
   const db = database(),
@@ -83,26 +112,15 @@ export default async function ProjectsPage({
       />
       {projects.length ? (
         <WorkspaceTableFrame label={title}>
-          <table className="w-full table-fixed text-left text-sm">
+          <table className={registerTables.explorations.className}>
             <caption className="sr-only">{title}</caption>
             <thead className="border-b border-line text-xs text-muted">
               <tr>
-                <th scope="col">{t("Exploration")}</th>
-                <th className="w-20 text-right sm:w-36" scope="col">
-                  {t("Completion")}
-                </th>
-                <th className="w-20 text-right sm:w-36" scope="col">
-                  {t("Milestones")}
-                </th>
-                <th className="hidden w-24 text-right md:table-cell" scope="col">
-                  {t("Tasks")}
-                </th>
-                <th className="hidden w-32 text-right lg:table-cell xl:w-40" scope="col">
-                  {t("Experiments")}
-                </th>
-                <th className="w-15 sm:w-17" scope="col">
-                  <span className="sr-only">{t("Project actions")}</span>
-                </th>
+                {registerTables.explorations.columns.map(({ label, className, bone }) => (
+                  <th key={label} scope="col" className={className}>
+                    {bone === "icon" ? <span className="sr-only">{t(label)}</span> : t(label)}
+                  </th>
+                ))}
               </tr>
             </thead>
             {groups.map((group) => (

@@ -14,17 +14,20 @@ export function WorkspaceTableFrame({
   label,
   children,
   className = "",
+  inert = false,
 }: {
   label: string;
   children: ReactNode;
   className?: string;
+  inert?: boolean;
 }) {
   return (
     <div
       className={`min-w-0 overflow-x-auto rounded-xl border border-line bg-panel [&>table>thead>tr>th]:p-2 [&>table>tbody>tr>th]:p-2 [&>table>tbody>tr>td]:p-2 sm:[&>table>thead>tr>th]:px-3 sm:[&>table>tbody>tr>th]:px-3 sm:[&>table>tbody>tr>td]:px-3 ${className}`}
       role="region"
       aria-label={label}
-      tabIndex={0}
+      inert={inert}
+      tabIndex={inert ? undefined : 0}
     >
       {children}
     </div>

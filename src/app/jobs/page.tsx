@@ -35,7 +35,9 @@ import {
   workspaceRegisterLayout,
 } from "@/shared/ui/workspace-table";
 import { ToolbarDialog } from "@/shared/ui/toolbar-dialog";
-import Loading from "./loading";
+import { RegisterLoading } from "@/shared/ui/register-loading";
+import { registerTables } from "@/shared/ui/register-columns";
+import { WorkspaceLoading } from "@/shared/ui/workspace-loading";
 
 export async function generateMetadata() {
   return { title: (await getT())("Job Search") };
@@ -47,7 +49,13 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   return (
     <Suspense
       key={JSON.stringify(Object.entries(params).sort(([a], [b]) => a.localeCompare(b)))}
-      fallback={<Loading />}
+      fallback={
+        params.role || params.view === "board" || params.view === "finished" ? (
+          <WorkspaceLoading title={t("Job Search")} label={t("Loading…")} />
+        ) : (
+          <RegisterLoading register="jobs" title={t("Job Search")} label={t("Loading…")} t={t} />
+        )
+      }
     >
       <JobsContent jobs={jobs} params={params} t={t} />
     </Suspense>
@@ -111,14 +119,15 @@ async function JobsContent({
     }
     return "/jobs" + (p.size ? "?" + p.toString() : "");
   }
-  function sortableHeader(key: JobSort, label: string) {
+  function sortableHeader(key: JobSort, label: string, className: string) {
     const active = sort === key;
     const ascendingNext = active && direction === "desc";
     return (
       <th
+        key={key}
         scope="col"
         aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : undefined}
-        className="whitespace-nowrap"
+        className={`${className} whitespace-nowrap`}
       >
         <Link
           href={path({ sort: key, direction: ascendingNext ? "asc" : "", page: "" })}
@@ -461,19 +470,18 @@ async function JobsContent({
             t={t}
           />
           <WorkspaceTableFrame label={t("Leads backlog")} className="hidden min-[641px]:block">
-            <table
-              aria-label={t("Leads backlog")}
-              className="w-full border-collapse text-left text-sm"
-            >
-              <thead className="bg-panel text-muted">
+            <table aria-label={t("Leads backlog")} className={registerTables.jobs.className}>
+              <thead className="border-b border-line text-xs text-muted">
                 <tr>
-                  {sortableHeader("match", "Résumé match")}
-                  {sortableHeader("date", "Date found")}
-                  {["Role", "Source", "Last source check", "Availability", "Relevance"].map((h) => (
-                    <th key={h} scope="col" className="font-medium">
-                      {t(h)}
-                    </th>
-                  ))}
+                  {registerTables.jobs.columns.map(({ label, className }, index) =>
+                    index < 2 ? (
+                      sortableHeader(index === 0 ? "match" : "date", label, className)
+                    ) : (
+                      <th key={label} scope="col" className={`${className} font-medium`}>
+                        {t(label)}
+                      </th>
+                    ),
+                  )}
                 </tr>
               </thead>
               {Array.from(groups, ([weeks, leads]) => (
@@ -514,7 +522,7 @@ async function JobsContent({
                             </span>
                           )}
                         </td>
-                        <td className="min-w-52">
+                        <td className="min-w-52 wrap-anywhere">
                           <Link
                             className="font-semibold"
                             prefetch={false}

@@ -1,7 +1,9 @@
 import { getT } from "@/shared/i18n/server";
-import { WorkspaceLoading } from "@/shared/ui/workspace-loading";
+import { RegisterLoading } from "@/shared/ui/register-loading";
 
 export default async function Loading() {
   const t = await getT();
-  return <WorkspaceLoading title={t("Business catalogue")} label={t("Loading…")} />;
+  return (
+    <RegisterLoading register="consultancy" title={t("Consultancy")} label={t("Loading…")} t={t} />
+  );
 }

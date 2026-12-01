@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { RegisterLoading } from "@/shared/ui/register-loading";
+import { WorkspaceLoading } from "@/shared/ui/workspace-loading";
 import Image from "next/image";
 import { ToolbarDialog } from "@/shared/ui/toolbar-dialog";
 import { CatalogueBrowser } from "@/features/prospects/components/catalogue-browser";
@@ -43,6 +46,40 @@ export default async function ProspectsPage({
   searchParams: Promise<CatalogueQuery>;
 }) {
   const [query, person, locale] = await Promise.all([searchParams, actor(true), getLocale()]);
+  const t = translator(locale);
+  return (
+    <Suspense
+      key={
+        catalogueParams(query).toString() +
+        ":" +
+        (typeof query.business === "string" ? query.business : "")
+      }
+      fallback={
+        query.view === "board" || query.business ? (
+          <WorkspaceLoading title={t("Consultancy")} label={t("Loading…")} />
+        ) : (
+          <RegisterLoading
+            register="consultancy"
+            title={t("Consultancy")}
+            label={t("Loading…")}
+            t={t}
+          />
+        )
+      }
+    >
+      <ProspectsContent query={query} person={person} locale={locale} />
+    </Suspense>
+  );
+}
+async function ProspectsContent({
+  query,
+  person,
+  locale,
+}: {
+  query: CatalogueQuery;
+  person: Awaited<ReturnType<typeof actor>>;
+  locale: Awaited<ReturnType<typeof getLocale>>;
+}) {
   const t = translator(locale),
     base = "/prospects";
   const filters = catalogueParams(query);

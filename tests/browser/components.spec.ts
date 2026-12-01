@@ -144,6 +144,35 @@ test("stages expand in place, preserve the inline draft, and keep the right side
   }
 });
 
+for (const [register, headers] of [
+  ["explorations", [4, 6]],
+  ["consultancy", [4, 7]],
+  ["jobs", [0, 7]],
+] as const) {
+  test(`${register} uses its real column layout while loading, without a visible page title`, async ({
+    page,
+  }) => {
+    for (const [index, width] of [320, 1440].entries()) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await story(page, `ui-register-loading--${register}`);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveClass("sr-only");
+      await expect(page.getByRole("status")).toHaveClass("sr-only");
+      const skeleton = page.locator("[data-register-skeleton]");
+      const cells = skeleton.locator("th:visible");
+      await expect(cells).toHaveCount(headers[index]!);
+      await expect(skeleton.locator(".ant-skeleton-node:visible").first()).toBeVisible();
+      await expect(skeleton.locator(".ant-skeleton-node:visible").first()).toHaveCSS(
+        "height",
+        "14px",
+      );
+      await expect(skeleton.locator("a, button, [tabindex='0']")).toHaveCount(0);
+      const bodyWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(bodyWidth, `${register} at ${width}px`).toBeLessThanOrEqual(width);
+    }
+  });
+}
+
 test("workspace table frames apply common header and body padding", async ({ page }) => {
   for (const width of [320, 1200]) {
     await page.setViewportSize({ width, height: 720 });

@@ -1,4 +1,5 @@
 "use client";
+import { registerTables } from "@/shared/ui/register-columns";
 import { WorkspaceTableFrame } from "@/shared/ui/workspace-table";
 import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
@@ -50,7 +51,7 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
         className={
           large
             ? "grid min-h-11 min-w-11 items-center gap-2 font-semibold wrap-anywhere hover:underline"
-            : "flex items-center gap-3 font-semibold wrap-anywhere hover:underline"
+            : "flex min-w-0 items-center gap-2 font-semibold wrap-anywhere hover:underline"
         }
       >
         {card.image && (
@@ -64,11 +65,11 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
             className={
               large
                 ? "w-full h-28 bg-bg object-contain rounded"
-                : "size-14 shrink-0 rounded border border-line object-cover sm:w-20"
+                : "h-14 w-9 shrink-0 rounded border border-line object-cover sm:w-20"
             }
           />
         )}
-        <span>{card.name}</span>
+        <span className="min-w-0 wrap-anywhere">{card.name}</span>
       </Link>
     );
   }
@@ -104,19 +105,19 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
         />
       ) : (
         <WorkspaceTableFrame label={t("Backlog")}>
-          <table className="w-full text-sm text-left">
+          <table className={registerTables.consultancy.className}>
             <caption className="sr-only">{t("Business backlog")}</caption>
             <thead className="text-xs text-muted border-b border-line">
               <tr>
-                <th>{t("Business")}</th>
-                <th className="hidden md:table-cell">{t("City")}</th>
-                <th className="hidden lg:table-cell">{t("Industry")}</th>
-                <th className="hidden sm:table-cell">{t("Assigned to")}</th>
-                <th>{t("Sales stage")}</th>
-                <th>{t("Sales activity")}</th>
-                <th>
-                  <span className="sr-only sm:not-sr-only">{t("My board")}</span>
-                </th>
+                {registerTables.consultancy.columns.map(({ label, className, bone }) => (
+                  <th key={label} scope="col" className={className}>
+                    {bone === "icon" ? (
+                      <span className="sr-only sm:not-sr-only">{t(label)}</span>
+                    ) : (
+                      t(label)
+                    )}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -128,10 +129,12 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
                       {card.city}
                     </span>
                   </th>
-                  <td className="hidden md:table-cell">{card.city || "—"}</td>
-                  <td className="hidden lg:table-cell">{card.industry || "—"}</td>
-                  <td className="hidden sm:table-cell">{card.assignee_name ?? t("Unassigned")}</td>
-                  <td>{t(statusLabel[card.status])}</td>
+                  <td className="hidden wrap-anywhere md:table-cell">{card.city || "—"}</td>
+                  <td className="hidden wrap-anywhere lg:table-cell">{card.industry || "—"}</td>
+                  <td className="hidden wrap-anywhere sm:table-cell">
+                    {card.assignee_name ?? t("Unassigned")}
+                  </td>
+                  <td className="wrap-anywhere">{t(statusLabel[card.status])}</td>
                   <td>
                     <SalesSummary summary={card} t={t} compact />
                   </td>
