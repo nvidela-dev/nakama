@@ -2,6 +2,7 @@ import { Icon, type IconName } from "@/shared/ui/icon";
 import { translator, type Locale } from "@/shared/i18n/index";
 import type { CompanyWiki } from "../model";
 import { milestoneTargets } from "../presentation";
+import { WikiTabLink, WikiTabs } from "./wiki-tabs";
 
 const branchIcons: IconName[] = ["consultancy", "game", "software", "idea"];
 const sectionIcons: Record<string, IconName> = {
@@ -31,14 +32,14 @@ function StrategyOverview({ wiki, locale }: { wiki: CompanyWiki; locale: Locale 
             <figcaption className="font-mono text-xs font-semibold tracking-widest text-solar uppercase">
               {t("Strategy map")}
             </figcaption>
-            <a
-              href={
-                wiki.sections.some(({ id }) => id === "direction") ? "#direction" : "#portfolio"
+            <WikiTabLink
+              target={
+                wiki.sections.some(({ id }) => id === "direction") ? "direction" : "portfolio"
               }
               className="mt-3 inline-flex items-center gap-2 rounded-md border border-line bg-[var(--theme-selected)] px-4 py-2 text-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-solar"
             >
               <Icon name="compass" /> {t("Company direction")}
-            </a>
+            </WikiTabLink>
           </div>
           <div
             aria-hidden="true"
@@ -172,45 +173,45 @@ export function WikiView({ wiki, locale }: { wiki: CompanyWiki | null; locale: L
           {t("The company wiki has not been published yet.")}
         </p>
       ) : (
-        <>
-          <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:auto-cols-fr md:grid-flow-col md:grid-cols-none">
-            {wiki.highlights.map(({ label, text }) => (
-              <div key={label} className="min-w-0 bg-panel p-4">
-                <dt className="text-xs font-semibold text-muted">{label}</dt>
-                <dd className="mt-1 text-sm leading-relaxed font-medium text-ink">{text}</dd>
-              </div>
-            ))}
-          </dl>
-          <StrategyOverview wiki={wiki} locale={locale} />
-          <div className="mt-9 grid min-w-0 items-start gap-6 lg:grid-cols-[10rem_minmax(0,1fr)] lg:gap-10">
-            <nav
-              aria-label={t("On this page")}
-              className="min-w-0 border-b border-line pb-4 lg:sticky lg:top-6 lg:border-0 lg:pb-0"
-            >
-              <p className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
-                {t("On this page")}
-              </p>
-              <ul className="grid list-none grid-cols-2 gap-x-3 gap-y-1 p-0 lg:grid-cols-1">
-                {wiki.sections.map(({ id, title }) => (
-                  <li key={id} className="min-w-0">
-                    <a
-                      href={`#${id}`}
-                      className="-ml-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm wrap-anywhere text-muted underline-offset-4 hover:bg-[var(--theme-selected)] hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-solar"
-                    >
-                      <Icon name={sectionIcons[id] ?? "wiki"} size={13} className="shrink-0" />{" "}
-                      {title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <div className="grid min-w-0 gap-9">
-              {wiki.sections.map(({ id, title, intro, rows, diagram }, index) => (
+        <WikiTabs
+          label={t("Wiki sections")}
+          items={[
+            {
+              value: "wiki-overview",
+              label: (
+                <span className="flex items-center gap-1.5">
+                  <Icon name="overview" size={14} /> {t("Overview")}
+                </span>
+              ),
+              content: (
+                <>
+                  <dl className="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:auto-cols-fr md:grid-flow-col md:grid-cols-none">
+                    {wiki.highlights.map(({ label, text }) => (
+                      <div key={label} className="min-w-0 bg-panel p-4">
+                        <dt className="text-xs font-semibold text-muted">{label}</dt>
+                        <dd className="mt-1 text-sm leading-relaxed font-medium text-ink">
+                          {text}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <StrategyOverview wiki={wiki} locale={locale} />
+                </>
+              ),
+            },
+            ...wiki.sections.map(({ id, title, intro, rows, diagram }, index) => ({
+              value: id,
+              label: (
+                <span className="flex items-center gap-1.5">
+                  <Icon name={sectionIcons[id] ?? "wiki"} size={14} /> {title}
+                </span>
+              ),
+              content: (
                 <section
                   key={id}
                   id={id}
                   aria-labelledby={`${id}-title`}
-                  className="min-w-0 scroll-mt-6 border-b border-line pb-8 last:border-0"
+                  className="min-w-0 py-3 pb-8"
                 >
                   <h2
                     id={`${id}-title`}
@@ -222,7 +223,7 @@ export function WikiView({ wiki, locale }: { wiki: CompanyWiki | null; locale: L
                     {title}
                   </h2>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{intro}</p>
-                  {diagram && id !== "cash" && (
+                  {diagram && (
                     <figure className="mt-5">
                       <figcaption className="mb-2 text-xs font-semibold text-muted">
                         {diagram.title}
@@ -254,10 +255,10 @@ export function WikiView({ wiki, locale }: { wiki: CompanyWiki | null; locale: L
                     ))}
                   </dl>
                 </section>
-              ))}
-            </div>
-          </div>
-        </>
+              ),
+            })),
+          ]}
+        />
       )}
     </main>
   );
