@@ -18,6 +18,12 @@ export function Tabs<Value extends string>({
       <AntTabs
         aria-label={label}
         activeKey={value}
+        size="small"
+        tabBarGutter={16}
+        classNames={{
+          header: "mb-2!",
+          item: "min-h-8 pointer-coarse:min-h-11 [&_[role=tab]]:inline-flex [&_[role=tab]]:min-h-8 [&_[role=tab]]:items-center pointer-coarse:[&_[role=tab]]:min-h-11",
+        }}
         onChange={(key) => {
           const item = items.find((item) => item.value === key);
           if (item) onChange(item.value);

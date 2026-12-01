@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/shared/ui/icon";
-import { Button } from "@/shared/ui/button";
+import { Button, ToolbarAction } from "@/shared/ui/button";
 import { useT } from "@/shared/i18n/provider";
 import { createProject } from "@/features/projects/actions";
 
@@ -27,17 +27,28 @@ function ProjectTrigger({ initialSourceIds = [], label = "New Exploration" }: Pr
   }
   return (
     <>
-      <Button
-        variant={initialSourceIds.length ? "secondary" : "primary"}
-        size={initialSourceIds.length ? "small" : "middle"}
-        className={initialSourceIds.length ? "" : "new-project-trigger min-h-11"}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={showSetup}
-        icon={<Icon name="newProject" />}
-      >
-        {t(label)}
-      </Button>
+      {initialSourceIds.length ? (
+        <Button
+          variant="secondary"
+          size="small"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={showSetup}
+          icon={<Icon name="newProject" />}
+        >
+          {t(label)}
+        </Button>
+      ) : (
+        <ToolbarAction
+          label={t(label)}
+          className="size-8! text-muted! hover:text-ink! focus-visible:text-ink! pointer-coarse:size-11!"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={showSetup}
+        >
+          <Icon name="newProject" size={16} />
+        </ToolbarAction>
+      )}
       {started && (
         <ProjectSetup
           open={open}

@@ -44,6 +44,8 @@ for (const theme of ["day", "night"]) {
     await page.goto(`/iframe.html?id=ui-tabs--persistent-panels&viewMode=story&${globals}`);
     const active = page.getByRole("tab", { name: "Project flow" });
     await expect(active).toHaveAttribute("aria-selected", "true");
+    await expect(active).toHaveCSS("font-size", "13px");
+    expect((await active.boundingBox())!.height).toBeLessThanOrEqual(36);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const tabColors = await active.evaluate((node) => ({
       text: getComputedStyle(node).color,

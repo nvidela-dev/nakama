@@ -6,15 +6,7 @@ import { CompletionBar, workspaceTableLink } from "@/shared/ui/workspace-table";
 import { stageCoverage, stageLabel } from "../model/stage-progress";
 import type { Answer, Guidance } from "../model/types";
 
-export function StageTable({
-  guidance,
-  base,
-  currentStage,
-}: {
-  guidance: Guidance;
-  base: string;
-  currentStage?: string;
-}) {
+export function StageTable({ guidance, base }: { guidance: Guidance; base: string }) {
   const t = useT();
   return (
     <table className="w-full table-fixed text-left text-sm">
@@ -36,7 +28,6 @@ export function StageTable({
             <tr key={stage.id}>
               <th scope="row" className="py-2 pr-3 font-medium wrap-anywhere">
                 <Link
-                  aria-current={currentStage === stage.id ? "step" : undefined}
                   className={`inline-flex min-w-11 min-h-8 items-center ${workspaceTableLink} pointer-coarse:min-h-11`}
                   href={projectPageHref(base, { stage: stage.id })}
                 >

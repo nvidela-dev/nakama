@@ -95,13 +95,20 @@ test("private capture, invitation, guided editing, conflict, and removal on real
     await expect(page.getByLabel(t("Your answer, learning, or uncertainty"))).toHaveValue(
       "A friend’s different draft.",
     );
-    await page.getByText(t("Switch stage"), { exact: true }).click();
+    await expect(page.getByText(t("Switch stage"), { exact: true })).toHaveCount(0);
+    await openVisibleControl(
+      page,
+      page
+        .getByRole("navigation", { name: t("Project path") })
+        .getByRole("link", { name: t("All stages"), exact: true }),
+    );
     await openVisibleControl(
       page,
       page
         .getByRole("table", { name: t("Project stages") })
         .getByRole("link", { name: t("Spark"), exact: true }),
     );
+    await page.goBack();
     await page.goBack();
     await expect(page.getByLabel(t("Your answer, learning, or uncertainty"))).toHaveValue(
       "A friend’s different draft.",

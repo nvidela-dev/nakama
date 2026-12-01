@@ -26,8 +26,12 @@ test("public landing remains separate from the signed-in digest and sidebar navi
   await expect(page.getByRole("heading", { name: "Explorations", exact: true })).toHaveClass(
     "sr-only",
   );
-  await expect(page.getByRole("button", { name: "New Exploration", exact: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "New Exploration", exact: true })).toBeVisible();
+  const create = page.getByRole("button", { name: "New Exploration", exact: true });
+  await expect(create).toHaveCount(1);
+  await expect(create).toBeVisible();
+  await expect(create).toHaveText("");
+  await expect(create).toHaveAttribute("aria-haspopup", "dialog");
+  expect((await create.boundingBox())!.width).toBeLessThanOrEqual(44);
   await expect(page.getByRole("button", { name: "Open project list" })).toHaveCount(0);
   await page.getByRole("link", { name: "Archived projects", exact: true }).click();
   await expect(page.getByRole("button", { name: "New Exploration", exact: true })).toHaveCount(0);

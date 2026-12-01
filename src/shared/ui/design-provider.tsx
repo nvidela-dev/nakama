@@ -19,6 +19,8 @@ export function DesignProvider({ mode, children }: { mode: StyleTheme; children:
             itemHoverColor: palette.ink,
             itemActiveColor: palette.ink,
             inkBarColor: palette.lime,
+            titleFontSizeSM: 13,
+            horizontalItemPaddingSM: "0 2px",
           },
           Empty: { colorTextDescription: mode === "night" ? "#bfbfbf" : "#595959" },
         },

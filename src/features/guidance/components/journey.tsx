@@ -188,14 +188,6 @@ export function Journey({
                 {mapButton}
               </div>
             </header>
-            {activeStage && (
-              <details key={activeStage.id} className="mb-3 border-b border-line">
-                <summary className="cursor-pointer w-fit min-w-11 py-2 text-sm pointer-coarse:min-h-11">
-                  {t("Switch stage")}
-                </summary>
-                <StageTable guidance={guidance} base={base} currentStage={activeStage.id} />
-              </details>
-            )}
             {activeStage && activeNode ? (
               <AnswerEditor
                 readOnly={readOnly}
