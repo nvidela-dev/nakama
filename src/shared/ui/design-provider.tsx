@@ -3,6 +3,7 @@ import { ConfigProvider, theme } from "antd";
 import type { ReactNode } from "react";
 import { palettes, type StyleTheme } from "./style-theme";
 export function DesignProvider({ mode, children }: { mode: StyleTheme; children: ReactNode }) {
+  const palette = palettes[mode];
   return (
     <ConfigProvider
       theme={{
@@ -13,12 +14,18 @@ export function DesignProvider({ mode, children }: { mode: StyleTheme; children:
             colorErrorHover: "#99263e",
             colorErrorActive: "#84213a",
           },
+          Tabs: {
+            itemSelectedColor: palette.lime,
+            itemHoverColor: palette.ink,
+            itemActiveColor: palette.ink,
+            inkBarColor: palette.lime,
+          },
           Empty: { colorTextDescription: mode === "night" ? "#bfbfbf" : "#595959" },
         },
         token: {
-          colorLink: palettes[mode].lime,
-          colorLinkHover: palettes[mode].ink,
-          colorLinkActive: palettes[mode].ink,
+          colorLink: palette.lime,
+          colorLinkHover: palette.ink,
+          colorLinkActive: palette.ink,
           motion: false,
           colorPrimary: mode === "night" ? "#486374" : "#405869",
         },

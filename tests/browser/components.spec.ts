@@ -37,6 +37,56 @@ test("tab keyboard navigation preserves drafts in inactive panels", async ({ pag
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Draft")).toHaveValue("Keep this draft");
 });
+for (const theme of ["day", "night"]) {
+  test(`selected workspace tabs and flow links remain readable in ${theme}`, async ({ page }) => {
+    const globals = `globals=a11y.manual:!true;theme:${theme}`;
+    await page.setViewportSize({ width: 390, height: 850 });
+    await page.goto(`/iframe.html?id=ui-tabs--persistent-panels&viewMode=story&${globals}`);
+    const active = page.getByRole("tab", { name: "Project flow" });
+    await expect(active).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const tabColors = await active.evaluate((node) => ({
+      text: getComputedStyle(node).color,
+      bar: getComputedStyle(document.querySelector(".ant-tabs-ink-bar")!).backgroundColor,
+    }));
+    expect(tabColors.text).toBe(theme === "night" ? "rgb(172, 193, 205)" : "rgb(64, 88, 105)");
+    expect(tabColors.bar).toBe(tabColors.text);
+
+    await page.goto(`/iframe.html?id=guidance-flow-tables--register&viewMode=story&${globals}`);
+    const stages = page.getByRole("table", { name: "Project stages" });
+    const first = stages.getByRole("link").first();
+    await expect(first).toHaveCSS("text-decoration-line", "underline");
+    await expect(first).toHaveCSS(
+      "color",
+      theme === "night" ? "rgb(250, 250, 250)" : "rgb(20, 20, 20)",
+    );
+    await first.focus();
+    await expect(first).toHaveCSS("outline-width", "2px");
+    const bar = stages.getByRole("progressbar").first();
+    await expect(bar).toHaveAttribute("value", "1");
+    await expect(bar).toHaveCSS("height", "8px");
+    await expect(stages.getByRole("progressbar").last()).toHaveAttribute("value", "0");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+  });
+}
+
+test("milestone progress distinguishes partial, zero, and no milestones", async ({ page }) => {
+  await story(page, "guidance-flow-tables--milestone-completion");
+  const table = page.getByRole("table", { name: "Milestone totals" });
+  const completed = table.getByRole("progressbar", { name: "Completed milestones", exact: true });
+  await expect(completed).toHaveAttribute("value", "1");
+  await expect(completed).toHaveAttribute("max", "3");
+  await expect(table.getByText("33%", { exact: true })).toBeVisible();
+  await expect(table.getByRole("progressbar", { name: "Not started milestones" })).toHaveAttribute(
+    "value",
+    "0",
+  );
+  await expect(table.getByRole("progressbar")).toHaveCount(2);
+  await expect(table.getByText("No milestones", { exact: true })).toHaveClass("sr-only");
+});
+
 for (const id of [
   "ui-button--primary",
   "ui-button--pending",

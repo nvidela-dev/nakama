@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useT } from "@/shared/i18n/provider";
 import { projectPageHref } from "@/shared/navigation/project-href";
 import type { FlowStage } from "../model/flows";
+import { CompletionBar, workspaceTableLink } from "@/shared/ui/workspace-table";
 import { stageCoverage, stageLabel } from "../model/stage-progress";
 import type { Answer, Guidance } from "../model/types";
 
@@ -23,7 +24,7 @@ export function StageTable({
           <th scope="col" className="py-2 pr-3">
             {t("Stage")}
           </th>
-          <th scope="col" className="w-28 py-2 text-right">
+          <th scope="col" className="w-28 py-2 text-right sm:w-40">
             {t("Completion")}
           </th>
         </tr>
@@ -31,15 +32,12 @@ export function StageTable({
       <tbody className="divide-y divide-line">
         {guidance.flow.stages.map((stage) => {
           const coverage = stageCoverage(stage, guidance);
-          const percent = coverage.total
-            ? Math.round((100 * coverage.answered) / coverage.total)
-            : 0;
           return (
             <tr key={stage.id}>
               <th scope="row" className="py-2 pr-3 font-medium wrap-anywhere">
                 <Link
                   aria-current={currentStage === stage.id ? "step" : undefined}
-                  className="inline-flex min-w-11 min-h-8 items-center underline underline-offset-2 pointer-coarse:min-h-11"
+                  className={`inline-flex min-w-11 min-h-8 items-center ${workspaceTableLink} pointer-coarse:min-h-11`}
                   href={projectPageHref(base, { stage: stage.id })}
                 >
                   {t(stage.name)}
@@ -49,13 +47,12 @@ export function StageTable({
                 )}
               </th>
               <td className="py-2 text-right tabular-nums">
-                <span>{percent}%</span>
-                <span className="block text-xs text-muted">
-                  {coverage.answered}/{coverage.total}{" "}
-                  <span className="sr-only">
-                    {t("questions answered")} · {t(stageLabel(coverage))}
-                  </span>
-                </span>
+                <CompletionBar
+                  completed={coverage.answered}
+                  total={coverage.total}
+                  label={`${t(stage.name)} · ${t("questions answered")} · ${t(stageLabel(coverage))}`}
+                  showCount
+                />
               </td>
             </tr>
           );
@@ -124,7 +121,7 @@ export function QuestionTable({
                   <Link
                     prefetch={false}
                     href={href}
-                    className="inline-flex min-w-11 items-center pointer-coarse:min-h-11 underline underline-offset-2"
+                    className={`inline-flex min-w-11 items-center pointer-coarse:min-h-11 ${workspaceTableLink}`}
                   >
                     {t(node.question)}
                   </Link>
@@ -144,7 +141,7 @@ export function QuestionTable({
                         readOnly ? "View answer for {question}" : "Edit answer for {question}",
                         { question: t(node.question) },
                       )}
-                      className="inline-flex min-w-11 items-center pointer-coarse:min-h-11 underline underline-offset-2"
+                      className={`inline-flex min-w-11 items-center pointer-coarse:min-h-11 ${workspaceTableLink}`}
                     >
                       {t(readOnly ? "View" : "Edit")}
                     </Link>

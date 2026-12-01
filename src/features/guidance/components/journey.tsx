@@ -12,6 +12,7 @@ import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { useT } from "@/shared/i18n/provider";
 import Link from "next/link";
+import { workspaceTableLink } from "@/shared/ui/workspace-table";
 import { notFound } from "next/navigation";
 import type { Guidance, Revision } from "@/features/guidance/model/types";
 import { LoadingState } from "@/shared/ui/loading-state";
@@ -170,14 +171,17 @@ export function Journey({
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 {allQuestions && (
                   <Link
-                    className="inline-flex min-w-11 items-center underline pointer-coarse:min-h-11"
+                    className={`inline-flex min-w-11 items-center ${workspaceTableLink} pointer-coarse:min-h-11`}
                     href={base}
                   >
                     {t("All stages")}
                   </Link>
                 )}
                 {!allQuestions && (
-                  <Link className="underline" href={projectPageHref(base, { view: "questions" })}>
+                  <Link
+                    className={workspaceTableLink}
+                    href={projectPageHref(base, { view: "questions" })}
+                  >
                     {t("All questions")}
                   </Link>
                 )}
@@ -272,7 +276,7 @@ export function Journey({
                 <StageTable guidance={guidance} base={base} />
                 {next && (
                   <Link
-                    className="mt-3 inline-block text-sm underline"
+                    className={`${workspaceTableLink} mt-3 inline-block text-sm`}
                     href={href(next.stage.id, next.node.id)}
                   >
                     {t("Next unanswered question:")} {t(next.node.label)}

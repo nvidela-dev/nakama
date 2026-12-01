@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceTableFrame } from "@/shared/ui/workspace-table";
 import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -102,12 +103,7 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
           }
         />
       ) : (
-        <div
-          className="min-w-0 rounded-xl border border-line bg-panel overflow-x-auto"
-          role="region"
-          aria-label={t("Backlog")}
-          tabIndex={0}
-        >
+        <WorkspaceTableFrame label={t("Backlog")}>
           <table className="w-full text-sm text-left">
             <caption className="sr-only">{t("Business backlog")}</caption>
             <thead className="text-xs text-muted border-b border-line">
@@ -150,7 +146,7 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
               ))}
             </tbody>
           </table>
-        </div>
+        </WorkspaceTableFrame>
       )}
       {(page > 1 || nextPage) && (
         <nav aria-label={t("Catalogue pages")} className="flex items-center gap-4">
