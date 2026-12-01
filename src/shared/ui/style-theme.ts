@@ -31,7 +31,7 @@ export const palettes = {
     pink: "#ededed",
   },
 } as const;
-export const accentColors = { day: "#9a3412", night: "#ff9154" } as const;
+export const accentColors = { day: "#9a3412", night: "#ffe8d9" } as const;
 const surfaces = {
   day: {
     control: "#8c8c8c",

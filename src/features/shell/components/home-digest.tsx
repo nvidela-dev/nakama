@@ -9,7 +9,7 @@ const areas = {
   jobs: { label: "Job Search", icon: "jobSearch", href: "/jobs?view=board" },
 } as const;
 
-function MetricCard({
+function MetricColumn({
   area,
   total,
   description,
@@ -26,14 +26,14 @@ function MetricCard({
   const format = new Intl.NumberFormat(locale === "es" ? "es-UY" : "en-US");
   const { label, icon, href } = areas[area];
   return (
-    <article className="min-w-0 rounded-xl border border-line bg-panel px-4 py-3.5 sm:px-5">
+    <article className="min-w-0 bg-panel px-4 pt-2 pb-3">
       <h3>
         <Link
           href={href}
           prefetch={false}
-          className="-mx-2 flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-lime hover:bg-[var(--theme-selected)]"
+          className="-mx-2 flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-lime hover:bg-[var(--theme-selected)]"
         >
-          <span className="grid size-7 shrink-0 place-items-center rounded-md border border-line bg-bg text-solar">
+          <span className="grid size-5 shrink-0 place-items-center text-muted">
             <Icon name={icon} size={16} />
           </span>
           <span className="flex min-w-0 flex-1 items-center gap-2">
@@ -51,11 +51,11 @@ function MetricCard({
         </Link>
       </h3>
       {breakdown.length > 0 && (
-        <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-line pt-2.5 text-xs">
+        <dl className="mt-1 grid min-w-0 grid-cols-2 gap-x-4 border-t border-line pt-1 text-xs @min-[660px]:grid-cols-1 @min-[660px]:divide-y @min-[660px]:divide-line">
           {breakdown.map(({ label, count }) => (
             <div
               key={label}
-              className="flex min-w-0 items-baseline justify-between gap-2 rounded-md bg-bg px-2 py-1.5"
+              className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2 py-1.5"
             >
               <dt className="min-w-0 wrap-anywhere text-muted">{t(label)}</dt>
               <dd className="m-0 font-semibold tabular-nums">{format.format(count)}</dd>
@@ -98,19 +98,19 @@ export function HomeDigest({
   return (
     <main
       id="main"
-      className="mx-auto grid w-full max-w-320 min-w-0 content-start gap-6 px-4 py-6 sm:px-6 lg:py-8"
+      className="mx-auto grid w-full max-w-255 min-w-0 content-start gap-6 px-4 py-6 sm:px-6 lg:py-8"
     >
       <header>
         <h1 className="sr-only">{t("Home")}</h1>
         <p className="mt-1 text-muted">{t("Pick up where you left off across your workspace.")}</p>
       </header>
-      <div className="grid min-w-0 grid-cols-1 gap-6">
+      <div className="@container grid min-w-0 grid-cols-1 gap-9">
         <section aria-labelledby="home-workspace-overview" className="grid min-w-0 gap-3">
           <h2 id="home-workspace-overview" className="text-base font-semibold">
             {t("Workspace overview")}
           </h2>
-          <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
-            <MetricCard
+          <div className="grid min-w-0 auto-rows-auto grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line @min-[660px]:auto-cols-fr @min-[660px]:grid-flow-col @min-[660px]:grid-cols-none">
+            <MetricColumn
               area="explorations"
               total={metrics.explorations.active}
               description="Active explorations"
@@ -123,7 +123,7 @@ export function HomeDigest({
               locale={locale}
             />
             {metrics.consultancy && (
-              <MetricCard
+              <MetricColumn
                 area="consultancy"
                 total={metrics.consultancy.active}
                 description="Active in pipeline"
@@ -132,7 +132,7 @@ export function HomeDigest({
               />
             )}
             {metrics.jobs && (
-              <MetricCard
+              <MetricColumn
                 area="jobs"
                 total={metrics.jobs.active}
                 description="Tracked roles"
@@ -142,10 +142,7 @@ export function HomeDigest({
             )}
           </div>
         </section>
-        <section
-          aria-labelledby="home-recent-activity"
-          className="mx-auto grid w-full min-w-0 max-w-2xl grid-cols-1 gap-6 py-3"
-        >
+        <section aria-labelledby="home-recent-activity" className="grid min-w-0 grid-cols-1 gap-6">
           <h2 id="home-recent-activity" className="text-base font-semibold">
             {t("Recent activity")}
           </h2>
@@ -159,7 +156,9 @@ export function HomeDigest({
           ) : (
             Array.from(days, ([day, events]) => (
               <div key={day}>
-                <h3 className="mb-2 text-xs font-medium text-muted">{day}</h3>
+                <h3 className="mb-2 flex items-center gap-3 text-xs font-medium text-muted after:h-px after:min-w-0 after:flex-1 after:bg-line">
+                  {day}
+                </h3>
                 <ol className="m-0 min-w-0 list-none p-0">
                   {events.map((item) => {
                     const { label, icon } = areas[item.source];
@@ -179,24 +178,21 @@ export function HomeDigest({
                     return (
                       <li
                         key={item.id}
-                        className="relative min-w-0 before:pointer-events-none before:absolute before:top-1/2 before:-bottom-1/2 before:left-3 before:border-l before:border-solid before:border-line last:before:hidden"
+                        className="relative min-w-0 before:pointer-events-none before:absolute before:top-1/2 before:-bottom-1/2 before:left-7 before:border-l before:border-solid before:border-line last:before:hidden"
                       >
                         <Link
                           href={item.href}
                           prefetch={false}
-                          className="relative flex min-h-11 min-w-0 items-center gap-3 rounded-md py-1 pr-1 text-xs hover:bg-[var(--theme-selected)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime sm:gap-4 sm:text-sm"
+                          className="relative grid min-h-12 min-w-0 grid-cols-[1.5rem_minmax(0,1fr)_3.5rem] items-center gap-3 rounded-md px-4 py-1 text-xs hover:bg-[var(--theme-selected)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime sm:gap-4 sm:text-sm"
                         >
                           <span
-                            className="grid size-6 shrink-0 place-items-center rounded-full border border-line bg-bg text-solar"
+                            className="grid size-6 shrink-0 place-items-center rounded-full border border-line bg-bg text-muted"
                             title={t(label)}
                           >
                             <Icon name={icon} size={14} />
                             <span className="sr-only">{t(label)}: </span>
                           </span>
-                          <span
-                            className="min-w-0 flex-1 truncate"
-                            title={`${item.title} ${action}`}
-                          >
+                          <span className="min-w-0 truncate" title={`${item.title} ${action}`}>
                             <span className="font-semibold text-ink">{item.title}</span>{" "}
                             <span className="text-muted">{action}</span>
                           </span>

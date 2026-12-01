@@ -1226,7 +1226,7 @@ for (const [width, height] of [
 test("Home digest fits narrow screens, identifies source and time, links to records, and has a real empty state", async ({
   page,
 }) => {
-  for (const width of [320, 360, 390, 1200]) {
+  for (const width of [320, 390, 700, 768, 1200, 1440]) {
     await page.setViewportSize({ width, height: 700 });
     await story(page, "features-shell-home-digest--recent");
     await expect(page.getByRole("heading", { name: "Inicio", level: 1 })).toHaveClass("sr-only");
@@ -1255,19 +1255,24 @@ test("Home digest fits narrow screens, identifies source and time, links to reco
     const overviewBox = await overview.boundingBox();
     const activityBox = await activity.boundingBox();
     expect(activityBox!.y).toBeGreaterThan(overviewBox!.y + overviewBox!.height);
-    expect(
-      Math.abs(activityBox!.x + activityBox!.width / 2 - overviewBox!.x - overviewBox!.width / 2),
-    ).toBeLessThan(1);
-    if (width === 1200) expect(activityBox!.width).toBeLessThan(overviewBox!.width * 0.75);
-    else expect(activityBox!.width).toBeLessThanOrEqual(overviewBox!.width);
+    expect(Math.abs(overviewBox!.x - activityBox!.x)).toBeLessThan(1);
+    expect(Math.abs(overviewBox!.width - activityBox!.width)).toBeLessThan(1);
+    const leftEdges = await Promise.all([
+      overview.getByRole("heading", { level: 2 }).boundingBox(),
+      activity.getByRole("heading", { level: 2 }).boundingBox(),
+      activity.getByRole("heading", { level: 3 }).first().boundingBox(),
+    ]);
+    for (const edge of leftEdges) expect(Math.abs(edge!.x - overviewBox!.x)).toBeLessThan(1);
     await expect(activity.getByRole("heading", { level: 3 })).toHaveCount(2);
     const boxes = await Promise.all(
       (await overview.getByRole("article").all()).map((card) => card.boundingBox()),
     );
-    if (width === 1200) {
+    if (width >= 768) {
       expect(Math.abs(boxes[0]!.y - boxes[2]!.y)).toBeLessThan(1);
       expect(boxes[2]!.x).toBeGreaterThan(boxes[1]!.x);
       expect(boxes[1]!.x).toBeGreaterThan(boxes[0]!.x);
+      expect(Math.abs(boxes[0]!.width - boxes[2]!.width)).toBeLessThan(1);
+      expect(boxes[1]!.x - (boxes[0]!.x + boxes[0]!.width)).toBeCloseTo(1, 0);
     } else {
       expect(boxes[2]!.y).toBeGreaterThan(boxes[0]!.y);
     }
@@ -1293,6 +1298,8 @@ test("Home digest fits narrow screens, identifies source and time, links to reco
           yDiff: Math.abs(icon.y + icon.height / 2 - (summary.y + summary.height / 2)),
           timeYDiff: Math.abs(time.y + time.height / 2 - (summary.y + summary.height / 2)),
           timeX: time.x,
+          timeRight: time.right,
+          iconX: icon.x,
           summaryRight: summary.right,
           height: link.getBoundingClientRect().height,
           nowrap: getComputedStyle(link.children[1]!).whiteSpace,
@@ -1303,7 +1310,9 @@ test("Home digest fits narrow screens, identifies source and time, links to reco
       expect(row.yDiff).toBeLessThan(1);
       expect(row.timeYDiff).toBeLessThan(1);
       expect(row.timeX).toBeGreaterThan(row.summaryRight);
-      expect(row.height).toBeLessThanOrEqual(44);
+      expect(row.height).toBe(48);
+      expect(row.timeRight).toBeCloseTo(rowLayout[0]!.timeRight);
+      expect(row.iconX).toBeCloseTo(rowLayout[0]!.iconX);
       expect(row.nowrap).toBe("nowrap");
     }
     await expect(links.nth(2)).toHaveAttribute("href", "/projects/example");
