@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isAppAdmin } from "@/features/access/server/app-access";
+import { isProspectStatus, statusLabel } from "@/features/prospects/model";
 import { catalogueId } from "@/features/prospects/server/access";
 import type { Queryable } from "@/server/database/database";
 import { queryRows } from "@/server/database/query";
@@ -14,6 +15,9 @@ const row = z.object({
   kind: z.string(),
   occurred_at: z.iso.datetime(),
   date_only: z.boolean().optional(),
+  stage_from: z.string().nullish(),
+  stage_to: z.string().nullish(),
+  board_change: z.string().nullish(),
 });
 const ready = z.object({ ready: z.boolean() });
 const utc = `to_char(event_time AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
@@ -42,25 +46,35 @@ const actions: ReadonlyMap<string, string> = new Map([
   ["withdrawn", "Withdrawal logged"],
 ]);
 
+function stageAction({ stage_from, stage_to, board_change }: z.infer<typeof row>) {
+  const from = isProspectStatus(stage_from) ? statusLabel[stage_from] : undefined;
+  const to = isProspectStatus(stage_to) ? statusLabel[stage_to] : undefined;
+  if (from && to && from !== to)
+    return { action: "changed from {from} to {to}", actionValues: { from, to } };
+  if (board_change === "added") return { action: "was added to the board" };
+  if (board_change === "removed") return { action: "was removed from the board" };
+  if (to && !from) return { action: "moved to {to}", actionValues: { to } };
+  return { action: "had a sales stage update" };
+}
+
 function toItems(source: HomeActivityItem["source"], rows: z.infer<typeof row>[]) {
-  return rows.flatMap(
-    ({ id, record_id, title, kind, occurred_at, date_only }): HomeActivityItem[] => {
-      const action = actions.get(kind);
-      return action
-        ? [
-            {
-              id: `${source}:${id}`,
-              source,
-              title,
-              action,
-              href: destinations[source](record_id),
-              occurredAt: occurred_at,
-              ...(date_only ? { dateOnly: true } : {}),
-            },
-          ]
-        : [];
-    },
-  );
+  return rows.flatMap((event): HomeActivityItem[] => {
+    const { id, record_id, title, kind, occurred_at, date_only } = event;
+    const action = actions.get(kind);
+    return action
+      ? [
+          {
+            id: `${source}:${id}`,
+            source,
+            title,
+            ...(source === "consultancy" && kind === "stage" ? stageAction(event) : { action }),
+            href: destinations[source](record_id),
+            occurredAt: occurred_at,
+            ...(date_only ? { dateOnly: true } : {}),
+          },
+        ]
+      : [];
+  });
 }
 
 async function explorationRows(db: Queryable, userId: string) {
@@ -107,7 +121,10 @@ async function consultancyRows(db: Queryable, userId: string) {
   return queryRows(
     db,
     row,
-    `SELECT e.id::text, p.id::text AS record_id, p.name AS title, e.kind::text, ${utc} AS occurred_at
+    `SELECT e.id::text, p.id::text AS record_id, p.name AS title, e.kind::text, ${utc} AS occurred_at,
+       CASE WHEN e.kind = 'stage' THEN e.profile_changes->>'from' END AS stage_from,
+       CASE WHEN e.kind = 'stage' THEN e.profile_changes->>'to' END AS stage_to,
+       CASE WHEN e.kind = 'stage' THEN e.profile_changes->>'board' END AS board_change
      FROM prospect_memberships m JOIN prospect_events e USING (catalogue_id)
      JOIN prospects p ON p.catalogue_id=e.catalogue_id AND p.id=e.prospect_id
      CROSS JOIN LATERAL (SELECT e.created_at AS event_time) time

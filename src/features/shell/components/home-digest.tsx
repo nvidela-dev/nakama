@@ -73,8 +73,22 @@ export function HomeDigest({
   locale: Locale;
 }) {
   const t = translator(locale);
-  const calendarDate = new Intl.DateTimeFormat(locale === "es" ? "es-UY" : "en-US", {
+  const dateLocale = locale === "es" ? "es-UY" : "en-US";
+  const calendarDate = new Intl.DateTimeFormat(dateLocale, {
     dateStyle: "medium",
+    timeZone: "America/Montevideo",
+  });
+  const compactTime = new Intl.DateTimeFormat(dateLocale, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  });
+  const compactDate = new Intl.DateTimeFormat(dateLocale, {
+    month: "short",
+    day: "numeric",
     timeZone: "America/Montevideo",
   });
   return (
@@ -134,39 +148,51 @@ export function HomeDigest({
               </p>
             </div>
           ) : (
-            <ol className="m-0 min-w-0 list-none rounded-xl border border-line bg-panel p-3 sm:p-4">
+            <ol className="m-0 min-w-0 list-none rounded-xl border border-line bg-panel p-2 sm:p-3">
               {activity.map((item) => {
                 const { label, icon } = areas[item.source];
+                const action = t(
+                  item.action,
+                  Object.fromEntries(
+                    Object.entries(item.actionValues ?? {}).map(([key, value]) => [key, t(value)]),
+                  ),
+                );
+                const date = new Date(item.occurredAt);
+                const timestamp = item.dateOnly
+                  ? calendarDate.format(date)
+                  : formatDate(date, locale);
                 return (
                   <li
                     key={item.id}
-                    className="relative min-w-0 pb-2 last:pb-0 before:pointer-events-none before:absolute before:top-6 before:-bottom-6 before:left-5 before:border-l-2 before:border-dotted before:border-line last:before:hidden"
+                    className="relative min-w-0 before:pointer-events-none before:absolute before:top-1/2 before:-bottom-1/2 before:left-4 before:border-l-2 before:border-dotted before:border-line last:before:hidden"
                   >
                     <Link
                       href={item.href}
                       prefetch={false}
-                      className="relative grid min-h-11 min-w-0 grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-3 rounded-lg p-1 hover:bg-[var(--theme-selected)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime"
+                      className="relative flex min-h-8 min-w-0 items-center gap-1.5 rounded-md px-1 py-1 text-xs hover:bg-[var(--theme-selected)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime pointer-coarse:min-h-11 sm:gap-2"
                     >
-                      <span className="mt-1 grid size-8 place-items-center rounded-full border border-line bg-bg text-lime">
-                        <Icon name={icon} />
+                      <span
+                        className="grid size-6 shrink-0 place-items-center rounded-full border border-line bg-bg text-lime"
+                        title={t(label)}
+                      >
+                        <Icon name={icon} size={14} />
+                        <span className="sr-only">{t(label)}: </span>
                       </span>
-                      <span className="grid min-w-0 gap-1 py-1">
-                        <span className="min-w-0 wrap-anywhere text-xs font-medium text-muted">
-                          {t(label)} · {t(item.action)}
-                        </span>
-                        <span className="min-w-0 wrap-anywhere font-semibold text-ink">
-                          {item.title}
-                        </span>
-                        <time
-                          dateTime={item.occurredAt}
-                          className="text-xs text-muted tabular-nums"
-                        >
-                          {item.dateOnly
-                            ? calendarDate.format(new Date(item.occurredAt))
-                            : formatDate(item.occurredAt, locale)}
-                        </time>
+                      <span className="min-w-0 flex-1 truncate" title={`${item.title} ${action}`}>
+                        <span className="font-semibold text-ink">{item.title}</span>{" "}
+                        <span className="text-muted">{action}</span>
                       </span>
-                      <Icon name="chevronRight" className="mt-2.5 text-muted" />
+                      <time
+                        dateTime={item.occurredAt}
+                        title={timestamp}
+                        className="shrink-0 whitespace-nowrap text-right text-[11px] text-muted tabular-nums"
+                      >
+                        <span aria-hidden="true">
+                          {item.dateOnly ? compactDate.format(date) : compactTime.format(date)}
+                        </span>
+                        <span className="sr-only">{timestamp}</span>
+                      </time>
+                      <Icon name="chevronRight" size={12} className="shrink-0 text-muted" />
                     </Link>
                   </li>
                 );

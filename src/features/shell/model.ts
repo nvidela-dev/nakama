@@ -3,6 +3,7 @@ export type HomeActivityItem = {
   source: "explorations" | "consultancy" | "jobs";
   title: string;
   action: string;
+  actionValues?: Record<string, string>;
   href: string;
   occurredAt: string;
   dateOnly?: boolean;

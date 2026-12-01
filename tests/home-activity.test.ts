@@ -70,9 +70,11 @@ test("Home activity observes membership before returning events across three dis
       [prospect],
     );
     await db.query(
-      `INSERT INTO prospect_events(catalogue_id,prospect_id,kind,actor_id,actor_name,note,created_at)
-      VALUES('business',$1,'call','owner','Owner','call content must not reach Home','2025-01-04T14:30:00Z'),
-        ('business',$1,'stage','owner','Owner','','2025-01-01T12:00:00Z')`,
+      `INSERT INTO prospect_events(catalogue_id,prospect_id,kind,actor_id,actor_name,note,created_at,profile_changes)
+      VALUES('business',$1,'call','owner','Owner','call content must not reach Home','2025-01-04T14:30:00Z',NULL),
+        ('business',$1,'stage','owner','Owner','','2025-01-01T12:00:00Z','{"from":"ready","to":"negotiating","private":"must not reach"}'),
+        ('business',$1,'stage','owner','Owner','','2025-01-01T11:30:00Z','{"from":"negotiating","to":"negotiating","board":"added"}'),
+        ('business',$1,'stage','owner','Owner','','2025-01-01T11:00:00Z',NULL)`,
       [prospect],
     );
 
@@ -104,10 +106,15 @@ test("Home activity observes membership before returning events across three dis
         ["jobs", "Interview logged", `/jobs?role=${ownerRole}`],
         ["consultancy", "Call logged", `/prospects?business=${prospect}`],
         ["explorations", "Exploration created", `/projects/${shared}`],
-        ["consultancy", "Prospect stage changed", `/prospects?business=${prospect}`],
+        ["consultancy", "changed from {from} to {to}", `/prospects?business=${prospect}`],
+        ["consultancy", "was added to the board", `/prospects?business=${prospect}`],
+        ["consultancy", "had a sales stage update", `/prospects?business=${prospect}`],
       ],
     );
     assert.equal((await jobsStore(jobsDb, owner, adminEmail).detail(ownerRole)).lead.id, ownerRole);
+    assert.deepEqual(items[3]?.actionValues, { from: "Ready to call", to: "Negotiating" });
+    assert.equal(items[4]?.actionValues, undefined);
+    assert.equal(items[5]?.actionValues, undefined);
     assert.equal(items[0]?.dateOnly, true);
     assert.equal(items[1]?.dateOnly, undefined);
     assert.equal(items[0]?.occurredAt, "2025-01-05T03:00:00.000000Z");

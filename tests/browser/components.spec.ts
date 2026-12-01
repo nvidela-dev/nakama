@@ -1173,12 +1173,38 @@ test("Home digest fits narrow screens, identifies source and time, links to reco
     const links = activity.getByRole("link");
     await expect(links).toHaveCount(3);
     await expect(links.nth(0)).toHaveAttribute("href", "/jobs?role=example");
-    await expect(links.nth(0)).toContainText("Búsqueda laboral · Entrevista registrada");
+    await expect(links.nth(0)).toHaveAccessibleName(/Búsqueda laboral: .*Entrevista registrada/);
+    await expect(links.nth(0).getByText("Búsqueda laboral:", { exact: true })).toHaveClass(
+      "sr-only",
+    );
     await expect(links.nth(0).locator("time")).toHaveAttribute(
       "datetime",
       "2026-11-24T18:00:00.000Z",
     );
     await expect(links.nth(1)).toHaveAttribute("href", "/prospects?business=example");
+    await expect(links.nth(1)).toHaveAccessibleName(/Example business pasó de .* a .*/);
+    const rowLayout = await links.evaluateAll((rows) =>
+      rows.map((link) => {
+        const icon = link.children[0]!.getBoundingClientRect();
+        const summary = link.children[1]!.getBoundingClientRect();
+        const time = link.querySelector("time")!.getBoundingClientRect();
+        return {
+          yDiff: Math.abs(icon.y + icon.height / 2 - (summary.y + summary.height / 2)),
+          timeYDiff: Math.abs(time.y + time.height / 2 - (summary.y + summary.height / 2)),
+          timeX: time.x,
+          summaryRight: summary.right,
+          height: link.getBoundingClientRect().height,
+          nowrap: getComputedStyle(link.children[1]!).whiteSpace,
+        };
+      }),
+    );
+    for (const row of rowLayout) {
+      expect(row.yDiff).toBeLessThan(1);
+      expect(row.timeYDiff).toBeLessThan(1);
+      expect(row.timeX).toBeGreaterThan(row.summaryRight);
+      expect(row.height).toBeLessThanOrEqual(44);
+      expect(row.nowrap).toBe("nowrap");
+    }
     await expect(links.nth(2)).toHaveAttribute("href", "/projects/example");
     expect(
       await page
