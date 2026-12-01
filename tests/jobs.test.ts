@@ -332,16 +332,16 @@ test("Linear handoff verifies privacy, retries one stable issue, and sends only 
   assert.equal(creates, 1);
 });
 
-test("discovery weeks use Monday boundaries across years, and each age has a text and color", () => {
+test("discovery weeks use Monday boundaries across years, and each age has a text label and grayscale treatment", () => {
   const today = "2021-01-04";
   for (const [date, weeks, label, color] of [
-    [today, 0, "This week", "green"],
-    ["2021-01-03", 1, "Last week", "green"],
-    ["2020-12-27", 2, "{count} weeks ago", "yellow"],
-    ["2020-12-20", 3, "{count} weeks ago", "orange"],
-    ["2020-12-14", 3, "{count} weeks ago", "orange"],
-    ["2020-12-13", 4, "{count} weeks ago", "red"],
-    ["2020-12-06", 5, "{count} weeks ago", "red"],
+    [today, 0, "This week", "--theme-selected"],
+    ["2021-01-03", 1, "Last week", "--theme-selected"],
+    ["2020-12-27", 2, "{count} weeks ago", "bg-bg"],
+    ["2020-12-20", 3, "{count} weeks ago", "bg-bg"],
+    ["2020-12-14", 3, "{count} weeks ago", "bg-bg"],
+    ["2020-12-13", 4, "{count} weeks ago", "text-muted"],
+    ["2020-12-06", 5, "{count} weeks ago", "text-muted"],
     [null, null, "Unknown date", "muted"],
   ] as const) {
     assert.equal(weeksSinceFound(date, today), weeks);

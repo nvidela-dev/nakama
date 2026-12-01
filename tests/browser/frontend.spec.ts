@@ -23,3 +23,28 @@ for (const width of [1440, 390]) {
     expect(result.cls ?? 0).toBeLessThanOrEqual(frontendBudgets.maxCls);
   });
 }
+
+test("paints the dot wave before and after entering sign-in with reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  async function paintedWave() {
+    const canvas = page.locator("canvas[data-welcome-wave]");
+    await expect(canvas).toBeVisible();
+    await expect
+      .poll(() =>
+        canvas.evaluate((element: HTMLCanvasElement) => {
+          const ctx = element.getContext("2d");
+          const pixels = ctx?.getImageData(0, 0, element.width, element.height).data;
+          return pixels?.some((value, offset) => offset % 4 === 3 && value > 40);
+        }),
+      )
+      .toBe(true);
+  }
+  await paintedWave();
+  await page.getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+  await paintedWave();
+  await expect(page.locator(".site-header")).toBeHidden();
+});

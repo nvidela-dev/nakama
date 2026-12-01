@@ -38,7 +38,7 @@ export async function Header({ theme }: { theme: StyleTheme }) {
           aria-label={t("Nakama home")}
         >
           <span
-            className="brand-mark text-2xl leading-none text-lime lg:text-3xl"
+            className="brand-mark text-2xl leading-none text-solar lg:text-3xl"
             aria-hidden="true"
           >
             <WaveMark />

@@ -25,7 +25,7 @@ export function mountDotWave(canvas: HTMLCanvasElement) {
     for (let row = 0; row < 69; row++) {
       const z = -9 + row * 0.2;
       const columns = Math.ceil(((12 - z) * camera.aspect * 0.28 + 0.4) / spacing);
-      ctx.fillStyle = `rgba(64, 65, 62, ${0.4 + (0.09 * row) / 68})`;
+      ctx.fillStyle = `rgba(45, 45, 45, ${0.4 + (0.09 * row) / 68})`;
       ctx.beginPath();
       for (let col = -columns; col <= columns; col++) {
         const x = col * spacing;

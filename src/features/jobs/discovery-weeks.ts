@@ -30,8 +30,7 @@ export function weekLabel(weeks: number | null) {
 }
 export function weekColors(weeks: number | null) {
   if (weeks === null) return "bg-panel text-muted";
-  if (weeks <= 1) return "bg-green-100 text-green-950";
-  if (weeks === 2) return "bg-yellow-100 text-yellow-950";
-  if (weeks === 3) return "bg-orange-100 text-orange-950";
-  return "bg-red-100 text-red-950";
+  if (weeks <= 1) return "bg-[var(--theme-selected)] text-ink";
+  if (weeks <= 3) return "bg-bg text-ink";
+  return "bg-panel text-muted";
 }

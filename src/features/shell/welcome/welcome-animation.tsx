@@ -1,20 +1,29 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 export function WelcomeAnimation() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
   useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
     let active = true;
     let cleanup: (() => void) | undefined;
-    const canvas = document.querySelector<HTMLCanvasElement>(".nakama-welcome canvas");
-    if (canvas) {
-      void import("./dot-wave").then(({ mountDotWave }) => {
-        if (active) cleanup = mountDotWave(canvas);
-      });
-    }
+    void import("./dot-wave").then(({ mountDotWave }) => {
+      if (active) cleanup = mountDotWave(canvas);
+    });
     return () => {
       active = false;
       cleanup?.();
     };
   }, []);
-  return null;
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      data-welcome-wave
+      className="pointer-events-none absolute inset-0 -z-10 size-full"
+    />
+  );
 }

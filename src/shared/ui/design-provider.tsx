@@ -1,24 +1,25 @@
 "use client";
 import { ConfigProvider, theme } from "antd";
 import type { ReactNode } from "react";
-import { palettes, type StyleTheme } from "./style-theme";
+import { accentColors, palettes, type StyleTheme } from "./style-theme";
 export function DesignProvider({ mode, children }: { mode: StyleTheme; children: ReactNode }) {
   const palette = palettes[mode];
+  const highlight = accentColors[mode];
   return (
     <ConfigProvider
       theme={{
         algorithm: mode === "night" ? theme.darkAlgorithm : theme.defaultAlgorithm,
         components: {
           Button: {
-            colorError: "#aa3047",
-            colorErrorHover: "#99263e",
-            colorErrorActive: "#84213a",
+            colorError: palette.ink,
+            colorErrorHover: palette.muted,
+            colorErrorActive: palette.ink,
           },
           Tabs: {
-            itemSelectedColor: palette.lime,
+            itemSelectedColor: highlight,
             itemHoverColor: palette.ink,
             itemActiveColor: palette.ink,
-            inkBarColor: palette.lime,
+            inkBarColor: highlight,
             titleFontSizeSM: 13,
             horizontalItemPaddingSM: "0 2px",
           },
@@ -29,7 +30,12 @@ export function DesignProvider({ mode, children }: { mode: StyleTheme; children:
           colorLinkHover: palette.ink,
           colorLinkActive: palette.ink,
           motion: false,
-          colorPrimary: mode === "night" ? "#486374" : "#405869",
+          colorPrimary: palette.lime,
+          colorTextLightSolid: palette.dark,
+          colorInfo: palette.lime,
+          colorSuccess: palette.lime,
+          colorWarning: palette.muted,
+          colorError: palette.ink,
         },
       }}
     >

@@ -1237,11 +1237,11 @@ test("Home digest fits narrow screens, identifies source and time, links to reco
       .getByRole("article")
       .filter({ has: page.getByRole("heading", { name: "Búsqueda laboral" }) });
     await expect(overview.getByRole("heading", { level: 3 })).toHaveText([
-      "Exploraciones",
-      "Consultoría",
-      "Búsqueda laboral",
+      /Exploraciones\s*3/,
+      /Consultoría\s*1/,
+      /Búsqueda laboral\s*2/,
     ]);
-    await expect(jobs.getByText("Puestos en seguimiento", { exact: true })).toBeVisible();
+    await expect(jobs.getByRole("img", { name: "Puestos en seguimiento: 2" })).toHaveText("2");
     await expect(jobs.getByRole("definition")).toHaveText(["0", "0", "0", "2", "0"]);
     const exploration = overview
       .getByRole("article")
@@ -1255,6 +1255,9 @@ test("Home digest fits narrow screens, identifies source and time, links to reco
     const overviewBox = await overview.boundingBox();
     const activityBox = await activity.boundingBox();
     expect(activityBox!.y).toBeGreaterThan(overviewBox!.y + overviewBox!.height);
+    expect(
+      Math.abs(activityBox!.x + activityBox!.width / 2 - overviewBox!.x - overviewBox!.width / 2),
+    ).toBeLessThan(1);
     if (width === 1200) expect(activityBox!.width).toBeLessThan(overviewBox!.width * 0.75);
     else expect(activityBox!.width).toBeLessThanOrEqual(overviewBox!.width);
     await expect(activity.getByRole("heading", { level: 3 })).toHaveCount(2);

@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { palettes, parseStyleTheme, styleThemeProperties } from "../src/shared/ui/style-theme";
+import {
+  accentColors,
+  palettes,
+  parseStyleTheme,
+  styleThemeProperties,
+} from "../src/shared/ui/style-theme";
 
 function luminance(hex: string) {
   const values = [1, 3, 5]
@@ -22,7 +27,7 @@ test("Daylight is the default and malformed preferences cannot inject styles", (
   for (const theme of ["day", "night"] as const)
     for (const [name, value] of Object.entries(palettes[theme]))
       assert.equal(styleThemeProperties(theme)[`--color-${name}`], value);
-  assert.equal(styleThemeProperties("night")["--theme-surface"], "#2b2f32");
+  assert.equal(styleThemeProperties("night")["--theme-surface"], "#2c2c2c");
 });
 test("both palettes retain readable text and primary buttons", () => {
   for (const [name, palette] of Object.entries(palettes)) {
@@ -32,5 +37,18 @@ test("both palettes retain readable text and primary buttons", () => {
       assert.ok(contrast(palette.lime, surface) >= 4.5, `${name}: links`);
     }
     assert.ok(contrast(palette.dark, palette.lime) >= 4.5, `${name}: primary button`);
+  }
+});
+
+test("UI surface and text palettes stay achromatic, with accessible orange highlights", () => {
+  for (const theme of ["day", "night"] as const) {
+    const values = styleThemeProperties(theme);
+    for (const [key, value] of Object.entries(values)) {
+      if (typeof value !== "string" || !value.startsWith("#") || key === "--color-solar") continue;
+      assert.match(value, /^#([a-f\d]{2})\1\1$/i, key);
+    }
+    assert.equal(values["--color-solar"], accentColors[theme]);
+    assert.ok(contrast(accentColors[theme], palettes[theme].bg) >= 4.5);
+    assert.ok(contrast(accentColors[theme], palettes[theme].panel) >= 4.5);
   }
 });

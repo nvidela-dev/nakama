@@ -31,23 +31,27 @@ function MetricCard({
         <Link
           href={href}
           prefetch={false}
-          className="-mx-2 flex min-h-11 items-center gap-2.5 rounded-lg px-2 font-semibold focus-visible:outline-2 focus-visible:outline-lime hover:bg-[var(--theme-selected)]"
+          className="-mx-2 flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-lime hover:bg-[var(--theme-selected)]"
         >
-          <span className="grid size-8 shrink-0 place-items-center rounded-md border border-line bg-bg text-lime">
-            <Icon name={icon} />
+          <span className="grid size-7 shrink-0 place-items-center rounded-md border border-line bg-bg text-solar">
+            <Icon name={icon} size={16} />
           </span>
-          <span className="min-w-0 flex-1 wrap-anywhere">{t(label)}</span>
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="min-w-0 wrap-anywhere">{t(label)}</span>
+            <span
+              data-metric-count
+              role="img"
+              aria-label={`${t(description)}: ${format.format(total)}`}
+              className="grid min-h-5 min-w-5 shrink-0 place-items-center rounded-full border border-line bg-bg px-1.5 text-xs leading-none text-ink tabular-nums"
+            >
+              {format.format(total)}
+            </span>
+          </span>
           <Icon name="chevronRight" className="shrink-0 text-muted" />
         </Link>
       </h3>
-      <div className="mt-2 flex flex-wrap items-baseline gap-x-2.5">
-        <strong className="text-3xl leading-tight font-semibold tabular-nums">
-          {format.format(total)}
-        </strong>
-        <p className="text-xs font-medium text-muted">{t(description)}</p>
-      </div>
       {breakdown.length > 0 && (
-        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-line pt-3 text-xs">
+        <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-line pt-2.5 text-xs">
           {breakdown.map(({ label, count }) => (
             <div
               key={label}
@@ -100,7 +104,7 @@ export function HomeDigest({
         <h1 className="sr-only">{t("Home")}</h1>
         <p className="mt-1 text-muted">{t("Pick up where you left off across your workspace.")}</p>
       </header>
-      <div className="grid min-w-0 gap-6">
+      <div className="grid min-w-0 grid-cols-1 gap-6">
         <section aria-labelledby="home-workspace-overview" className="grid min-w-0 gap-3">
           <h2 id="home-workspace-overview" className="text-base font-semibold">
             {t("Workspace overview")}
@@ -140,7 +144,7 @@ export function HomeDigest({
         </section>
         <section
           aria-labelledby="home-recent-activity"
-          className="grid w-full min-w-0 max-w-2xl gap-4"
+          className="mx-auto grid w-full min-w-0 max-w-2xl grid-cols-1 gap-6 py-3"
         >
           <h2 id="home-recent-activity" className="text-base font-semibold">
             {t("Recent activity")}
@@ -155,7 +159,7 @@ export function HomeDigest({
           ) : (
             Array.from(days, ([day, events]) => (
               <div key={day}>
-                <h3 className="mb-1 text-xs font-medium text-muted">{day}</h3>
+                <h3 className="mb-2 text-xs font-medium text-muted">{day}</h3>
                 <ol className="m-0 min-w-0 list-none p-0">
                   {events.map((item) => {
                     const { label, icon } = areas[item.source];
@@ -180,10 +184,10 @@ export function HomeDigest({
                         <Link
                           href={item.href}
                           prefetch={false}
-                          className="relative flex min-h-9 min-w-0 items-center gap-2 rounded-md py-1 pr-1 text-xs hover:bg-[var(--theme-selected)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime sm:min-h-10 sm:gap-3 sm:text-sm pointer-coarse:min-h-11"
+                          className="relative flex min-h-11 min-w-0 items-center gap-3 rounded-md py-1 pr-1 text-xs hover:bg-[var(--theme-selected)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime sm:gap-4 sm:text-sm"
                         >
                           <span
-                            className="grid size-6 shrink-0 place-items-center rounded-full border border-line bg-bg text-lime"
+                            className="grid size-6 shrink-0 place-items-center rounded-full border border-line bg-bg text-solar"
                             title={t(label)}
                           >
                             <Icon name={icon} size={14} />
