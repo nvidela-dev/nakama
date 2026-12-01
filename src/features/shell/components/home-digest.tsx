@@ -47,7 +47,7 @@ function MetricCard({
         <p className="text-xs font-medium text-muted">{t(description)}</p>
       </div>
       {breakdown.length > 0 && (
-        <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-3 gap-y-1.5 border-t border-line pt-3 text-xs">
+        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-line pt-3 text-xs">
           {breakdown.map(({ label, count }) => (
             <div
               key={label}
@@ -79,18 +79,18 @@ export function HomeDigest({
     timeZone: "America/Montevideo",
   });
   const compactTime = new Intl.DateTimeFormat(dateLocale, {
-    month: "short",
-    day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-    timeZone: "UTC",
-  });
-  const compactDate = new Intl.DateTimeFormat(dateLocale, {
-    month: "short",
-    day: "numeric",
     timeZone: "America/Montevideo",
   });
+  const days = new Map<string, HomeActivityItem[]>();
+  for (const item of activity) {
+    const day = calendarDate.format(new Date(item.occurredAt));
+    const group = days.get(day);
+    if (group) group.push(item);
+    else days.set(day, [item]);
+  }
   return (
     <main
       id="main"
@@ -106,24 +106,6 @@ export function HomeDigest({
             {t("Workspace overview")}
           </h2>
           <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
-            {metrics.jobs && (
-              <MetricCard
-                area="jobs"
-                total={metrics.jobs.active}
-                description="Active applications"
-                breakdown={metrics.jobs.stages}
-                locale={locale}
-              />
-            )}
-            {metrics.consultancy && (
-              <MetricCard
-                area="consultancy"
-                total={metrics.consultancy.active}
-                description="Active in pipeline"
-                breakdown={metrics.consultancy.stages}
-                locale={locale}
-              />
-            )}
             <MetricCard
               area="explorations"
               total={metrics.explorations.active}
@@ -136,70 +118,101 @@ export function HomeDigest({
               ]}
               locale={locale}
             />
+            {metrics.consultancy && (
+              <MetricCard
+                area="consultancy"
+                total={metrics.consultancy.active}
+                description="Active in pipeline"
+                breakdown={metrics.consultancy.stages}
+                locale={locale}
+              />
+            )}
+            {metrics.jobs && (
+              <MetricCard
+                area="jobs"
+                total={metrics.jobs.active}
+                description="Tracked roles"
+                breakdown={metrics.jobs.stages}
+                locale={locale}
+              />
+            )}
           </div>
         </section>
-        <section aria-labelledby="home-recent-activity" className="grid min-w-0 gap-3">
+        <section
+          aria-labelledby="home-recent-activity"
+          className="grid w-full min-w-0 max-w-2xl gap-4"
+        >
           <h2 id="home-recent-activity" className="text-base font-semibold">
             {t("Recent activity")}
           </h2>
           {activity.length === 0 ? (
-            <div className="rounded-xl border border-line bg-panel px-4 py-8 sm:px-5">
+            <div className="py-2">
               <p className="font-medium">{t("No recent activity yet.")}</p>
               <p className="mt-1 text-muted">
                 {t("Meaningful updates will appear here as work happens.")}
               </p>
             </div>
           ) : (
-            <ol className="m-0 min-w-0 list-none rounded-xl border border-line bg-panel p-3 sm:p-5 lg:p-6">
-              {activity.map((item) => {
-                const { label, icon } = areas[item.source];
-                const action = t(
-                  item.action,
-                  Object.fromEntries(
-                    Object.entries(item.actionValues ?? {}).map(([key, value]) => [key, t(value)]),
-                  ),
-                );
-                const date = new Date(item.occurredAt);
-                const timestamp = item.dateOnly
-                  ? calendarDate.format(date)
-                  : formatDate(date, locale);
-                return (
-                  <li
-                    key={item.id}
-                    className="relative min-w-0 before:pointer-events-none before:absolute before:top-1/2 before:-bottom-1/2 before:left-5 sm:before:left-7 before:border-l-2 before:border-dotted before:border-line last:before:hidden"
-                  >
-                    <Link
-                      href={item.href}
-                      prefetch={false}
-                      className="relative flex min-h-9 min-w-0 items-center gap-2 rounded-md px-2 py-1 text-xs hover:bg-[var(--theme-selected)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime sm:min-h-10 sm:gap-3 sm:px-3 sm:text-sm pointer-coarse:min-h-11"
-                    >
-                      <span
-                        className="grid size-6 shrink-0 place-items-center rounded-full border border-line bg-bg text-lime sm:size-8"
-                        title={t(label)}
+            Array.from(days, ([day, events]) => (
+              <div key={day}>
+                <h3 className="mb-1 text-xs font-medium text-muted">{day}</h3>
+                <ol className="m-0 min-w-0 list-none p-0">
+                  {events.map((item) => {
+                    const { label, icon } = areas[item.source];
+                    const action = t(
+                      item.action,
+                      Object.fromEntries(
+                        Object.entries(item.actionValues ?? {}).map(([key, value]) => [
+                          key,
+                          t(value),
+                        ]),
+                      ),
+                    );
+                    const date = new Date(item.occurredAt);
+                    const timestamp = item.dateOnly
+                      ? calendarDate.format(date)
+                      : formatDate(date, locale);
+                    return (
+                      <li
+                        key={item.id}
+                        className="relative min-w-0 before:pointer-events-none before:absolute before:top-1/2 before:-bottom-1/2 before:left-3 before:border-l before:border-solid before:border-line last:before:hidden"
                       >
-                        <Icon name={icon} size={14} />
-                        <span className="sr-only">{t(label)}: </span>
-                      </span>
-                      <span className="min-w-0 flex-1 truncate" title={`${item.title} ${action}`}>
-                        <span className="font-semibold text-ink">{item.title}</span>{" "}
-                        <span className="text-muted">{action}</span>
-                      </span>
-                      <time
-                        dateTime={item.occurredAt}
-                        title={timestamp}
-                        className="shrink-0 whitespace-nowrap text-right text-[11px] text-muted tabular-nums sm:text-xs"
-                      >
-                        <span aria-hidden="true">
-                          {item.dateOnly ? compactDate.format(date) : compactTime.format(date)}
-                        </span>
-                        <span className="sr-only">{timestamp}</span>
-                      </time>
-                      <Icon name="chevronRight" size={12} className="shrink-0 text-muted" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
+                        <Link
+                          href={item.href}
+                          prefetch={false}
+                          className="relative flex min-h-9 min-w-0 items-center gap-2 rounded-md py-1 pr-1 text-xs hover:bg-[var(--theme-selected)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime sm:min-h-10 sm:gap-3 sm:text-sm pointer-coarse:min-h-11"
+                        >
+                          <span
+                            className="grid size-6 shrink-0 place-items-center rounded-full border border-line bg-bg text-lime"
+                            title={t(label)}
+                          >
+                            <Icon name={icon} size={14} />
+                            <span className="sr-only">{t(label)}: </span>
+                          </span>
+                          <span
+                            className="min-w-0 flex-1 truncate"
+                            title={`${item.title} ${action}`}
+                          >
+                            <span className="font-semibold text-ink">{item.title}</span>{" "}
+                            <span className="text-muted">{action}</span>
+                          </span>
+                          <time
+                            dateTime={item.occurredAt}
+                            title={timestamp}
+                            className="shrink-0 whitespace-nowrap text-right text-[11px] text-muted tabular-nums sm:text-xs"
+                          >
+                            <span aria-hidden="true">
+                              {item.dateOnly ? "" : compactTime.format(date)}
+                            </span>
+                            <span className="sr-only">{timestamp}</span>
+                          </time>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            ))
           )}
         </section>
       </div>

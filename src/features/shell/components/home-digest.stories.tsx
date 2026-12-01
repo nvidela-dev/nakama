@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { activeBoardStages, jobStages } from "@/features/jobs/model";
+import { salesStages, statusLabel } from "@/features/prospects/model";
 import { HomeDigest } from "./home-digest";
 
 const meta = { title: "Features/Shell/Home digest", component: HomeDigest } satisfies Meta<
@@ -11,8 +13,24 @@ export const Recent: Story = {
     locale: "es",
     metrics: {
       explorations: { active: 3, withFlow: 2, withoutFlow: 1, parked: 1, finished: 2 },
-      jobs: { active: 2, stages: [{ stage: "interview", label: "Interviewing", count: 2 }] },
-      consultancy: { active: 1, stages: [{ stage: "assess_fit", label: "Assess fit", count: 1 }] },
+      jobs: {
+        active: 2,
+        stages: activeBoardStages(true, false).map((stage) => ({
+          stage,
+          label: jobStages[stage],
+          count: stage === "interview" ? 2 : 0,
+        })),
+      },
+      consultancy: {
+        active: 1,
+        stages: salesStages
+          .filter((stage) => stage !== "deal" && stage !== "rejected")
+          .map((stage) => ({
+            stage,
+            label: statusLabel[stage],
+            count: stage === "assess_fit" ? 1 : 0,
+          })),
+      },
     },
     activity: [
       {

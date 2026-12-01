@@ -25,6 +25,12 @@ export const salesStages = [
 
 export type SalesStage = (typeof salesStages)[number];
 
+export function availableSalesStages(stages: string[], reviews: boolean) {
+  return salesStages.filter(
+    (stage) => stages.includes(stage) && (stage !== "assess_fit" || reviews),
+  );
+}
+
 export const statusLabel: Record<ProspectStatus, string> = {
   assess_fit: "Assess fit",
   ready: "Ready to call",

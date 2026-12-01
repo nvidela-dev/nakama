@@ -164,8 +164,27 @@ test("Home activity observes membership before returning events across three dis
     );
     assert.deepEqual(await readMetrics(), {
       explorations: { active: 1, withFlow: 0, withoutFlow: 1, parked: 0, finished: 0 },
-      consultancy: { active: 1, stages: [{ stage: "ready", label: "Ready to call", count: 1 }] },
-      jobs: { active: 1, stages: [{ stage: "interview", label: "Interviewing", count: 1 }] },
+      consultancy: {
+        active: 1,
+        stages: [
+          { stage: "assess_fit", label: "Assess fit", count: 0 },
+          { stage: "ready", label: "Ready to call", count: 1 },
+          { stage: "attempted_contact", label: "Attempted contact", count: 0 },
+          { stage: "in_conversation", label: "In conversation", count: 0 },
+          { stage: "proposal_sent", label: "Proposal sent", count: 0 },
+          { stage: "negotiating", label: "Negotiating", count: 0 },
+        ],
+      },
+      jobs: {
+        active: 1,
+        stages: [
+          { stage: "pursuing", label: "Pursuing", count: 0 },
+          { stage: "applied", label: "Applied", count: 0 },
+          { stage: "screening", label: "Screening", count: 0 },
+          { stage: "interview", label: "Interviewing", count: 1 },
+          { stage: "waiting", label: "Waiting", count: 0 },
+        ],
+      },
     });
     assert.deepEqual(await readMetrics(collaborator), {
       explorations: { active: 1, withFlow: 0, withoutFlow: 1, parked: 0, finished: 0 },

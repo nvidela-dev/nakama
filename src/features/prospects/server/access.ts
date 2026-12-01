@@ -1,4 +1,4 @@
-import { salesStages, type SalesStage } from "../model";
+import { availableSalesStages, type SalesStage } from "../model";
 import { z } from "zod";
 import { isAppAdmin, normalizeEmail } from "@/features/access/server/app-access";
 import type { Actor } from "@/shared/contracts/actor";
@@ -57,9 +57,7 @@ export async function catalogueMembership(tx: Queryable, actor: Actor, ownerOnly
   if (!member || (ownerOnly && member.role !== "owner")) throw denied();
   return {
     ...member,
-    availableStages: salesStages.filter(
-      (stage) => schema.stages.includes(stage) && (stage !== "assess_fit" || schema.reviews),
-    ),
+    availableStages: availableSalesStages(schema.stages, schema.reviews),
   };
 }
 export type CatalogueRead = {

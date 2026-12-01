@@ -1236,8 +1236,13 @@ test("Home digest fits narrow screens, identifies source and time, links to reco
     const jobs = overview
       .getByRole("article")
       .filter({ has: page.getByRole("heading", { name: "Búsqueda laboral" }) });
-    await expect(jobs.getByText("Postulaciones activas", { exact: true })).toBeVisible();
-    await expect(jobs.getByRole("definition").first()).toHaveText("2");
+    await expect(overview.getByRole("heading", { level: 3 })).toHaveText([
+      "Exploraciones",
+      "Consultoría",
+      "Búsqueda laboral",
+    ]);
+    await expect(jobs.getByText("Puestos en seguimiento", { exact: true })).toBeVisible();
+    await expect(jobs.getByRole("definition")).toHaveText(["0", "0", "0", "2", "0"]);
     const exploration = overview
       .getByRole("article")
       .filter({ has: page.getByRole("heading", { name: "Exploraciones" }) });
@@ -1246,11 +1251,13 @@ test("Home digest fits narrow screens, identifies source and time, links to reco
     const firstEvent = activity.locator("li").first();
     expect(
       await firstEvent.evaluate((event) => getComputedStyle(event, "::before").borderLeftStyle),
-    ).toBe("dotted");
+    ).toBe("solid");
     const overviewBox = await overview.boundingBox();
     const activityBox = await activity.boundingBox();
     expect(activityBox!.y).toBeGreaterThan(overviewBox!.y + overviewBox!.height);
-    expect(Math.abs(activityBox!.width - overviewBox!.width)).toBeLessThan(1);
+    if (width === 1200) expect(activityBox!.width).toBeLessThan(overviewBox!.width * 0.75);
+    else expect(activityBox!.width).toBeLessThanOrEqual(overviewBox!.width);
+    await expect(activity.getByRole("heading", { level: 3 })).toHaveCount(2);
     const boxes = await Promise.all(
       (await overview.getByRole("article").all()).map((card) => card.boundingBox()),
     );

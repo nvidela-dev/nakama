@@ -52,7 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       >
         {t("Skip to content")}{" "}
       </a>
-      <div className="fixed inset-0 grid grid-rows-[auto_minmax(0,1fr)]">
+      <div className="fixed inset-0 grid grid-rows-[auto_minmax(0,1fr)] has-[.nakama-welcome]:grid-rows-[minmax(0,1fr)] [&:has(.nakama-welcome)>.site-header]:hidden">
         <Header theme={theme} />
         <div className="flex min-h-0 min-w-0">
           {authConfigured() && (

@@ -24,6 +24,13 @@ export const originalStages = new Set<string>([
   "offer",
   "closed",
 ]);
+export function activeBoardStages(workflowReady: boolean, hasOffer: boolean) {
+  return (Object.keys(jobStages) as JobStage[]).filter(
+    (stage) =>
+      !finishedStages.some((finished) => finished === stage) &&
+      (workflowReady ? stage !== "offer" || hasOffer : originalStages.has(stage)),
+  );
+}
 export const jobEvents = {
   application: "Application sent",
   contact: "Recruiter contact",

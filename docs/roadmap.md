@@ -557,3 +557,9 @@ An owner or member can confirm permanent deletion of one experiment and its depe
 ## Exploration tables · 2026-11-28
 
 Explorations use compact tables like Consultancy and Job Search. Each stage links to its questions and shows the percentage of its questions marked answered. The complete question register groups rows by stage and shows saved answers alongside the prompts. Stage-specific views group questions, activities and decisions. The map and experiment board remain optional views.
+
+## Signed-out welcome · 2026-12-01
+
+The web and macOS apps share a light gray welcome screen with a centered sign-in action and a slowly moving field of dots. Keep the wave still when the system requests reduced motion. Signed-in users continue into their workspace.
+
+Home orders its KPI cards as Explorations, Consultancy and Job Search. Each uses the same stage-count layout and shows zeroes for available active pipeline stages. Tracked roles follow the Active roles board. Recent activity groups events by Montevideo calendar date in a narrow, unboxed timeline.

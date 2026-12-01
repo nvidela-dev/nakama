@@ -14,7 +14,7 @@ for (const width of [390, 1440]) {
     baseURL,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+    await page.goto("/access-required");
     const html = page.locator("html");
     const picker = page.getByLabel("Visual style");
     await expect(html).toHaveAttribute("data-theme", "day");
@@ -38,7 +38,7 @@ for (const width of [390, 1440]) {
     expect(
       results.violations.filter((entry) => ["serious", "critical"].includes(entry.impact ?? "")),
     ).toEqual([]);
-    await page.goto("/");
+    await page.goto("/access-required");
     await expect(html).toHaveAttribute("data-theme", "night");
     await page.getByLabel("Visual style").selectOption("day");
     await expect(html).toHaveAttribute("data-theme", "day");
@@ -55,7 +55,7 @@ for (const width of [390, 1440]) {
 test("compact language controls expose their visible codes and retain the language on reload", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/access-required");
   const spanish = page.getByRole("button", { name: "ES — Español", exact: true });
   await spanish.click();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");

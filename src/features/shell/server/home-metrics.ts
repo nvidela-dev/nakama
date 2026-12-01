@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isAppAdmin } from "@/features/access/server/app-access";
-import { jobStages } from "@/features/jobs/model";
-import { isProspectStatus, statusLabel } from "@/features/prospects/model";
+import { activeBoardStages, jobStages } from "@/features/jobs/model";
+import { availableSalesStages, isProspectStatus, statusLabel } from "@/features/prospects/model";
 import { catalogueId } from "@/features/prospects/server/access";
 import type { Queryable } from "@/server/database/database";
 import { queryRows, required } from "@/server/database/query";
@@ -21,9 +21,12 @@ const availability = z.object({ ready: z.boolean() });
 
 function pipeline(
   rows: z.infer<typeof stageCount>[],
+  visible: readonly string[],
   getLabel: (stage: string) => string,
 ): HomePipelineMetrics {
-  const stages = rows.map(({ stage, count }) => ({ stage, label: getLabel(stage), count }));
+  const counts = new Map(visible.map((stage) => [stage, 0]));
+  for (const row of rows) counts.set(row.stage, row.count);
+  const stages = Array.from(counts, ([stage, count]) => ({ stage, label: getLabel(stage), count }));
   return { active: stages.reduce((total, item) => total + item.count, 0), stages };
 }
 
@@ -52,9 +55,11 @@ async function explorationMetrics(db: Queryable, userId: string) {
 async function consultancyMetrics(db: Queryable, userId: string) {
   const [schema] = await queryRows(
     db,
-    availability,
+    availability.extend({ reviews: z.boolean(), stages: z.array(z.string()) }),
     `
-    SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('prospects')
+    SELECT to_regclass('prospect_call_reviews') IS NOT NULL AS reviews,
+      ARRAY(SELECT enumlabel::text FROM pg_enum WHERE enumtypid=to_regtype('prospect_status')) AS stages,
+      EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('prospects')
       AND attname='on_board' AND NOT attisdropped) AS ready
   `,
   );
@@ -82,6 +87,9 @@ async function consultancyMetrics(db: Queryable, userId: string) {
   `,
       [catalogueId, userId],
     ),
+    availableSalesStages(schema.stages, schema.reviews).filter(
+      (stage) => stage !== "deal" && stage !== "rejected",
+    ),
     (stage) => (isProspectStatus(stage) ? statusLabel[stage] : stage),
   );
 }
@@ -104,19 +112,24 @@ async function jobMetrics(db: Queryable, userId: string) {
       AND h.ended_at IS NULL AND h.started_at + interval '336 hours' <= now()
   )`
     : "";
-  return pipeline(
-    await queryRows(
-      db,
-      stageCount,
-      `
+  const tracked = await queryRows(
+    db,
+    stageCount,
+    `
     SELECT t.stage,count(*)::int AS count FROM nakama_jobs.tracking t
-    WHERE t.owner_id=$1 AND t.stage IN ('pursuing','applied','screening','interview','waiting','offer')
+    WHERE t.owner_id=$1 AND t.stage=ANY($2::text[])
       AND (EXISTS (SELECT 1 FROM nakama_jobs.manual_leads m WHERE m.owner_id=t.owner_id AND m.id=t.lead_id)
         OR EXISTS (SELECT 1 FROM nakama_jobs.discoveries d WHERE d.id=t.lead_id))
       ${notExpired}
-    GROUP BY t.stage ORDER BY array_position(ARRAY['pursuing','applied','screening','interview','waiting','offer'],t.stage)
+    GROUP BY t.stage
   `,
-      [userId],
+    [userId, activeBoardStages(schema.workflow, true)],
+  );
+  return pipeline(
+    tracked,
+    activeBoardStages(
+      schema.workflow,
+      tracked.some((row) => row.stage === "offer"),
     ),
     (stage) => Object.entries(jobStages).find(([key]) => key === stage)?.[1] ?? stage,
   );

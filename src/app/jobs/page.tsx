@@ -18,11 +18,11 @@ import {
 } from "@/features/jobs/discovery-weeks";
 import {
   availabilityLabels,
+  activeBoardStages,
   finishedStages,
   jobDate,
   jobPageSize,
   jobStages,
-  originalStages,
   sourceLink,
 } from "@/features/jobs/model";
 import { getLocale, getT } from "@/shared/i18n/server";
@@ -341,11 +341,12 @@ async function JobsContent({
       </WorkspaceToolbar>
       {board ? (
         <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {Object.entries(jobStages).map(([stage, label]) => {
+          {activeBoardStages(
+            jobs.workflowReady,
+            rows.some((role) => role.stage === "offer"),
+          ).map((stage) => {
+            const label = jobStages[stage];
             const cards = rows.filter((r) => r.stage === stage);
-            if (finishedStages.some((finishedStage) => finishedStage === stage)) return null;
-            if (!jobs.workflowReady && !originalStages.has(stage)) return null;
-            if (jobs.workflowReady && !cards.length && stage === "offer") return null;
             return (
               <section
                 key={stage}
