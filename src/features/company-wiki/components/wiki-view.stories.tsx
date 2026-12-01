@@ -31,6 +31,46 @@ export const PrivateWorkspace: Story = {
           ],
         },
         {
+          id: "portfolio",
+          title: "Portfolio",
+          intro: "Give each branch a distinct role.",
+          rows: [
+            {
+              label: "Services · first",
+              text: "Validate a small offer and collect customer feedback.",
+            },
+            { label: "Games · research", text: "Test demand before spending on production." },
+            { label: "Mobile apps · research", text: "Confirm a real problem before building." },
+            { label: "Other ventures · optional", text: "Compare evidence and downside." },
+          ],
+        },
+        {
+          id: "cash",
+          title: "Cash rules",
+          intro: "Reinvest only what the business can afford.",
+          diagram: {
+            title: "Profit to experiments",
+            steps: [
+              { label: "Collect", text: "Count cash received." },
+              { label: "Set aside", text: "Cover obligations." },
+              { label: "Protect", text: "Keep a reserve." },
+              { label: "Reinvest", text: "Fund a small test." },
+            ],
+          },
+          rows: [{ label: "Reserve", text: "Decide what to retain." }],
+        },
+        {
+          id: "rhythm",
+          title: "Operating rhythm",
+          intro: "Plan around decision points, not arbitrary activity.",
+          rows: [
+            {
+              label: "Milestone snapshot · Jan 1",
+              text: "Discovery: Jan 4 target. Planning: Jan 13 target. Launch readiness: Feb 1 target. These are not completion dates.",
+            },
+          ],
+        },
+        {
           id: "operating-loop",
           title: "Operating loop",
           intro: "Make the work repeatable by sequencing the decisions.",

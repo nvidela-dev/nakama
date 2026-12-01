@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readPrivateWiki } from "../src/features/company-wiki/model";
+import { milestoneTargets } from "../src/features/company-wiki/presentation";
 import { privateRoute } from "../src/server/auth-config";
 
 const row = { label: "Example", text: "An internal example only." };
@@ -50,4 +51,25 @@ test("the wiki fails closed on missing or malformed snapshots and ignores unreco
     await readPrivateWiki(owner, () => JSON.stringify({ ...wiki, attachment: "no" })),
     wiki,
   );
+});
+
+test("milestone timeline uses only dated targets from the owner snapshot", () => {
+  assert.deepEqual(milestoneTargets(undefined), []);
+  const section = {
+    id: "rhythm",
+    title: "Operating rhythm",
+    intro: "Example only.",
+    rows: [
+      { label: "Unrelated", text: "Do not chart: Jan 1 target." },
+      {
+        label: "Milestone snapshot · Jan 1",
+        text: "Discovery: Jan 4 target. Planning: Jan 13 target. Launch readiness: Feb 1 target. Completed: Feb 3. Reserve: unknown.",
+      },
+    ],
+  };
+  assert.deepEqual(milestoneTargets(section), [
+    { label: "Discovery", date: "Jan 4" },
+    { label: "Planning", date: "Jan 13" },
+    { label: "Launch readiness", date: "Feb 1" },
+  ]);
 });
