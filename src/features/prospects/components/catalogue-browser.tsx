@@ -108,13 +108,13 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
             <caption className="sr-only">{t("Business backlog")}</caption>
             <thead className="text-xs text-muted border-b border-line">
               <tr>
-                <th className="p-3">{t("Business")}</th>
-                <th className="p-3 hidden md:table-cell">{t("City")}</th>
-                <th className="p-3 hidden lg:table-cell">{t("Industry")}</th>
-                <th className="p-3 hidden sm:table-cell">{t("Assigned to")}</th>
-                <th className="p-3">{t("Sales stage")}</th>
-                <th className="p-3">{t("Sales activity")}</th>
-                <th className="p-3">
+                <th>{t("Business")}</th>
+                <th className="hidden md:table-cell">{t("City")}</th>
+                <th className="hidden lg:table-cell">{t("Industry")}</th>
+                <th className="hidden sm:table-cell">{t("Assigned to")}</th>
+                <th>{t("Sales stage")}</th>
+                <th>{t("Sales activity")}</th>
+                <th>
                   <span className="sr-only sm:not-sr-only">{t("My board")}</span>
                 </th>
               </tr>
@@ -122,22 +122,20 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
             <tbody className="divide-y divide-line">
               {listing.cards.map((card) => (
                 <tr key={card.id}>
-                  <th scope="row" className="p-2 sm:p-3">
+                  <th scope="row">
                     {businessLink(card)}
                     <span className="block text-xs font-normal text-muted md:hidden">
                       {card.city}
                     </span>
                   </th>
-                  <td className="p-3 hidden md:table-cell">{card.city || "—"}</td>
-                  <td className="p-3 hidden lg:table-cell">{card.industry || "—"}</td>
-                  <td className="p-3 hidden sm:table-cell">
-                    {card.assignee_name ?? t("Unassigned")}
-                  </td>
-                  <td className="p-2">{t(statusLabel[card.status])}</td>
-                  <td className="p-2">
+                  <td className="hidden md:table-cell">{card.city || "—"}</td>
+                  <td className="hidden lg:table-cell">{card.industry || "—"}</td>
+                  <td className="hidden sm:table-cell">{card.assignee_name ?? t("Unassigned")}</td>
+                  <td>{t(statusLabel[card.status])}</td>
+                  <td>
                     <SalesSummary summary={card} t={t} compact />
                   </td>
-                  <td className="p-2">
+                  <td>
                     {(card.mine || (owner && card.unassigned)) && !card.on_board && (
                       <BoardEntry id={card.id} revision={card.revision} onBoard={false} />
                     )}

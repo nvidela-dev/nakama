@@ -3,10 +3,25 @@ import type { ReactNode } from "react";
 export const workspaceTableLink =
   "text-ink! underline! decoration-lime! underline-offset-4 hover:text-lime! focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime";
 
-export function WorkspaceTableFrame({ label, children }: { label: string; children: ReactNode }) {
+export const workspaceRegisterLayout =
+  "mx-auto grid w-full max-w-[1500px] min-w-0 content-start gap-4 px-4 py-4 lg:px-8 lg:py-6";
+
+export function WorkspaceTableCount({ children }: { children: ReactNode }) {
+  return <p className="text-sm font-medium text-muted">{children}</p>;
+}
+
+export function WorkspaceTableFrame({
+  label,
+  children,
+  className = "",
+}: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <div
-      className="min-w-0 overflow-x-auto rounded-xl border border-line bg-panel"
+      className={`min-w-0 overflow-x-auto rounded-xl border border-line bg-panel [&>table>thead>tr>th]:p-2 [&>table>tbody>tr>th]:p-2 [&>table>tbody>tr>td]:p-2 sm:[&>table>thead>tr>th]:px-3 sm:[&>table>tbody>tr>th]:px-3 sm:[&>table>tbody>tr>td]:px-3 ${className}`}
       role="region"
       aria-label={label}
       tabIndex={0}

@@ -18,6 +18,8 @@
   "Active applications": "Postulaciones activas",
   "Active in pipeline": "Activos en el proceso comercial",
   "Active explorations": "Exploraciones activas",
+  "1 exploration": "1 exploración",
+  "{count} explorations": "{count} exploraciones",
   "With a flow": "Con flujo",
   "Without a flow": "Sin flujo",
   "New Exploration": "Nueva exploración",

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, type ReactNode, type Ref } from "react";
 import Link from "next/link";
 import { Button } from "@/shared/ui/button";
 import { Input, Select } from "@/shared/ui/controls";
+import { WorkspaceTableCount } from "@/shared/ui/workspace-table";
 import { Icon } from "@/shared/ui/icon";
 import { RouteTabs } from "@/shared/navigation/route-tabs";
 import { WorkspaceToolbar, workspaceFilterLabel } from "@/shared/navigation/workspace-toolbar";
@@ -81,9 +82,9 @@ export function CatalogueToolbar({
 
   return (
     <div className="grid min-w-0 gap-2">
-      <h2 className="text-sm font-medium text-muted">
+      <WorkspaceTableCount>
         {count === 1 ? t("1 business") : t("{count} businesses", { count })}
-      </h2>
+      </WorkspaceTableCount>
       <WorkspaceToolbar
         key={query}
         label={t("Catalogue actions")}

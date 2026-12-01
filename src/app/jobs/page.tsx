@@ -29,6 +29,11 @@ import { getLocale, getT } from "@/shared/i18n/server";
 import { formatDate } from "@/shared/i18n/index";
 import { Input, Select, Textarea } from "@/shared/ui/controls";
 import { ProjectError } from "@/shared/contracts/errors";
+import {
+  WorkspaceTableCount,
+  WorkspaceTableFrame,
+  workspaceRegisterLayout,
+} from "@/shared/ui/workspace-table";
 import { ToolbarDialog } from "@/shared/ui/toolbar-dialog";
 import Loading from "./loading";
 
@@ -113,7 +118,7 @@ async function JobsContent({
       <th
         scope="col"
         aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : undefined}
-        className="px-3 py-2 whitespace-nowrap"
+        className="whitespace-nowrap"
       >
         <Link
           href={path({ sort: key, direction: ascendingNext ? "asc" : "", page: "" })}
@@ -171,25 +176,18 @@ async function JobsContent({
   ].some(Boolean);
   const filterClass = workspaceFilterLabel;
   return (
-    <main
-      id="main"
-      className="mx-auto grid w-full max-w-[1500px] min-w-0 content-start gap-5 p-4 lg:px-8 lg:py-6"
-    >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="sr-only">{t("Job Search")}</h1>
-          <p className="mt-1 text-sm text-muted">
-            {t(
-              finished
-                ? "{count} finished processes"
-                : board
-                  ? "{count} roles on your board"
-                  : "{count} leads",
-              { count: total },
-            )}
-          </p>
-        </div>
-      </header>
+    <main id="main" className={workspaceRegisterLayout}>
+      <h1 className="sr-only">{t("Job Search")}</h1>
+      <WorkspaceTableCount>
+        {t(
+          finished
+            ? "{count} finished processes"
+            : board
+              ? "{count} roles on your board"
+              : "{count} leads",
+          { count: total },
+        )}
+      </WorkspaceTableCount>
       <WorkspaceToolbar
         label={t("Job actions")}
         action="/jobs"
@@ -462,7 +460,7 @@ async function JobsContent({
             path={path}
             t={t}
           />
-          <div className="hidden min-[641px]:block min-w-0 overflow-x-auto rounded-lg border border-line">
+          <WorkspaceTableFrame label={t("Leads backlog")} className="hidden min-[641px]:block">
             <table
               aria-label={t("Leads backlog")}
               className="w-full border-collapse text-left text-sm"
@@ -472,7 +470,7 @@ async function JobsContent({
                   {sortableHeader("match", "Résumé match")}
                   {sortableHeader("date", "Date found")}
                   {["Role", "Source", "Last source check", "Availability", "Relevance"].map((h) => (
-                    <th key={h} scope="col" className="px-3 py-2 font-medium">
+                    <th key={h} scope="col" className="font-medium">
                       {t(h)}
                     </th>
                   ))}
@@ -482,11 +480,7 @@ async function JobsContent({
                 <tbody key={weeks ?? "unknown"}>
                   {sort === "date" && (
                     <tr>
-                      <th
-                        scope="rowgroup"
-                        colSpan={7}
-                        className="border-y border-line bg-panel px-3 py-2"
-                      >
+                      <th scope="rowgroup" colSpan={7} className="border-y border-line bg-panel">
                         <span
                           className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${weekColors(weeks)}`}
                         >
@@ -500,10 +494,10 @@ async function JobsContent({
                     const age = weeksSinceFound(r.found_on, today);
                     return (
                       <tr key={r.id} className="border-t border-line align-top">
-                        <td className="min-w-36 px-3 py-2">
+                        <td className="min-w-36">
                           <ResumeMeter match={matches.get(r.id)!} t={t} />
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2 font-medium tabular-nums">
+                        <td className="whitespace-nowrap font-medium tabular-nums">
                           {r.found_on ? (
                             <time
                               dateTime={r.found_on}
@@ -520,7 +514,7 @@ async function JobsContent({
                             </span>
                           )}
                         </td>
-                        <td className="min-w-52 px-3 py-2">
+                        <td className="min-w-52">
                           <Link
                             className="font-semibold"
                             prefetch={false}
@@ -533,7 +527,7 @@ async function JobsContent({
                             {r.stage ? " · " + t(jobStages[r.stage]) : ""}
                           </p>
                         </td>
-                        <td className="max-w-52 px-3 py-2 wrap-anywhere">
+                        <td className="max-w-52 wrap-anywhere">
                           {href ? (
                             <a href={href} rel="noreferrer" target="_blank">
                               {new URL(href).hostname} ↗
@@ -542,9 +536,9 @@ async function JobsContent({
                             t("Unknown")
                           )}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2">{r.last_checked ?? "—"}</td>
-                        <td className="px-3 py-2">{t(availabilityLabels[r.availability])}</td>
-                        <td className="max-w-72 px-3 py-2">
+                        <td className="whitespace-nowrap">{r.last_checked ?? "—"}</td>
+                        <td>{t(availabilityLabels[r.availability])}</td>
+                        <td className="max-w-72">
                           <span className="line-clamp-2">{r.relevance ?? "—"}</span>
                         </td>
                       </tr>
@@ -553,7 +547,7 @@ async function JobsContent({
                 </tbody>
               ))}
             </table>
-          </div>
+          </WorkspaceTableFrame>
         </>
       )}
       {!total && (

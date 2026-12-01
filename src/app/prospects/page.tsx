@@ -29,6 +29,7 @@ import { ProspectPrivateReview } from "@/features/prospects/components/private-r
 import { saveProspectReview } from "@/features/prospects/review-actions";
 import { prospectReview } from "@/features/prospects/server/review";
 import { Dossier } from "@/features/prospects/components/dossier";
+import { workspaceRegisterLayout } from "@/shared/ui/workspace-table";
 import { Panel } from "@/shared/ui/panel";
 
 export async function generateMetadata() {
@@ -78,7 +79,14 @@ export default async function ProspectsPage({
         )
       : null;
   return (
-    <main id="main" className="mx-auto w-full grid max-w-[1480px] gap-5 px-4 py-6 md:px-8">
+    <main
+      id="main"
+      className={
+        prospect
+          ? "mx-auto w-full grid max-w-[1480px] gap-5 px-4 py-6 md:px-8"
+          : workspaceRegisterLayout
+      }
+    >
       {prospect && (
         <nav className="flex gap-4 text-sm">
           <Link href={back}>{title}</Link>

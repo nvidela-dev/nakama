@@ -100,41 +100,43 @@ export function HomeDigest({
         <h1 className="sr-only">{t("Home")}</h1>
         <p className="mt-1 text-muted">{t("Pick up where you left off across your workspace.")}</p>
       </header>
-      <div className="grid min-w-0 items-start gap-6 min-[1130px]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+      <div className="grid min-w-0 gap-6">
         <section aria-labelledby="home-workspace-overview" className="grid min-w-0 gap-3">
           <h2 id="home-workspace-overview" className="text-base font-semibold">
             {t("Workspace overview")}
           </h2>
-          {metrics.jobs && (
+          <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
+            {metrics.jobs && (
+              <MetricCard
+                area="jobs"
+                total={metrics.jobs.active}
+                description="Active applications"
+                breakdown={metrics.jobs.stages}
+                locale={locale}
+              />
+            )}
+            {metrics.consultancy && (
+              <MetricCard
+                area="consultancy"
+                total={metrics.consultancy.active}
+                description="Active in pipeline"
+                breakdown={metrics.consultancy.stages}
+                locale={locale}
+              />
+            )}
             <MetricCard
-              area="jobs"
-              total={metrics.jobs.active}
-              description="Active applications"
-              breakdown={metrics.jobs.stages}
+              area="explorations"
+              total={metrics.explorations.active}
+              description="Active explorations"
+              breakdown={[
+                { label: "With a flow", count: metrics.explorations.withFlow },
+                { label: "Without a flow", count: metrics.explorations.withoutFlow },
+                { label: "Parked", count: metrics.explorations.parked },
+                { label: "Finished", count: metrics.explorations.finished },
+              ]}
               locale={locale}
             />
-          )}
-          {metrics.consultancy && (
-            <MetricCard
-              area="consultancy"
-              total={metrics.consultancy.active}
-              description="Active in pipeline"
-              breakdown={metrics.consultancy.stages}
-              locale={locale}
-            />
-          )}
-          <MetricCard
-            area="explorations"
-            total={metrics.explorations.active}
-            description="Active explorations"
-            breakdown={[
-              { label: "With a flow", count: metrics.explorations.withFlow },
-              { label: "Without a flow", count: metrics.explorations.withoutFlow },
-              { label: "Parked", count: metrics.explorations.parked },
-              { label: "Finished", count: metrics.explorations.finished },
-            ]}
-            locale={locale}
-          />
+          </div>
         </section>
         <section aria-labelledby="home-recent-activity" className="grid min-w-0 gap-3">
           <h2 id="home-recent-activity" className="text-base font-semibold">
@@ -148,7 +150,7 @@ export function HomeDigest({
               </p>
             </div>
           ) : (
-            <ol className="m-0 min-w-0 list-none rounded-xl border border-line bg-panel p-2 sm:p-3">
+            <ol className="m-0 min-w-0 list-none rounded-xl border border-line bg-panel p-3 sm:p-5 lg:p-6">
               {activity.map((item) => {
                 const { label, icon } = areas[item.source];
                 const action = t(
@@ -164,15 +166,15 @@ export function HomeDigest({
                 return (
                   <li
                     key={item.id}
-                    className="relative min-w-0 before:pointer-events-none before:absolute before:top-1/2 before:-bottom-1/2 before:left-4 before:border-l-2 before:border-dotted before:border-line last:before:hidden"
+                    className="relative min-w-0 before:pointer-events-none before:absolute before:top-1/2 before:-bottom-1/2 before:left-5 sm:before:left-7 before:border-l-2 before:border-dotted before:border-line last:before:hidden"
                   >
                     <Link
                       href={item.href}
                       prefetch={false}
-                      className="relative flex min-h-8 min-w-0 items-center gap-1.5 rounded-md px-1 py-1 text-xs hover:bg-[var(--theme-selected)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime pointer-coarse:min-h-11 sm:gap-2"
+                      className="relative flex min-h-9 min-w-0 items-center gap-2 rounded-md px-2 py-1 text-xs hover:bg-[var(--theme-selected)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime sm:min-h-10 sm:gap-3 sm:px-3 sm:text-sm pointer-coarse:min-h-11"
                     >
                       <span
-                        className="grid size-6 shrink-0 place-items-center rounded-full border border-line bg-bg text-lime"
+                        className="grid size-6 shrink-0 place-items-center rounded-full border border-line bg-bg text-lime sm:size-8"
                         title={t(label)}
                       >
                         <Icon name={icon} size={14} />
@@ -185,7 +187,7 @@ export function HomeDigest({
                       <time
                         dateTime={item.occurredAt}
                         title={timestamp}
-                        className="shrink-0 whitespace-nowrap text-right text-[11px] text-muted tabular-nums"
+                        className="shrink-0 whitespace-nowrap text-right text-[11px] text-muted tabular-nums sm:text-xs"
                       >
                         <span aria-hidden="true">
                           {item.dateOnly ? compactDate.format(date) : compactTime.format(date)}

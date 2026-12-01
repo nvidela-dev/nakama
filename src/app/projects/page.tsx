@@ -2,13 +2,13 @@ import { refreshMemberLabel } from "@/server/database/membership";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectError } from "@/shared/contracts/errors";
-import { explorationIndexSpacing } from "@/features/projects/components/exploration-index-heading";
 import {
   CompletionBar,
+  WorkspaceTableCount,
+  workspaceRegisterLayout,
   WorkspaceTableFrame,
   workspaceTableLink,
 } from "@/shared/ui/workspace-table";
-import { Workspace } from "@/shared/ui/workspace-layout";
 import { WorkspaceToolbarHeader } from "@/shared/navigation/workspace-toolbar";
 import { RouteTabs } from "@/shared/navigation/route-tabs";
 import { getT } from "@/shared/i18n/server";
@@ -52,13 +52,13 @@ export default async function ProjectsPage({
     projectActivityCounts(db, person, ids),
   ]);
   const groups = groupProjectsByType(projects, t);
+  const count = totals.reduce((sum, group) => sum + group.total, 0);
   return (
-    <Workspace
-      id="main"
-      variant="dashboard"
-      className={`${explorationIndexSpacing} grid min-w-0 content-start gap-3`}
-    >
+    <main id="main" className={workspaceRegisterLayout}>
       <h1 className="sr-only">{title}</h1>
+      <WorkspaceTableCount>
+        {t(count === 1 ? "1 exploration" : "{count} explorations", { count })}
+      </WorkspaceTableCount>
       <WorkspaceToolbarHeader
         views={
           <RouteTabs
@@ -87,22 +87,20 @@ export default async function ProjectsPage({
             <caption className="sr-only">{title}</caption>
             <thead className="border-b border-line text-xs text-muted">
               <tr>
-                <th className="p-2 sm:p-3" scope="col">
-                  {t("Exploration")}
-                </th>
-                <th className="w-20 p-2 text-right sm:w-36 sm:p-3" scope="col">
+                <th scope="col">{t("Exploration")}</th>
+                <th className="w-20 text-right sm:w-36" scope="col">
                   {t("Completion")}
                 </th>
-                <th className="w-20 p-2 text-right sm:w-36 sm:p-3" scope="col">
+                <th className="w-20 text-right sm:w-36" scope="col">
                   {t("Milestones")}
                 </th>
-                <th className="hidden w-24 p-3 text-right md:table-cell" scope="col">
+                <th className="hidden w-24 text-right md:table-cell" scope="col">
                   {t("Tasks")}
                 </th>
-                <th className="hidden w-32 p-3 text-right lg:table-cell xl:w-40" scope="col">
+                <th className="hidden w-32 text-right lg:table-cell xl:w-40" scope="col">
                   {t("Experiments")}
                 </th>
-                <th className="w-12" scope="col">
+                <th className="w-15 sm:w-17" scope="col">
                   <span className="sr-only">{t("Project actions")}</span>
                 </th>
               </tr>
@@ -113,7 +111,7 @@ export default async function ProjectsPage({
                   <th
                     scope="rowgroup"
                     colSpan={6}
-                    className="border-b border-line bg-[var(--theme-surface)] px-2 py-2 text-xs sm:px-3"
+                    className="border-b border-line bg-[var(--theme-surface)] text-xs"
                   >
                     {t(group.name)}{" "}
                     <span className="font-normal text-muted">
@@ -129,7 +127,7 @@ export default async function ProjectsPage({
                   const total = stages?.reduce((sum, s) => sum + s.total, 0) ?? 0;
                   return (
                     <tr key={project.id} data-action-scope className="exploration-row">
-                      <th scope="row" className="p-2 font-medium wrap-anywhere sm:p-3">
+                      <th scope="row" className="font-medium wrap-anywhere">
                         <Link
                           className={`inline-flex min-h-8 items-center ${workspaceTableLink} pointer-coarse:min-h-11`}
                           href={`/projects/${project.id}`}
@@ -153,14 +151,14 @@ export default async function ProjectsPage({
                           </small>
                         )}
                       </th>
-                      <td className="p-2 text-right sm:p-3">
+                      <td className="text-right">
                         <CompletionBar
                           completed={answered}
                           total={total}
                           label={`${project.name} · ${t(total ? "questions answered" : "No questions")}`}
                         />
                       </td>
-                      <td className="p-2 text-right sm:p-3">
+                      <td className="text-right">
                         <CompletionBar
                           completed={count?.covered ?? 0}
                           total={count?.milestones ?? 0}
@@ -168,7 +166,7 @@ export default async function ProjectsPage({
                           showCount
                         />
                       </td>
-                      <td className="hidden p-3 text-right text-xs tabular-nums md:table-cell">
+                      <td className="hidden text-right text-xs tabular-nums md:table-cell">
                         {count && (
                           <>
                             <div>
@@ -180,7 +178,7 @@ export default async function ProjectsPage({
                           </>
                         )}
                       </td>
-                      <td className="hidden p-3 text-right text-xs tabular-nums lg:table-cell">
+                      <td className="hidden text-right text-xs tabular-nums lg:table-cell">
                         {count && (
                           <>
                             <div>
@@ -192,7 +190,7 @@ export default async function ProjectsPage({
                           </>
                         )}
                       </td>
-                      <td className="px-1 text-center">
+                      <td className="text-center">
                         <ProjectManagement project={project} />
                       </td>
                     </tr>
@@ -217,6 +215,6 @@ export default async function ProjectsPage({
           )}
         </nav>
       )}
-    </Workspace>
+    </main>
   );
 }

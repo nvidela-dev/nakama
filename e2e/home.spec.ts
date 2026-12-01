@@ -26,6 +26,7 @@ test("public landing remains separate from the signed-in digest and sidebar navi
   await expect(page.getByRole("heading", { name: "Explorations", exact: true })).toHaveClass(
     "sr-only",
   );
+  await expect(page.getByText(/^\d+ explorations?$/)).toBeVisible();
   const create = page.getByRole("button", { name: "New Exploration", exact: true });
   await expect(create).toHaveCount(1);
   await expect(create).toBeVisible();
@@ -38,6 +39,7 @@ test("public landing remains separate from the signed-in digest and sidebar navi
   await page.getByRole("link", { name: "Active projects", exact: true }).click();
   await switchLanguage(page, "es");
   await expect(page.getByRole("heading", { name: "Exploraciones", exact: true })).toBeVisible();
+  await expect(page.getByText(/^\d+ exploraci(?:ón|ones)$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Nueva exploración", exact: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Nueva exploración", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Inicio de Nakama", exact: true }).click();

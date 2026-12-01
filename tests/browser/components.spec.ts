@@ -144,6 +144,22 @@ test("stages expand in place, preserve the inline draft, and keep the right side
   }
 });
 
+test("workspace table frames apply common header and body padding", async ({ page }) => {
+  for (const width of [320, 1200]) {
+    await page.setViewportSize({ width, height: 720 });
+    await story(page, "guidance-flow-tables--milestone-completion");
+    const table = page.getByRole("table", { name: "Milestone totals" });
+    for (const cell of [
+      table.getByRole("columnheader").first(),
+      table.getByRole("rowheader").first(),
+      table.getByRole("cell").first(),
+    ]) {
+      await expect(cell).toHaveCSS("padding-top", "8px");
+      await expect(cell).toHaveCSS("padding-left", width === 320 ? "8px" : "12px");
+    }
+  }
+});
+
 test("milestone progress distinguishes partial, zero, and no milestones", async ({ page }) => {
   await story(page, "guidance-flow-tables--milestone-completion");
   const table = page.getByRole("table", { name: "Milestone totals" });
@@ -1204,8 +1220,18 @@ test("Home digest fits narrow screens, identifies source and time, links to reco
     ).toBe("dotted");
     const overviewBox = await overview.boundingBox();
     const activityBox = await activity.boundingBox();
-    if (width === 1200) expect(activityBox!.x).toBeGreaterThan(overviewBox!.x);
-    else expect(activityBox!.y).toBeGreaterThan(overviewBox!.y);
+    expect(activityBox!.y).toBeGreaterThan(overviewBox!.y + overviewBox!.height);
+    expect(Math.abs(activityBox!.width - overviewBox!.width)).toBeLessThan(1);
+    const boxes = await Promise.all(
+      (await overview.getByRole("article").all()).map((card) => card.boundingBox()),
+    );
+    if (width === 1200) {
+      expect(Math.abs(boxes[0]!.y - boxes[2]!.y)).toBeLessThan(1);
+      expect(boxes[2]!.x).toBeGreaterThan(boxes[1]!.x);
+      expect(boxes[1]!.x).toBeGreaterThan(boxes[0]!.x);
+    } else {
+      expect(boxes[2]!.y).toBeGreaterThan(boxes[0]!.y);
+    }
     const links = activity.getByRole("link");
     await expect(links).toHaveCount(3);
     await expect(links.nth(0)).toHaveAttribute("href", "/jobs?role=example");
