@@ -85,6 +85,7 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
   });
   const path = new URL(page.url()).pathname;
   fixtureId = path.split("/").at(-1);
+  await page.getByRole("button", { name: "Open comments", exact: true }).click();
   const discussion = page.locator(".discussion");
   await discussion.getByLabel("Add a comment").fill("Owner project comment https://example.com");
   await discussion.getByRole("button", { name: "Post comment", exact: true }).click();
@@ -92,6 +93,7 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
   await expect(
     discussion.getByRole("link", { name: "https://example.com", exact: true }),
   ).toHaveAttribute("rel", "noopener noreferrer");
+  await page.getByRole("button", { name: "Close comments", exact: true }).click();
   await page.getByRole("button", { name: /Creative/ }).click();
   await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
   await page.locator(".project-people-panel > summary").click();
@@ -109,6 +111,7 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
   });
   const node = `${path}?stage=imagine&node=inspiration`;
   await friend.goto(node);
+  await friend.getByRole("button", { name: "Open comments", exact: true }).click();
   const friendDiscussion = friend.locator(".discussion");
   await expect(friendDiscussion.locator(".comment-item")).toHaveCount(0);
   await friendDiscussion.getByLabel("Add a comment").fill("Friend node comment");
@@ -123,6 +126,7 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
   // Keep an older page open, then save a newer revision in a second tab.
   const second = await context.newPage();
   await second.goto(node);
+  await second.getByRole("button", { name: "Open comments", exact: true }).click();
   await friendDiscussion.getByRole("button", { name: "Comment actions", exact: true }).click();
   await friendDiscussion.getByRole("button", { name: "Edit comment", exact: true }).click();
   await friendDiscussion.getByLabel("Edit comment", { exact: true }).fill("Stale local draft");
@@ -143,10 +147,6 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
     .getByRole("button", { name: "Save changes", exact: true })
     .click();
   await expect(second.locator(".comment-body")).toHaveText("Newer saved version");
-  await switchLanguage(friend, "es");
-  await expect(friend.locator("html")).toHaveAttribute("lang", "es");
-  await switchLanguage(friend, "en");
-  await expect(friend.locator("html")).toHaveAttribute("lang", "en");
   await friendDiscussion.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(friendDiscussion.getByRole("alert")).toHaveText(
     "This comment changed. Reload before saving; your draft is still here.",
@@ -155,6 +155,7 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
     "Stale local draft",
   );
   await page.goto(node);
+  await page.getByRole("button", { name: "Open comments", exact: true }).click();
   await page
     .locator(".discussion")
     .getByRole("button", { name: "Comment actions", exact: true })
@@ -171,14 +172,18 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
     .getByRole("button", { name: "Confirm removal", exact: true })
     .click();
   await expect(page.locator(".comment-item")).toContainText("Comment removed.");
-  await page.getByRole("tab", { name: "Activity", exact: true }).click();
+  await page.getByRole("button", { name: "Close comments", exact: true }).click();
+  await page.getByRole("link", { name: "Activity", exact: true }).click();
   await expect(page.locator(".activity-list")).toContainText("moderated a comment");
   await expect(page.locator(".activity-list")).toContainText("edited a comment");
   await expect(page.locator(".activity-list")).not.toContainText("Newer saved version");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+  await page.getByRole("link", { name: "Project flow", exact: true }).click();
   await switchLanguage(page, "es");
-  await expect(page.locator(".discussion h2")).toContainText("Discusión");
+  await page.getByRole("button", { name: "Abrir comentarios", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: /Comentarios/ })).toBeVisible();
+  await page.getByRole("button", { name: "Cerrar comentarios", exact: true }).click();
   await switchLanguage(page, "en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -201,12 +206,13 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
   await peoplePanel.locator("> summary").click();
   await expect(peoplePanel).not.toHaveAttribute("open");
   await page.getByRole("tab", { name: "To-do", exact: true }).click();
-  await expect(page.locator(".discussion")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Open comments" })).toHaveCount(0);
   await page.getByRole("tab", { name: "Artifacts", exact: true }).click();
-  await expect(page.locator(".discussion h2")).toHaveText("Artifacts discussion");
+  await page.getByRole("button", { name: "Open comments", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Comments · Artifacts discussion" })).toBeVisible();
+  await page.getByRole("button", { name: "Close comments", exact: true }).click();
   await page.getByRole("tab", { name: "Project flow", exact: true }).click();
-  await expect(page.locator(".discussion h2")).not.toHaveText("To-do discussion");
-  await expect(page.locator(".discussion h2")).not.toHaveText("Artifacts discussion");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goto(path);
   await page.locator(".project-people-panel > summary").click();
   await page.getByRole("button", { name: "Remove member", exact: true }).click();
@@ -215,7 +221,7 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
     friend.getByRole("heading", { name: "This project isn't available." }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("tab", { name: "Activity", exact: true }).click();
+  await page.getByRole("link", { name: "Activity", exact: true }).click();
   await expect(page.locator(".activity-list")).toContainText("Former member");
   await context.unrouteAll({ behavior: "wait" });
   await context.close();

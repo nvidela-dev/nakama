@@ -87,6 +87,11 @@ test("private capture, invitation, guided editing, conflict, and removal on real
         .getByRole("table", { name: t("Project stages") })
         .getByRole("link", { name: t("Imagine"), exact: true }),
     );
+    await openVisibleControl(page, page.getByRole("button", { name: t("Open comments") }));
+    await expect(
+      page.getByRole("dialog", { name: `${t("Comments")} · ${t("Imagine")}` }),
+    ).toBeVisible();
+    await openVisibleControl(page, page.getByRole("button", { name: t("Close comments") }));
     const answer = page
       .getByRole("table", { name: t("Questions and answers") })
       .getByRole("row")

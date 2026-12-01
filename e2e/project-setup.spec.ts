@@ -92,9 +92,7 @@ test("single-button project setup, compact type grid, retained drafts, atomic se
   await dialog.getByRole("button", { name: "Create project", exact: true }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
-  await expect(page.locator(".journey table tbody tr").first()).toContainText(
-    "All questions answered",
-  );
+  await expect(page.locator(".journey table tbody tr").first()).toContainText("100%");
   await expect(page.locator(".project-sidebar > details").first()).toHaveAttribute("open", "");
   await expect(page.getByRole("region", { name: "Experiment cycle", exact: true })).toHaveCount(0);
   await page.getByRole("tab", { name: "To-do", exact: true }).click();
@@ -104,7 +102,7 @@ test("single-button project setup, compact type grid, retained drafts, atomic se
   await board.getByLabel("Board template").selectOption("build_sprint");
   await board.getByRole("button", { name: "Save milestone" }).click();
   await expect(board).toHaveCount(0);
-  await page.getByRole("tab", { name: "Lab", exact: true }).click();
+  await page.getByRole("link", { name: "Lab", exact: true }).click();
   await page.getByRole("button", { name: "New experiment" }).click();
   await expect(page.getByLabel("Budget and action limits", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Related question", { exact: true })).toHaveCount(0);

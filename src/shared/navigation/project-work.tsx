@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useT } from "@/shared/i18n/provider";
 import dynamic from "next/dynamic";
 const Tabs = dynamic(() => import("@/shared/ui/tabs").then((module) => module.Tabs<View>));
-type View = "steps" | "tasks" | "artifacts" | "lab" | "activity";
+type View = "steps" | "tasks" | "artifacts";
 // Inactive tabs receive no new server data. Retain their last mounted editor and draft.
 function VisitedPanel({ children }: { children: ReactNode }) {
   const [last, setLast] = useState(children);
@@ -28,16 +28,15 @@ export function ProjectWork({
     router = useRouter(),
     path = usePathname(),
     query = useSearchParams();
+  const requested = query.get("view");
+  const isActivity = requested === "activity";
+  const isLab = requested === "lab" || requested === "tests";
   const active: View =
-    query.get("view") === "activity" && activity
-      ? "activity"
-      : ["lab", "tests"].includes(query.get("view") ?? "") && tests
-        ? "lab"
-        : query.get("view") === "artifacts" && artifacts !== undefined
-          ? "artifacts"
-          : query.get("view") === "tasks"
-            ? "tasks"
-            : "steps";
+    requested === "artifacts" && artifacts !== undefined
+      ? "artifacts"
+      : requested === "tasks"
+        ? "tasks"
+        : "steps";
   function select(view: View) {
     const params = new URLSearchParams(query);
     if (view !== "steps") {
@@ -48,6 +47,7 @@ export function ProjectWork({
     }
     params.delete("commentsBefore");
     params.delete("comment");
+    params.delete("comments");
     params.delete("activityBefore");
     router.replace(`${path}${params.size ? `?${params}` : ""}`, { scroll: false });
   }
@@ -62,7 +62,15 @@ export function ProjectWork({
       label: t("Artifacts"),
       content: <VisitedPanel>{artifacts}</VisitedPanel>,
     });
-  if (tests) items.push({ value: "lab", label: t("Lab"), content: tests });
-  if (activity) items.push({ value: "activity", label: t("Activity"), content: activity });
-  return <Tabs items={items} value={active} onChange={select} label={t("Project workspace")} />;
+  return (
+    <>
+      <div hidden={isLab || isActivity}>
+        <Tabs items={items} value={active} onChange={select} label={t("Project workspace")} />
+      </div>
+      <div hidden={!isLab}>
+        <VisitedPanel>{isLab ? tests : undefined}</VisitedPanel>
+      </div>
+      {isActivity && activity}
+    </>
+  );
 }

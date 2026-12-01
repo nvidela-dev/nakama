@@ -125,10 +125,8 @@ test("live lab database target and availability", async ({ page }) => {
       ),
     ).toBeVisible();
   } else {
-    await expect(page.getByRole("tab", { name: "Lab", exact: true })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(page.getByRole("tab", { name: "Lab", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Project flow", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "New experiment" }).click();
     await expect(
       page.getByRole("heading", { name: "Plan an experiment", exact: true }),

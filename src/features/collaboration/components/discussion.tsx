@@ -17,6 +17,7 @@ export function Discussion({
   userId,
   owner,
   readOnly = false,
+  inDrawer = false,
   olderHref,
   latestHref,
 }: {
@@ -27,6 +28,7 @@ export function Discussion({
   userId: string;
   owner: boolean;
   readOnly?: boolean;
+  inDrawer?: boolean;
   olderHref?: string | undefined;
   latestHref?: string | undefined;
 }) {
@@ -47,18 +49,25 @@ export function Discussion({
     },
     {},
   );
+  const Wrapper = inDrawer ? "section" : Panel;
   return (
-    <Panel
-      className={"discussion mt-3 p-2.5 rounded-[10px] min-w-0 max-w-full overflow-hidden"}
+    <Wrapper
+      className={
+        inDrawer
+          ? "discussion min-w-0 max-w-full"
+          : "discussion mt-3 p-2.5 rounded-[10px] min-w-0 max-w-full overflow-hidden"
+      }
       aria-label={`${t("Discussion")} · ${label}`}
     >
-      <h2
-        className={
-          "font-sans tracking-[-0.045em] font-medium lg:compact:text-[14px] lg:compact:mb-1.5 text-[14px] leading-[1.35] mt-0 mx-0 mb-1 break-words wrap-anywhere"
-        }
-      >
-        {t("Discussion")} · {label}
-      </h2>
+      {!inDrawer && (
+        <h2
+          className={
+            "font-sans tracking-[-0.045em] font-medium lg:compact:text-[14px] lg:compact:mb-1.5 text-[14px] leading-[1.35] mt-0 mx-0 mb-1 break-words wrap-anywhere"
+          }
+        >
+          {t("Discussion")} · {label}
+        </h2>
+      )}
       {latestHref && <Link href={latestHref}>{t("Latest comments")}</Link>}
       {comments.items.length ? (
         <ol
@@ -99,6 +108,6 @@ export function Discussion({
           loadReferences={loadReferences}
         />
       )}
-    </Panel>
+    </Wrapper>
   );
 }

@@ -104,15 +104,10 @@ test("viewport changes keep capture and answer drafts, selections and saving int
   for (const width of [1280, 1440, 1900]) {
     await page.setViewportSize({ width, height: 1080 });
     await page.evaluate(() => window.scrollTo(0, 0));
-    const left = await page.locator(".project-discussion-column").boundingBox();
+    await expect(page.getByRole("button", { name: "Open comments" })).toBeVisible();
     const middle = await page.locator(".project-working-column").boundingBox();
     const right = await page.locator(".project-sidebar").boundingBox();
-    const workspace = await page.locator(".workspace-columns").boundingBox();
-    expect(Math.abs(left!.x - workspace!.x)).toBeLessThan(1);
-    expect(Math.abs(left!.width - workspace!.width)).toBeLessThan(1);
-    expect(left!.y).toBeGreaterThanOrEqual(
-      Math.max(middle!.y + middle!.height, right!.y + right!.height),
-    );
+    expect(Math.abs(middle!.y + middle!.height - right!.y - right!.height)).toBeLessThan(1);
     expect(middle!.x).toBeLessThan(right!.x);
   }
   await page.setViewportSize({ width: 1920, height: 1080 });

@@ -20,6 +20,7 @@ import { database } from "@/server/database/db";
 import { ProjectError } from "@/shared/contracts/errors";
 import { FlowChooser } from "@/features/guidance/components/flow-chooser";
 import { ProjectSettings } from "@/features/projects/components/project-settings";
+import { DiscussionDrawer } from "@/features/collaboration/components/discussion-drawer";
 import { Discussion } from "@/features/collaboration/components/discussion";
 import { ActivityFeed } from "@/features/collaboration/components/activity-feed";
 import { commentTarget } from "@/features/collaboration/server/collaboration";
@@ -37,6 +38,7 @@ export default async function ProjectPage({
     historyBefore?: string;
     commentsBefore?: string;
     comment?: string;
+    comments?: string;
     activityBefore?: string;
   }>;
 }) {
@@ -166,6 +168,7 @@ export default async function ProjectPage({
     if (query.activityBefore && kind !== "activityBefore")
       params.set("activityBefore", query.activityBefore);
     if (value) params.set(kind, value);
+    if (kind === "commentsBefore") params.set("comments", "1");
     return projectPageHref(`/projects/${projectId}`, params);
   }
   const activityPanel = (
@@ -214,19 +217,27 @@ export default async function ProjectPage({
       )}
     </>
   );
-  const discussion = (
-    <Discussion
-      readOnly={readOnly}
+  const openComments = query.comment ?? query.commentsBefore ?? query.comments;
+  const discussion = !focusedWork && (
+    <DiscussionDrawer
       key={`${projectId}:${targetStageId ?? "project"}:${targetNodeId ?? "stage"}`}
-      projectId={projectId}
-      target={target}
       label={discussionLabel}
-      comments={comments}
-      userId={person.userId}
-      owner={project.role === "owner"}
-      olderHref={comments.next ? pageHref("commentsBefore", comments.next) : undefined}
-      latestHref={query.commentsBefore || query.comment ? pageHref("commentsBefore") : undefined}
-    />
+      openRequest={openComments}
+      focusComment={query.comment}
+    >
+      <Discussion
+        inDrawer
+        readOnly={readOnly}
+        projectId={projectId}
+        target={target}
+        label={discussionLabel}
+        comments={comments}
+        userId={person.userId}
+        owner={project.role === "owner"}
+        olderHref={comments.next ? pageHref("commentsBefore", comments.next) : undefined}
+        latestHref={query.commentsBefore || query.comment ? pageHref("commentsBefore") : undefined}
+      />
+    </DiscussionDrawer>
   );
   return (
     <Workspace id="main" variant="project">
@@ -255,13 +266,49 @@ export default async function ProjectPage({
         >
           {project.description}
         </p>
-        <Link
-          prefetch={false}
-          className="text-sm underline"
-          href={`/projects/${projectId}/context`}
-        >
-          {t("Project context")}
-        </Link>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <Link prefetch={false} className="underline" href={`/projects/${projectId}/context`}>
+            {t("Project context")}
+          </Link>
+          {(isTestsView || isActivityView) && (
+            <Link
+              className="underline"
+              href={projectPageHref(`/projects/${projectId}`, {
+                stage: query.stage,
+                node: query.node,
+              })}
+            >
+              {t("Project flow")}
+            </Link>
+          )}
+          {!isTestsView && (
+            <Link
+              prefetch={false}
+              className="text-muted! hover:text-ink!"
+              href={projectPageHref(`/projects/${projectId}`, {
+                view: "lab",
+                stage: query.stage,
+                node: query.node,
+              })}
+            >
+              {t("Lab")}
+            </Link>
+          )}
+          {!isActivityView && (
+            <Link
+              prefetch={false}
+              className="text-muted! hover:text-ink!"
+              href={projectPageHref(`/projects/${projectId}`, {
+                view: "activity",
+                stage: query.stage,
+                node: query.node,
+              })}
+            >
+              {t("Activity")}
+            </Link>
+          )}
+          <div className="ml-auto">{discussion}</div>
+        </div>
       </PageHeading>
       {guidance ? (
         <Journey
@@ -278,7 +325,6 @@ export default async function ProjectPage({
           hasOlderHistory={history.length > 25}
           names={contributorNames}
           sidebar={sidebar}
-          discussion={discussion}
           tasks={taskPanel}
           artifacts={artifactLibrary}
           tests={tests}
@@ -287,7 +333,7 @@ export default async function ProjectPage({
       ) : (
         <div
           className={[
-            "workspace-columns project-capture-workspace has-discussion [&_>_.project-discussion-column_>_.discussion]:mt-0 grid w-full max-w-full grid-cols-1 min-[701px]:grid-cols-12 gap-3 lg:compact:gap-3 items-start",
+            "workspace-columns project-capture-workspace grid w-full max-w-full grid-cols-1 min-[701px]:grid-cols-12 gap-3 lg:compact:gap-3 items-stretch",
             focusedWork && "[&_.project-working-column]:col-span-full!",
           ]
             .filter(Boolean)
@@ -313,22 +359,9 @@ export default async function ProjectPage({
             </ProjectWork>
           </div>
           {!focusedWork && (
-            <>
-              <div
-                className={
-                  "project-discussion-column min-w-0 max-w-full col-span-full col-start-1 row-start-2 min-[701px]:col-span-8 min-[1280px]:col-span-10"
-                }
-              >
-                {discussion}
-              </div>
-              <div
-                className={
-                  "project-sidebar grid gap-2 min-w-0 max-w-full overflow-hidden content-start [&_.project-settings]:mb-0 col-span-1 col-start-1 row-start-3 min-[701px]:row-span-2 min-[701px]:col-span-4 min-[701px]:col-start-9 min-[701px]:row-start-1 min-[1280px]:col-span-2 min-[1280px]:col-start-11"
-                }
-              >
-                {sidebar}
-              </div>
-            </>
+            <div className="project-sidebar grid content-start gap-2 min-w-0 max-w-full overflow-hidden [&_.project-settings]:mb-0 col-span-1 col-start-1 row-start-2 min-[701px]:col-span-4 min-[701px]:col-start-9 min-[701px]:row-start-1 min-[1280px]:col-span-2 min-[1280px]:col-start-11">
+              {sidebar}
+            </div>
           )}
         </div>
       )}

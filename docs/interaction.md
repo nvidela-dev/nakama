@@ -62,6 +62,12 @@ Administration shows the allowed-email list and a separate Access requests secti
 
 Signup begins with an email-only step. Allowed emails continue to Clerk signup; others receive a saved-request confirmation and remain unable to sign up until explicitly approved. The access-required page offers the same request form for people reaching a private route without admission. Requests do not notify the submitted email address.
 
+## Exploration workspace and comments — 2026-12-01
+
+Project Flow and Artifacts stretch alongside the right sidebar on desktop and stack above it on phones. The tab row is limited to Project Flow, To-do and Artifacts; Lab and Activity remain available from the project header and retain their direct links. To-do still opens full width.
+
+The project header's comments icon opens a right-side drawer, full width on small phones, with the appropriate exploration, stage, question, or artifact discussion. The drawer closes with Escape or its close button and preserves an unsent draft until the discussion scope changes. Notifications and comment pagination open the drawer at the relevant thread. Existing task discussion links keep their standalone view. This supersedes the older discussion layout below.
+
 ## Contextual discussion and activity — 2026-10-22
 
 The working column shows a Discussion section below the overview, expanded stage, or open question. Its heading identifies the exact target; changing scope changes the thread. Comments display author, original time, edited status, and former-member attribution. Authors can edit/remove; owners can moderate. Deletion requires a separate confirmation and leaves a visible marker. Errors announce without clearing drafts. HTTP(S) links open safely; arbitrary HTML/Markdown is displayed as plain text. Comments remain separate from answers and agreed decisions.

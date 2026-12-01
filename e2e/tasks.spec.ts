@@ -70,30 +70,18 @@ test("browser tasks, explicit subtree operations, conflicts, and preserved guide
   fixtureId = path.split("/").at(-1);
   await page.goto("/projects");
   await page.setViewportSize({ width: 1800, height: 1000 });
-  const grid = page.locator(".project-list").filter({ hasText: fixtureName });
-  await expect(grid).toBeVisible();
-  expect(
-    await grid.evaluate((el) => {
-      const styles = getComputedStyle(el);
-      return (
-        styles.gridTemplateColumns.split(" ").length ===
-        Math.max(
-          1,
-          Math.floor(
-            (el.clientWidth + parseFloat(styles.columnGap)) / (300 + parseFloat(styles.columnGap)),
-          ),
-        )
-      );
-    }),
-  ).toBe(true);
+  await expect(
+    page.getByRole("table", { name: "Explorations" }).getByRole("link", { name: fixtureName }),
+  ).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(path);
-  await page.getByRole("tab", { name: "Activity", exact: true }).click();
+  await page.getByRole("link", { name: "Activity", exact: true }).click();
   await expect(page.locator(".activity-list")).toContainText("created the project");
   await expect(page.getByRole("button", { name: "New Exploration", exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Project flow", exact: true }).click();
   await page.getByRole("tab", { name: "To-do", exact: true }).click();
   const list = page.getByRole("region", { name: "Project to-do list" });
-  await expect(page.locator(".project-discussion-column")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Open comments" })).toHaveCount(0);
   await expect(page.locator(".project-sidebar")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Experiment cycle", exact: true })).toHaveCount(0);
   await taskView(list, "list");
@@ -193,12 +181,8 @@ test("browser tasks, explicit subtree operations, conflicts, and preserved guide
   await expect(page.locator(".journey table tbody tr")).toHaveCount(5);
   for (const width of [1440, 2048, 390]) {
     await page.setViewportSize({ width, height: 1000 });
-    const workspace = await page.locator(".workspace-columns").boundingBox();
-    const discussion = await page.locator(".project-discussion-column").boundingBox();
-    const work = await page.locator(".project-working-column").boundingBox();
-    expect(Math.abs(discussion!.x - workspace!.x)).toBeLessThan(1);
-    expect(Math.abs(discussion!.width - work!.width)).toBeLessThan(1);
-    expect(discussion!.y).toBeGreaterThanOrEqual(work!.y + work!.height);
+    await expect(page.getByRole("button", { name: "Open comments" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: /Comments/ })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
       false,
     );
@@ -212,21 +196,22 @@ test("browser tasks, explicit subtree operations, conflicts, and preserved guide
   await page.getByLabel("Your answer, learning, or uncertainty").fill("Unsaved guided draft");
   await page.getByRole("tab", { name: "To-do", exact: true }).click();
   await expect(list.getByRole("button", { name: "Independent task", exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: "Lab", exact: true }).click();
-  const tests = page.getByRole("tabpanel", { name: "Lab", exact: true });
+  await page.getByRole("link", { name: "Lab", exact: true }).click();
+  const tests = page.locator(".project-working-column");
   await expect(tests.getByRole("heading", { name: "Lab", exact: true })).toBeVisible();
   await tests.getByRole("button", { name: "New experiment" }).click();
   await tests
     .getByLabel("Claim · what do you want to learn?", { exact: true })
     .fill("Keep this test-plan draft across tabs");
+  await page.getByRole("link", { name: "Project flow", exact: true }).click();
   await page.getByRole("tab", { name: "To-do", exact: true }).click();
-  await expect(page.locator(".project-discussion-column")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Open comments" })).toHaveCount(0);
   await expect(page.locator(".project-sidebar")).toHaveCount(0);
-  await page.getByRole("tab", { name: "Lab", exact: true }).click();
+  await page.getByRole("link", { name: "Lab", exact: true }).click();
   await expect(tests.getByLabel("Claim · what do you want to learn?", { exact: true })).toHaveValue(
     "Keep this test-plan draft across tabs",
   );
-  await page.getByRole("tab", { name: "Project flow", exact: true }).click();
+  await page.getByRole("link", { name: "Project flow", exact: true }).click();
   await expect(page.getByLabel("Your answer, learning, or uncertainty")).toHaveValue(
     "Unsaved guided draft",
   );

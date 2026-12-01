@@ -18,6 +18,40 @@ test("dialog traps focus, closes with Escape and restores its trigger", async ({
   await expect(dialog).not.toBeVisible();
   await expect(trigger).toBeFocused();
 });
+for (const width of [320, 1440]) {
+  test(`comments open in a right-side drawer, retain drafts and restore focus at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 760 });
+    await story(page, "collaboration-discussion-drawer--stage");
+    const open = page.getByRole("button", { name: "Open comments" });
+    const drawer = page.getByRole("dialog", { name: "Comments · Game concept" });
+    await expect(drawer).toBeHidden();
+    await open.click();
+    await expect(drawer).toBeVisible();
+    const bounds = (await drawer.boundingBox())!;
+    expect(Math.abs(bounds.x + bounds.width - width)).toBeLessThan(1);
+    expect(bounds.height).toBe(760);
+    expect(bounds.width).toBeLessThanOrEqual(width);
+    await expect(drawer.getByRole("button", { name: "Close comments" })).toBeFocused();
+    await drawer.getByLabel("Add a comment").fill("Unsent idea");
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(open).toBeFocused();
+    await open.click();
+    await expect(drawer.getByLabel("Add a comment")).toHaveValue("Unsent idea");
+    const a11y = await new AxeBuilder({ page }).include("dialog[open]").analyze();
+    expect(a11y.violations).toEqual([]);
+  });
+}
+
+test("a comment notification opens the drawer at the referenced comment", async ({ page }) => {
+  await story(page, "collaboration-discussion-drawer--notification");
+  const drawer = page.getByRole("dialog", { name: "Comments · Core loop" });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByText("Earlier comment")).toBeInViewport();
+});
+
 test("the pending spinner keeps the button's accessible name", async ({ page }) => {
   await story(page, "ui-button--pending");
   const save = page.getByRole("button", { name: "Saving…", exact: true });

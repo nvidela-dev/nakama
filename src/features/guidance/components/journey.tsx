@@ -51,7 +51,6 @@ export function Journey({
   historyBefore,
   names = {},
   sidebar,
-  discussion,
   tasks,
   artifacts,
   tests,
@@ -70,7 +69,6 @@ export function Journey({
   historyBefore?: string | undefined;
   names?: Record<string, string>;
   sidebar?: React.ReactNode;
-  discussion?: React.ReactNode;
   tasks?: React.ReactNode;
   artifacts?: React.ReactNode;
   tests?: React.ReactNode;
@@ -128,9 +126,9 @@ export function Journey({
   return (
     <div
       className={[
-        `workspace-columns journey-workspace${discussion ? " has-discussion" : ""}`,
+        "workspace-columns journey-workspace",
         wideWork && "[&_.project-working-column]:col-span-full!",
-        "grid w-full max-w-full grid-cols-1 min-[701px]:grid-cols-12 gap-3 lg:compact:gap-3 items-start",
+        "grid w-full max-w-full grid-cols-1 min-[701px]:grid-cols-12 gap-3 lg:compact:gap-3 items-stretch",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -279,19 +277,10 @@ export function Journey({
           </section>
         </ProjectWork>
       </div>
-      {!wideWork && discussion && (
-        <div
-          className={
-            "project-discussion-column min-w-0 max-w-full col-span-full col-start-1 row-start-2 min-[701px]:col-span-8 min-[1280px]:col-span-10 [&_>_.discussion]:mt-0"
-          }
-        >
-          {discussion}
-        </div>
-      )}
       {!wideWork && (
         <div
           className={[
-            "project-sidebar grid gap-2 min-w-0 max-w-full overflow-hidden content-start [&_.project-settings]:mb-0 col-span-1 col-start-1 row-start-3 min-[701px]:row-span-2 min-[701px]:col-span-4 min-[701px]:col-start-9 min-[701px]:row-start-1 min-[1280px]:col-span-2 min-[1280px]:col-start-11",
+            "project-sidebar grid gap-2 min-w-0 max-w-full overflow-hidden content-start [&_.project-settings]:mb-0 col-span-1 col-start-1 row-start-2 min-[701px]:col-span-4 min-[701px]:col-start-9 min-[701px]:row-start-1 min-[1280px]:col-span-2 min-[1280px]:col-start-11",
           ]
             .filter(Boolean)
             .join(" ")}

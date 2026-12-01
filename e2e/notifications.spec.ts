@@ -120,24 +120,11 @@ test("bell preserves unread state until explicit read or visible discussion, wit
       )
       .toBe(1);
     await page.setViewportSize({ width: 1440, height: 900 });
-    const positions = await page.locator(".workspace-columns").evaluate((el) =>
-      [...el.children]
-        .filter((e) =>
-          e.matches(".project-working-column,.project-discussion-column,.project-sidebar"),
-        )
-        .map((e) => ({
-          className: e.className,
-          x: e.getBoundingClientRect().x,
-          y: e.getBoundingClientRect().y,
-          width: e.getBoundingClientRect().width,
-          bottom: e.getBoundingClientRect().bottom,
-        })),
-    );
-    const discussionPosition = positions.find((e) => e.className.includes("discussion"))!;
-    const workingPosition = positions.find((e) => e.className.includes("working"))!;
-    expect(discussionPosition.x).toBe(workingPosition.x);
-    expect(Math.abs(discussionPosition.width - workingPosition.width)).toBeLessThan(1);
-    expect(discussionPosition.y).toBeGreaterThanOrEqual(workingPosition.bottom);
+    const drawer = page.getByRole("dialog", { name: /Comments/ });
+    await expect(drawer).toBeVisible();
+    const bounds = (await drawer.boundingBox())!;
+    expect(Math.abs(bounds.x + bounds.width - 1440)).toBeLessThan(1);
+    await page.getByRole("button", { name: "Close comments", exact: true }).click();
     const taskComment = await comments.post(
       friend,
       id,
