@@ -66,12 +66,20 @@ test("live lab database target and availability", async ({ page }) => {
     const sidebar = page.locator(".project-sidebar");
     const linear = sidebar.locator(".project-linear-panel");
     await expect(linear).toHaveCount(1);
+    const projectCard = page.locator(".project-working-column");
+    await expect(page.getByRole("link", { name: "Back to My Projects" })).toHaveAttribute(
+      "href",
+      "/projects",
+    );
     await expect(
-      page.locator(".page-heading").getByRole("link", { name: "Project context" }),
+      projectCard.getByRole("heading", { name: fixtureName, exact: true }),
     ).toBeVisible();
-    await expect(
-      page.locator(".page-heading").getByText("Link Linear project", { exact: true }),
-    ).toHaveCount(0);
+    await expect(projectCard.getByText("Disposable experiment verification.")).toBeVisible();
+    for (const label of ["← Your projects", "Project context", "Lab", "Activity"]) {
+      await expect(
+        page.getByRole("main").getByRole("link", { name: label, exact: true }),
+      ).toHaveCount(0);
+    }
     await page.setViewportSize({ width: 390, height: 844 });
     await linear.getByText("Link Linear project", { exact: true }).click();
     await expect(linear.getByLabel("Linear project URL")).toBeVisible();
@@ -105,7 +113,7 @@ test("live lab database target and availability", async ({ page }) => {
     await page.getByRole("button", { name: "Save Linear link" }).click();
     await expect(link).toHaveCount(0);
     const projectUrl = page.url();
-    await page.getByRole("link", { name: "Project context", exact: true }).click();
+    await page.goto(`/projects/${fixtureId}/context`);
     await expect(page.locator("pre")).toContainText(fixtureName);
     const download = page.getByRole("link", { name: "Download Markdown" });
     const url = await download.getAttribute("href");
@@ -186,7 +194,7 @@ test("live lab database target and availability", async ({ page }) => {
     await page.getByRole("link", { name: "#1", exact: true }).click();
     await page.reload();
     await expect(page.locator("#revision-1")).toContainText("The first trial was inconclusive.");
-    await page.getByRole("link", { name: "Lab", exact: true }).click();
+    await page.goto(`/projects/${fixtureId}?view=lab`);
     await expect(page.getByRole("combobox", { name: "Experiment stage", exact: true })).toHaveValue(
       "run",
     );

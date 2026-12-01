@@ -173,13 +173,13 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
     .click();
   await expect(page.locator(".comment-item")).toContainText("Comment removed.");
   await page.getByRole("button", { name: "Close comments", exact: true }).click();
-  await page.getByRole("link", { name: "Activity", exact: true }).click();
+  await page.goto(`${path}?view=activity`);
   await expect(page.locator(".activity-list")).toContainText("moderated a comment");
   await expect(page.locator(".activity-list")).toContainText("edited a comment");
   await expect(page.locator(".activity-list")).not.toContainText("Newer saved version");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
-  await page.getByRole("link", { name: "Project flow", exact: true }).click();
+  await page.goto(path);
   await switchLanguage(page, "es");
   await page.getByRole("button", { name: "Abrir comentarios", exact: true }).click();
   await expect(page.getByRole("dialog", { name: /Comentarios/ })).toBeVisible();
@@ -221,7 +221,7 @@ test("two-person scoped comments, conflict handling, moderation, activity, and r
     friend.getByRole("heading", { name: "This project isn't available." }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("link", { name: "Activity", exact: true }).click();
+  await page.goto(`${path}?view=activity`);
   await expect(page.locator(".activity-list")).toContainText("Former member");
   await context.unrouteAll({ behavior: "wait" });
   await context.close();

@@ -13,12 +13,14 @@ function VisitedPanel({ children }: { children: ReactNode }) {
 }
 export function ProjectWork({
   children,
+  heading,
   tasks,
   artifacts,
   tests,
   activity,
 }: {
   children: ReactNode;
+  heading?: ReactNode;
   tasks?: ReactNode;
   artifacts?: ReactNode;
   tests?: ReactNode;
@@ -51,7 +53,13 @@ export function ProjectWork({
     params.delete("activityBefore");
     router.replace(`${path}${params.size ? `?${params}` : ""}`, { scroll: false });
   }
-  if (tasks === undefined) return <>{children}</>;
+  if (tasks === undefined)
+    return (
+      <>
+        {heading}
+        {children}
+      </>
+    );
   const items: { value: View; label: string; content: ReactNode }[] = [
     { value: "steps", label: t("Project flow"), content: children },
     { value: "tasks", label: t("To-do"), content: <VisitedPanel>{tasks}</VisitedPanel> },
@@ -65,8 +73,15 @@ export function ProjectWork({
   return (
     <>
       <div hidden={isLab || isActivity}>
-        <Tabs items={items} value={active} onChange={select} label={t("Project workspace")} />
+        <Tabs
+          items={items}
+          value={active}
+          onChange={select}
+          label={t("Project workspace")}
+          afterTabBar={isLab || isActivity ? undefined : heading}
+        />
       </div>
+      {(isLab || isActivity) && heading}
       <div hidden={!isLab}>
         <VisitedPanel>{isLab ? tests : undefined}</VisitedPanel>
       </div>

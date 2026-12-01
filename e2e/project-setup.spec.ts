@@ -91,6 +91,21 @@ test("single-button project setup, compact type grid, retained drafts, atomic se
   await expect(dialog.getByLabel("Project name", { exact: true })).toHaveValue(name);
   await dialog.getByRole("button", { name: "Create project", exact: true }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  const workCard = page.locator(".project-working-column");
+  await expect(workCard.getByRole("tablist")).toBeVisible();
+  await expect(workCard.getByRole("heading", { name, exact: true })).toBeVisible();
+  expect(
+    await workCard.evaluate((element) => {
+      const tabs = element.querySelector('[role="tablist"]');
+      const heading = element.querySelector("h1");
+      return !!(
+        tabs &&
+        heading &&
+        tabs.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING
+      );
+    }),
+  ).toBe(true);
+  await expect(workCard.getByRole("link", { name: /^Comments for / })).toHaveCount(0);
   await expect(page.locator(".journey > table > tbody > tr[data-stage]")).toHaveCount(5);
   await expect(page.locator(".journey > table > tbody > tr[data-stage]").first()).toContainText(
     "100%",
@@ -104,7 +119,7 @@ test("single-button project setup, compact type grid, retained drafts, atomic se
   await board.getByLabel("Board template").selectOption("build_sprint");
   await board.getByRole("button", { name: "Save milestone" }).click();
   await expect(board).toHaveCount(0);
-  await page.getByRole("link", { name: "Lab", exact: true }).click();
+  await page.goto(`${new URL(page.url()).pathname}?view=lab`);
   await page.getByRole("button", { name: "New experiment" }).click();
   await expect(page.getByLabel("Budget and action limits", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Related question", { exact: true })).toHaveCount(0);

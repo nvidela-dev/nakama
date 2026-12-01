@@ -60,19 +60,6 @@ export function StageTable({
                       <Icon name={expanded ? "chevronDown" : "chevronRight"} />
                       <span className="min-w-0 wrap-anywhere">{label}</span>
                     </Button>
-                    <Link
-                      href={projectPageHref(
-                        base,
-                        new URLSearchParams({ stage: stage.id, comments: "1" }),
-                      )}
-                      prefetch={false}
-                      scroll={false}
-                      title={t("Comments for {stage}", { stage: label })}
-                      aria-label={t("Comments for {stage}", { stage: label })}
-                      className="inline-grid size-8 shrink-0 place-items-center rounded text-muted! hover:text-ink! focus-visible:outline-2 focus-visible:outline-lime pointer-coarse:size-11 max-[700px]:size-11"
-                    >
-                      <Icon name="discussion" />
-                    </Link>
                   </div>
                 ) : (
                   <Link

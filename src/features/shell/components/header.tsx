@@ -4,23 +4,12 @@ import { NotificationBell } from "@/features/notifications/components/notificati
 import { ThemeSwitcher } from "@/features/preferences/components/theme-switcher";
 import { LanguageSwitcher } from "@/features/preferences/components/language-switcher";
 import { WaveMark } from "@/shared/ui/wave-mark";
-import { Suspense } from "react";
-import { getLocale, getT } from "@/shared/i18n/server";
+import { getT } from "@/shared/i18n/server";
 import type { StyleTheme } from "@/shared/ui/style-theme";
 import Link from "next/link";
 import { Show, SignInButton, UserButton } from "@clerk/nextjs";
 import { authConfigured, currentIsAdmin } from "@/features/access/server/auth";
-import { loadWorkspaceMetrics } from "../server/home-activity";
-import { HeaderIndicators } from "./header-indicators";
 import { MobileSidebar } from "./workspace-sidebar";
-
-async function WorkspaceIndicatorSlot() {
-  const [metrics, locale] = await Promise.all([
-    loadWorkspaceMetrics().catch(() => null),
-    getLocale(),
-  ]);
-  return <HeaderIndicators metrics={metrics} locale={locale} />;
-}
 
 export async function Header({ theme }: { theme: StyleTheme }) {
   const [t, owner] = await Promise.all([getT(), currentIsAdmin()]);
@@ -69,9 +58,6 @@ export async function Header({ theme }: { theme: StyleTheme }) {
       {authConfigured() && (
         <div className="col-start-2 row-start-1 flex min-h-11 shrink-0 items-center justify-end gap-0.5 text-xs min-[600px]:col-start-3 sm:gap-2">
           <Show when="signed-in">
-            <Suspense fallback={null}>
-              <WorkspaceIndicatorSlot />
-            </Suspense>
             <NotificationBell />
             <div className="grid size-11 place-items-center">
               <UserButton

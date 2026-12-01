@@ -51,6 +51,7 @@ export function Journey({
   historyBefore,
   names = {},
   sidebar,
+  heading,
   tasks,
   artifacts,
   tests,
@@ -69,6 +70,7 @@ export function Journey({
   historyBefore?: string | undefined;
   names?: Record<string, string>;
   sidebar?: React.ReactNode;
+  heading?: React.ReactNode;
   tasks?: React.ReactNode;
   artifacts?: React.ReactNode;
   tests?: React.ReactNode;
@@ -238,6 +240,7 @@ export function Journey({
       >
         <ProjectWork
           key={projectId}
+          heading={heading}
           tasks={tasks}
           artifacts={artifacts}
           tests={tests}
@@ -245,7 +248,7 @@ export function Journey({
         >
           <section className="journey min-w-0">
             <header className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <h2 className="text-base font-semibold">{t("Project stages")}</h2>
+              <h2 className="text-sm font-semibold">{t("Project stages")}</h2>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <Button
                   variant="ghost"

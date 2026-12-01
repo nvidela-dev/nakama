@@ -1,7 +1,9 @@
 import { projectPageHref } from "@/shared/navigation/project-href";
 import { ProjectMembersPanel } from "./project-members-panel";
 import { LinearProject } from "@/features/projects/components/linear-project";
-import { PageHeading, Workspace } from "@/shared/ui/workspace-layout";
+import { WorkspaceTableCount, workspaceRegisterLayout } from "@/shared/ui/workspace-table";
+import { Icon } from "@/shared/ui/icon";
+import Link from "next/link";
 import { loadWorkspace } from "./workspace";
 import { ProjectTests } from "@/features/experiments/components/project-tests";
 import { experimentPrompts } from "@/features/experiments/flow-prompts";
@@ -13,7 +15,6 @@ import { ProjectTasks } from "@/features/tasks/components/project-tasks";
 import { ProjectWork } from "@/shared/navigation/project-work";
 import { translator } from "@/shared/i18n/index";
 import { getLocale } from "@/shared/i18n/server";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { actor } from "@/features/access/server/auth";
 import { database } from "@/server/database/db";
@@ -239,77 +240,36 @@ export default async function ProjectPage({
       />
     </DiscussionDrawer>
   );
-  return (
-    <Workspace id="main" variant="project">
-      <PageHeading compact>
-        <div className={"project-heading-line flex items-center gap-3 flex-wrap"}>
-          <Link
-            className={"back-link text-[13px] text-muted m-0 shrink-0"}
-            href={project.archived ? "/projects?view=archived" : "/projects"}
-          >
-            {project.archived ? `← ${t("Archived projects")}` : t("← Your projects")}
-          </Link>
-          <h1
-            className={
-              "font-sans tracking-[-0.045em] text-[26px] font-medium max-w-212.5 wrap-anywhere max-[700px]:text-[23px] lg:compact:text-[24px] lg:compact:leading-[1.15] lg:compact:max-w-none lg:compact:my-0 lg:compact:mx-0 lg:compact:tracking-[-1px] m-0 min-w-0"
-            }
-          >
+  const projectHeading = (
+    <header className="mb-3 flex min-w-0 items-start justify-between gap-3 border-b border-line px-1 pt-2 pb-4">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h1 className="m-0 min-w-0 text-xl leading-tight font-semibold tracking-tight wrap-anywhere sm:text-2xl">
             {project.name}
           </h1>
-          {readOnly && <span className="text-sm text-muted">{t("Viewer · Read-only")}</span>}
-          {project.archived && <span className="text-sm text-muted">{t("Archived")}</span>}
+          {readOnly && <span className="text-xs text-muted">{t("Viewer · Read-only")}</span>}
+          {project.archived && <span className="text-xs text-muted">{t("Archived")}</span>}
         </div>
-        <p
-          className={
-            "preserve-lines mb-[1em] mt-0 whitespace-pre-wrap wrap-anywhere text-muted max-w-175 lg:compact:max-w-none lg:compact:mt-1 lg:compact:mx-0 lg:compact:mb-0 lg:compact:text-[13px] lg:compact:leading-[1.5]"
-          }
+        {project.description && (
+          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-muted">
+            {project.description}
+          </p>
+        )}
+      </div>
+      {discussion && <div className="shrink-0">{discussion}</div>}
+    </header>
+  );
+  return (
+    <main id="main" className={workspaceRegisterLayout}>
+      <WorkspaceTableCount>
+        <Link
+          href={project.archived ? "/projects?view=archived" : "/projects"}
+          className="inline-flex items-center gap-1.5 rounded-sm text-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-solar"
         >
-          {project.description}
-        </p>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <Link prefetch={false} className="underline" href={`/projects/${projectId}/context`}>
-            {t("Project context")}
-          </Link>
-          {(isTestsView || isActivityView) && (
-            <Link
-              className="underline"
-              href={projectPageHref(`/projects/${projectId}`, {
-                stage: query.stage,
-                node: query.node,
-              })}
-            >
-              {t("Project flow")}
-            </Link>
-          )}
-          {!isTestsView && (
-            <Link
-              prefetch={false}
-              className="text-muted! hover:text-ink!"
-              href={projectPageHref(`/projects/${projectId}`, {
-                view: "lab",
-                stage: query.stage,
-                node: query.node,
-              })}
-            >
-              {t("Lab")}
-            </Link>
-          )}
-          {!isActivityView && (
-            <Link
-              prefetch={false}
-              className="text-muted! hover:text-ink!"
-              href={projectPageHref(`/projects/${projectId}`, {
-                view: "activity",
-                stage: query.stage,
-                node: query.node,
-              })}
-            >
-              {t("Activity")}
-            </Link>
-          )}
-          <div className="ml-auto">{discussion}</div>
-        </div>
-      </PageHeading>
+          <Icon name="arrowLeft" size={14} />
+          {t("Back to My Projects")}
+        </Link>
+      </WorkspaceTableCount>
       {guidance ? (
         <Journey
           allQuestions={query.view === "questions"}
@@ -325,6 +285,7 @@ export default async function ProjectPage({
           hasOlderHistory={history.length > 25}
           names={contributorNames}
           sidebar={sidebar}
+          heading={projectHeading}
           tasks={taskPanel}
           artifacts={artifactLibrary}
           tests={tests}
@@ -346,6 +307,7 @@ export default async function ProjectPage({
           >
             <ProjectWork
               key={projectId}
+              heading={projectHeading}
               tasks={taskPanel}
               artifacts={artifactLibrary}
               tests={tests}
@@ -365,6 +327,6 @@ export default async function ProjectPage({
           )}
         </div>
       )}
-    </Workspace>
+    </main>
   );
 }

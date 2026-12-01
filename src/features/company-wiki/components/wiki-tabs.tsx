@@ -17,7 +17,7 @@ export function WikiTabs({
   return (
     <selectTab.Provider value={setActive}>
       <div className="mt-4 min-w-0">
-        <Tabs items={items} value={active} onChange={setActive} label={label} />
+        <Tabs items={items} value={active} onChange={setActive} label={label} placement="start" />
       </div>
     </selectTab.Provider>
   );

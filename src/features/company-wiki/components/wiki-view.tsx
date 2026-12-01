@@ -180,12 +180,12 @@ export function WikiView({ wiki, locale }: { wiki: CompanyWiki | null; locale: L
               value: "wiki-overview",
               label: (
                 <span className="flex items-center gap-1.5">
-                  <Icon name="overview" size={14} /> {t("Overview")}
+                  <Icon name="overview" size={14} className="shrink-0" /> {t("Overview")}
                 </span>
               ),
               content: (
                 <>
-                  <dl className="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:auto-cols-fr md:grid-flow-col md:grid-cols-none">
+                  <dl className="mt-2 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 md:auto-cols-fr md:grid-flow-col md:grid-cols-none">
                     {wiki.highlights.map(({ label, text }) => (
                       <div key={label} className="min-w-0 bg-panel p-4">
                         <dt className="text-xs font-semibold text-muted">{label}</dt>
@@ -203,7 +203,7 @@ export function WikiView({ wiki, locale }: { wiki: CompanyWiki | null; locale: L
               value: id,
               label: (
                 <span className="flex items-center gap-1.5">
-                  <Icon name={sectionIcons[id] ?? "wiki"} size={14} /> {title}
+                  <Icon name={sectionIcons[id] ?? "wiki"} size={14} className="shrink-0" /> {title}
                 </span>
               ),
               content: (

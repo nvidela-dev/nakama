@@ -75,10 +75,10 @@ test("browser tasks, explicit subtree operations, conflicts, and preserved guide
   ).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(path);
-  await page.getByRole("link", { name: "Activity", exact: true }).click();
+  await page.goto(`${path}?view=activity`);
   await expect(page.locator(".activity-list")).toContainText("created the project");
   await expect(page.getByRole("button", { name: "New Exploration", exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "Project flow", exact: true }).click();
+  await page.goto(path);
   await page.getByRole("tab", { name: "To-do", exact: true }).click();
   const list = page.getByRole("region", { name: "Project to-do list" });
   await expect(page.getByRole("button", { name: "Open comments" })).toHaveCount(0);
@@ -196,22 +196,7 @@ test("browser tasks, explicit subtree operations, conflicts, and preserved guide
   await page.getByLabel("Your answer, learning, or uncertainty").fill("Unsaved guided draft");
   await page.getByRole("tab", { name: "To-do", exact: true }).click();
   await expect(list.getByRole("button", { name: "Independent task", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Lab", exact: true }).click();
-  const tests = page.locator(".project-working-column");
-  await expect(tests.getByRole("heading", { name: "Lab", exact: true })).toBeVisible();
-  await tests.getByRole("button", { name: "New experiment" }).click();
-  await tests
-    .getByLabel("Claim · what do you want to learn?", { exact: true })
-    .fill("Keep this test-plan draft across tabs");
-  await page.getByRole("link", { name: "Project flow", exact: true }).click();
-  await page.getByRole("tab", { name: "To-do", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Open comments" })).toHaveCount(0);
-  await expect(page.locator(".project-sidebar")).toHaveCount(0);
-  await page.getByRole("link", { name: "Lab", exact: true }).click();
-  await expect(tests.getByLabel("Claim · what do you want to learn?", { exact: true })).toHaveValue(
-    "Keep this test-plan draft across tabs",
-  );
-  await page.getByRole("link", { name: "Project flow", exact: true }).click();
+  await page.getByRole("tab", { name: "Project flow", exact: true }).click();
   await expect(page.getByLabel("Your answer, learning, or uncertainty")).toHaveValue(
     "Unsaved guided draft",
   );
