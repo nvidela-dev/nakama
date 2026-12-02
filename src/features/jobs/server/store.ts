@@ -1,4 +1,5 @@
 import { recordEvent } from "./record-event";
+import { readJobHeuristics } from "./heuristics";
 import { z } from "zod";
 import type { Database, Queryable } from "@/server/database/database";
 import { queryRows } from "@/server/database/query";
@@ -51,9 +52,8 @@ export function jobsStore(
  FROM leads l LEFT JOIN nakama_jobs.tracking t ON t.lead_id=l.id AND t.owner_id=$1
  ${workflowReady ? openInterval : ""}
 )`;
-  async function matchesFor(leads: { id: string; title: string }[]) {
+  async function evidenceAndMatchesFor(leads: { id: string; title: string }[]) {
     const result = new Map<string, ResumeMatch>();
-    if (!leads.length) return result;
     const ids = leads.map((lead) => lead.id);
     const [profiles, evidence] = await Promise.all([
       queryRows(
@@ -79,7 +79,11 @@ export function jobsStore(
       );
       result.set(lead.id, resumeMatch(profile, roleText));
     }
-    return result;
+    return { matches: result, evidence, hasProfile: !!profile?.size };
+  }
+  async function matchesFor(leads: { id: string; title: string }[]) {
+    if (!leads.length) return new Map<string, ResumeMatch>();
+    return (await evidenceAndMatchesFor(leads)).matches;
   }
   async function get(tx: Queryable, key: string) {
     if (!id.safeParse(key).success) throw new ProjectError("Role not found.");
@@ -99,6 +103,8 @@ export function jobsStore(
   }
   return {
     workflowReady,
+    heuristics: (from: string, to: string, today = jobDate()) =>
+      readJobHeuristics(db, owner, evidenceAndMatchesFor, from, to, today),
     async browse(filters: JobFilters, today = jobDate()) {
       const { query, availability, employer, contract, startup } = filters;
       const finished = filters.finished === true;

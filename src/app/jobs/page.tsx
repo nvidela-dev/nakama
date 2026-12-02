@@ -1,4 +1,6 @@
 import { MobileLeads } from "@/features/jobs/components/mobile-leads";
+import { JobHeuristicsCharts } from "@/features/jobs/components/job-heuristics-charts";
+import { jobHeuristicsEarliest } from "@/features/jobs/heuristics-model";
 import { RouteTabs } from "@/shared/navigation/route-tabs";
 import { WorkspaceToolbar, workspaceFilterLabel } from "@/shared/navigation/workspace-toolbar";
 import Link from "next/link";
@@ -50,8 +52,14 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     <Suspense
       key={JSON.stringify(Object.entries(params).sort(([a], [b]) => a.localeCompare(b)))}
       fallback={
-        params.role || params.view === "board" || params.view === "finished" ? (
-          <WorkspaceLoading title={t("Job Search")} label={t("Loading…")} />
+        params.role ||
+        params.view === "board" ||
+        params.view === "finished" ||
+        params.view === "heuristics" ? (
+          <WorkspaceLoading
+            title={t(params.view === "heuristics" ? "Job Search Heuristics" : "Job Search")}
+            label={t("Loading…")}
+          />
         ) : (
           <RegisterLoading register="jobs" title={t("Job Search")} label={t("Loading…")} t={t} />
         )
@@ -75,7 +83,8 @@ async function JobsContent({
   const view = pick("view");
   const board = view === "board";
   const finished = view === "finished";
-  const showBacklog = !board && !finished;
+  const heuristics = view === "heuristics";
+  const showBacklog = !board && !finished && !heuristics;
   const finishedStage = finished ? pick("stage") : "";
   const sort: JobSort = pick("sort") === "match" ? "match" : "date";
   const direction = pick("direction") === "asc" ? "asc" : "desc";
@@ -119,6 +128,43 @@ async function JobsContent({
     }
     return "/jobs" + (p.size ? "?" + p.toString() : "");
   }
+  function jobViews() {
+    return (
+      <RouteTabs
+        label={t("Job views")}
+        items={[
+          {
+            href: heuristics ? "/jobs" : path({ view: "", stage: "", page: "" }),
+            label: t("Leads backlog"),
+            icon: "listTree",
+            active: showBacklog,
+          },
+          {
+            href: heuristics
+              ? "/jobs?view=board"
+              : path({ view: "board", found: "", stage: "", page: "" }),
+            label: t("Active roles"),
+            icon: "board",
+            active: board,
+          },
+          {
+            href: heuristics
+              ? "/jobs?view=finished"
+              : path({ view: "finished", found: "", stage: "", page: "" }),
+            label: t("Finished Processes"),
+            icon: "answered",
+            active: finished,
+          },
+          {
+            href: "/jobs?view=heuristics",
+            label: t("Job Search Heuristics"),
+            icon: "overview",
+            active: heuristics,
+          },
+        ]}
+      />
+    );
+  }
   function sortableHeader(key: JobSort, label: string, className: string) {
     const active = sort === key;
     const ascendingNext = active && direction === "desc";
@@ -138,6 +184,74 @@ async function JobsContent({
           <span aria-hidden="true">{active ? (direction === "asc" ? "↑" : "↓") : "↕"}</span>
         </Link>
       </th>
+    );
+  }
+  if (heuristics) {
+    const [report, locale] = await Promise.all([
+      jobs.heuristics(pick("from"), pick("to"), jobDate()),
+      getLocale(),
+    ]);
+    return (
+      <main id="main" className={workspaceRegisterLayout}>
+        <h1 className="text-xl font-semibold">{t("Job Search Heuristics")}</h1>
+        <WorkspaceToolbar
+          label={t("Heuristics dates")}
+          action="/jobs"
+          applyLabel={t("Apply date range")}
+          clear={
+            pick("from") || pick("to")
+              ? { href: "/jobs?view=heuristics", label: t("Reset date range") }
+              : undefined
+          }
+          views={jobViews()}
+        >
+          <input type="hidden" name="view" value="heuristics" />
+          <label className={workspaceFilterLabel}>
+            {t("From date")}
+            <Input
+              type="date"
+              name="from"
+              min={jobHeuristicsEarliest}
+              max={report.range.today}
+              defaultValue={report.range.from}
+              required
+            />
+          </label>
+          <label className={workspaceFilterLabel}>
+            {t("Through date")}
+            <Input
+              type="date"
+              name="to"
+              min={jobHeuristicsEarliest}
+              max={report.range.today}
+              defaultValue={report.range.to}
+              required
+            />
+          </label>
+        </WorkspaceToolbar>
+        <div className="grid gap-1 text-sm text-muted">
+          <p>{t("{count} unique jobs found in this range", { count: report.total })}</p>
+          <p>
+            {t(
+              "Weeks start Monday in Montevideo. Dates expand to include their selected weeks (through today), up to 104 weeks.",
+            )}
+          </p>
+          {report.undated > 0 && (
+            <p>
+              {t("{count} jobs without a discovery date are not charted.", {
+                count: report.undated,
+              })}
+            </p>
+          )}
+          {!report.hasProfile && <p>{t("Add résumé skills to see match percentages.")}</p>}
+          {report.total === 0 && <p>{t("No dated jobs were found in this range.")}</p>}
+        </div>
+        <JobHeuristicsCharts
+          weeks={report.weeks}
+          technologies={report.technologies}
+          locale={locale}
+        />
+      </main>
     );
   }
   if (pick("role")) {
@@ -219,31 +333,7 @@ async function JobsContent({
               }
             : undefined
         }
-        views={
-          <RouteTabs
-            label={t("Job views")}
-            items={[
-              {
-                href: path({ view: "", stage: "", page: "" }),
-                label: t("Leads backlog"),
-                icon: "listTree",
-                active: showBacklog,
-              },
-              {
-                href: path({ view: "board", found: "", stage: "", page: "" }),
-                label: t("Active roles"),
-                icon: "board",
-                active: board,
-              },
-              {
-                href: path({ view: "finished", found: "", stage: "", page: "" }),
-                label: t("Finished Processes"),
-                icon: "answered",
-                active: finished,
-              },
-            ]}
-          />
-        }
+        views={jobViews()}
         actions={
           <ToolbarDialog label="Add job lead" icon="plus">
             <div className="mt-3">

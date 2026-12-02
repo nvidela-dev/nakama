@@ -124,7 +124,8 @@ export function architectureViolations(
       if (
         (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
         node.tagName.getText(tree) === "svg" &&
-        file !== "src/shared/ui/wave-mark.tsx"
+        file !== "src/shared/ui/wave-mark.tsx" &&
+        file !== "src/shared/ui/data-plot.tsx"
       )
         errors.add(`${file}: use the shared icon catalog instead of drawing interface SVGs`);
       ts.forEachChild(node, visit);
