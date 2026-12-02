@@ -52,6 +52,22 @@ test("a private image follows a business from the backlog into fullscreen, its d
         .toBeGreaterThan(0);
     };
     await expect(row).toBeVisible();
+    const backlog = page.getByRole("region", { name: "Backlog", exact: true });
+    const addToBoard = row.getByRole("button", { name: "Add to my board", exact: true });
+    const originalViewport = page.viewportSize();
+    for (const width of [320, 768, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(addToBoard.locator("svg")).toBeVisible();
+      await expect(addToBoard).toHaveText("");
+      await expect(addToBoard).toHaveAttribute("title", "Add to my board");
+      await expect
+        .poll(() => backlog.evaluate((frame) => frame.scrollWidth - frame.clientWidth))
+        .toBeLessThanOrEqual(1);
+      const frame = await backlog.boundingBox();
+      const action = await addToBoard.boundingBox();
+      expect(action!.x + action!.width).toBeLessThanOrEqual(frame!.x + frame!.width);
+    }
+    if (originalViewport) await page.setViewportSize(originalViewport);
     await decoded();
     await page.getByRole("link", { name: "My board", exact: true }).click();
     await expect(page.getByRole("heading", { name: "0 businesses" })).toBeVisible();

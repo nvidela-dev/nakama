@@ -82,7 +82,9 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
     <section
       aria-label={t("Browse businesses")}
       className={
-        focus ? "fixed inset-0 z-[90] overflow-auto bg-bg p-4 md:p-8" : "min-w-0 grid gap-4"
+        focus
+          ? "fixed inset-0 z-[90] overflow-auto bg-bg p-4 md:p-8"
+          : "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"
       }
     >
       <CatalogueToolbar
@@ -140,7 +142,7 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
                   </td>
                   <td>
                     {(card.mine || (owner && card.unassigned)) && !card.on_board && (
-                      <BoardEntry id={card.id} revision={card.revision} onBoard={false} />
+                      <BoardEntry id={card.id} revision={card.revision} onBoard={false} iconOnly />
                     )}
                   </td>
                 </tr>

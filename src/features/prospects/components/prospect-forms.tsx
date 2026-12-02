@@ -2,7 +2,8 @@
 import { useRef, useState, useTransition, type ReactNode, type FormEvent } from "react";
 import { useHydrated } from "@/shared/lib/use-hydrated";
 import { Input, Select, Textarea } from "@/shared/ui/controls";
-import { Button } from "@/shared/ui/button";
+import { Button, IconButton } from "@/shared/ui/button";
+import { Icon, type IconName } from "@/shared/ui/icon";
 import { Feedback } from "@/shared/ui/feedback";
 import type { ActionState } from "@/shared/contracts/action-state";
 import { useT } from "@/shared/i18n/provider";
@@ -25,8 +26,10 @@ function ChangeForm({
   children,
   submit,
   reset = false,
+  icon,
 }: {
   label: string;
+  icon?: IconName | undefined;
   children?: ReactNode;
   submit: (data: FormData) => Promise<ActionState>;
   reset?: boolean;
@@ -51,12 +54,30 @@ function ChangeForm({
     });
   }
   return (
-    <form method="post" onSubmit={onSubmit} className="grid gap-2">
+    <form method="post" onSubmit={onSubmit} className="grid min-w-0 gap-2 wrap-anywhere">
       <fieldset disabled={!hydrated || pending} className="grid gap-2 min-w-0">
         {children}
-        <Button type="submit" pending={pending} variant="secondary" className="justify-self-start">
-          {t(label)}
-        </Button>
+        {icon ? (
+          <IconButton
+            type="submit"
+            pending={pending}
+            variant="secondary"
+            size="small"
+            className="justify-self-center"
+            label={t(label)}
+          >
+            <Icon name={icon} />
+          </IconButton>
+        ) : (
+          <Button
+            type="submit"
+            pending={pending}
+            variant="secondary"
+            className="justify-self-start"
+          >
+            {t(label)}
+          </Button>
+        )}
       </fieldset>
       <Feedback state={state} />
     </form>
@@ -66,14 +87,17 @@ export function BoardEntry({
   id,
   revision,
   onBoard,
+  iconOnly = false,
 }: {
   id: string;
   revision: number;
   onBoard: boolean;
+  iconOnly?: boolean;
 }) {
   return (
     <ChangeForm
       label={onBoard ? "Remove from my board" : "Add to my board"}
+      icon={iconOnly ? (onBoard ? "close" : "plus") : undefined}
       submit={() => updateProspect({ type: "my_board", id, revision, enabled: !onBoard })}
     />
   );

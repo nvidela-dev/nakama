@@ -23,7 +23,7 @@ export const registerTables = {
       { label: "Assigned to", className: "hidden w-[14%] sm:table-cell", bone: "line" },
       { label: "Sales stage", className: "w-[18%] wrap-anywhere", bone: "line" },
       { label: "Sales activity", className: "w-[24%] wrap-anywhere", bone: "pair" },
-      { label: "My board", className: "w-12 sm:w-22", bone: "icon" },
+      { label: "My board", className: "w-16 text-center wrap-anywhere sm:w-22", bone: "icon" },
     ],
   },
   jobs: {
