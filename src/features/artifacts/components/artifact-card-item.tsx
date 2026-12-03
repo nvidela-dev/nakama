@@ -23,7 +23,7 @@ export function ArtifactCardItem({
   return (
     <Link
       href={artifactUrl(card.project_id, card.id)}
-      className="artifact-card flex items-center gap-3 min-w-0 p-2 border border-line rounded-md bg-panel hover:border-lime focus-visible:outline-2 focus-visible:outline-lime"
+      className="artifact-card glass-surface flex items-center gap-3 min-w-0 p-2 border border-line rounded-md bg-panel hover:border-lime focus-visible:outline-2 focus-visible:outline-lime"
     >
       <div className="artifact-cover grid size-16 shrink-0 place-items-center overflow-hidden rounded bg-bg text-muted">
         {card.shirt_poster ? (

@@ -1,6 +1,7 @@
 "use client";
 import { registerTables } from "@/shared/ui/register-columns";
 import { WorkspaceTableFrame } from "@/shared/ui/workspace-table";
+import { workspaceAtmosphere } from "@/shared/ui/workspace-atmosphere";
 import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -82,7 +83,7 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
       aria-label={t("Browse businesses")}
       className={
         focus
-          ? "fixed inset-0 z-[90] overflow-auto bg-bg p-4 md:p-8"
+          ? `fixed inset-0 z-[90] overflow-auto bg-bg p-4 md:p-8 ${workspaceAtmosphere}`
           : "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"
       }
     >

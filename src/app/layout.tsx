@@ -1,5 +1,6 @@
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { DesignProvider } from "@/shared/ui/design-provider";
+import { workspaceAtmosphere } from "@/shared/ui/workspace-atmosphere";
 import { palettes, parseStyleTheme, styleThemeProperties } from "@/shared/ui/style-theme";
 import { cookies } from "next/headers";
 import { messages, translator } from "@/shared/i18n/index";
@@ -62,7 +63,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
             </Show>
           )}
-          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg" id="workspace-scroll">
+          <div
+            className={`min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg ${workspaceAtmosphere}`}
+            id="workspace-scroll"
+          >
             {children}
           </div>
         </div>

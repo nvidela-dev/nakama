@@ -26,7 +26,7 @@ function MetricColumn({
   const format = new Intl.NumberFormat(locale === "es" ? "es-UY" : "en-US");
   const { label, icon, href } = areas[area];
   return (
-    <article className="min-w-0 bg-panel px-4 pt-2 pb-3">
+    <article className="glass-surface min-w-0 bg-panel px-4 pt-2 pb-3">
       <h3>
         <Link
           href={href}
@@ -109,7 +109,7 @@ export function HomeDigest({
           <h2 id="home-workspace-overview" className="text-base font-semibold">
             {t("Workspace overview")}
           </h2>
-          <div className="grid min-w-0 auto-rows-auto grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line @min-[660px]:auto-cols-fr @min-[660px]:grid-flow-col @min-[660px]:grid-cols-none">
+          <div className="grid min-w-0 auto-rows-auto grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-[color:var(--workspace-rail,var(--color-line))] @min-[660px]:auto-cols-fr @min-[660px]:grid-flow-col @min-[660px]:grid-cols-none">
             <MetricColumn
               area="explorations"
               total={metrics.explorations.active}

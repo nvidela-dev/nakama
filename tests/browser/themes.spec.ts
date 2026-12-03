@@ -64,3 +64,41 @@ test("compact language controls expose their visible codes and retain the langua
   await page.getByRole("button", { name: "EN — English", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
+
+test("warm glass treatment follows the workspace, leaves controls opaque, and respects accessibility preferences", async ({
+  page,
+}) => {
+  await page.goto("/access-required");
+  const scroll = page.locator("#workspace-scroll");
+  const card = scroll.locator(".ant-card").first();
+  const email = page.getByRole("textbox", { name: "Email address" });
+  const flare = /radial-gradient/;
+  const glass = /rgba\(255, 255, 255, 0\.71\)/;
+  await expect(scroll).toHaveCSS("background-image", flare);
+  await expect(card).toHaveCSS("background-color", glass);
+  await expect(email).not.toHaveCSS("background-color", glass);
+  await page.getByLabel("Visual style").selectOption("night");
+  await expect(scroll).toHaveCSS("background-image", flare);
+  await expect(card).toHaveCSS("background-color", "rgba(31, 31, 31, 0.74)");
+
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
+  await expect(scroll).toHaveCSS("background-image", "none");
+  await expect(card).toHaveCSS("background-image", "none");
+  await expect(card).toHaveCSS("background-color", computedRgb(palettes.night.panel));
+  await cdp.detach();
+
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(scroll).toHaveCSS("background-image", "none");
+  await expect(card).toHaveCSS("background-image", "none");
+});
+
+test("the signed-out dot wave uses the warm welcome background", async ({ page }) => {
+  await page.goto("/");
+  const welcome = page.getByRole("main", { name: "Nakama" });
+  await expect(welcome).toHaveCSS("background-image", /radial-gradient/);
+  await expect(welcome.locator("canvas[data-welcome-wave]")).toBeVisible();
+  await expect(welcome.getByRole("link", { name: "Sign in" })).toBeVisible();
+});

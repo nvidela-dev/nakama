@@ -1,4 +1,5 @@
 import { SignIn } from "@clerk/nextjs";
+import { welcomeGlass } from "@/shared/ui/workspace-atmosphere";
 import { WelcomeShell } from "@/features/shell/welcome/welcome-view";
 import { getT } from "@/shared/i18n/server";
 import { authConfigured } from "@/features/access/server/auth";
@@ -18,6 +19,7 @@ export default async function Page() {
       <div className="auth-page flex w-full justify-center px-5 py-12">
         <SignIn
           appearance={{
+            elements: { card: welcomeGlass },
             variables: {
               colorPrimary: "#242424",
               colorDanger: "#333333",
