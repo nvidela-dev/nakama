@@ -92,13 +92,15 @@ const roleColors = {
   other: "#71717a",
 };
 const techColors = ["#0d9488", "#2563eb", "#9333ea", "#ca8a04", "#dc2626", "#0284c7"];
+const techDashes = ["", "6 3", "2 3", "8 3 2 3", "1 2", "5 2 1 2"];
+const shortDesktopNote = "lg:[@media(min-height:740px)_and_(max-height:820px)]:sr-only";
 type Point = {
   label: string;
   detail: string;
   marks?: { value: number; color: string }[];
   partial?: boolean;
 };
-type Series = { values: (number | null)[]; color: string };
+type Series = { values: (number | null)[]; color: string; dash?: string };
 
 function formatters(locale: string) {
   const short = new Intl.DateTimeFormat(locale, {
@@ -139,8 +141,8 @@ function Chart({
   max,
   ticks,
   series,
-  scatter = false,
   emptyLabel,
+  titleHint,
   children,
 }: {
   title: string;
@@ -149,8 +151,8 @@ function Chart({
   max: number;
   ticks: string[];
   series?: Series[];
-  scatter?: boolean;
   emptyLabel: string;
+  titleHint?: string;
   children?: ReactNode;
 }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -158,10 +160,12 @@ function Chart({
   const current = points[focus ?? hover ?? -1];
   const tickEvery = Math.max(1, Math.ceil(Math.min(points.length, 42) / 5));
   return (
-    <section className="flex aspect-square min-w-0 flex-col rounded-xl border border-line bg-panel p-3 sm:p-4">
-      <header className="mb-3 space-y-1">
+    <section className="flex min-h-52 min-w-0 flex-col rounded-xl border border-line bg-panel p-3 lg:[@media(min-height:740px)]:min-h-0">
+      <header className="mb-2 space-y-0.5" title={titleHint ?? description}>
         <h2 className="text-sm font-semibold">{title}</h2>
-        {description ? <p className="text-xs text-muted">{description}</p> : null}
+        {description ? (
+          <p className={"text-xs text-muted " + shortDesktopNote}>{description}</p>
+        ) : null}
       </header>
       {children}
       {points.length ? (
@@ -190,7 +194,7 @@ function Chart({
                     style={{ top: (100 * (index + 1)) / (ticks.length - 1) + "%" }}
                   />
                 ))}
-                {series && !scatter ? (
+                {series ? (
                   <DataPlot
                     className="absolute inset-0 h-full w-full overflow-visible"
                     viewBox={"0 0 " + points.length * 100 + " 100"}
@@ -203,6 +207,7 @@ function Chart({
                           points={segment.join(" ")}
                           fill="none"
                           stroke={line.color}
+                          strokeDasharray={line.dash}
                           strokeWidth="2"
                           vectorEffect="non-scaling-stroke"
                         />
@@ -257,7 +262,7 @@ function Chart({
                     </div>
                     <span
                       aria-hidden="true"
-                      className="block h-5 shrink-0 whitespace-nowrap pt-1 text-[10px] tabular-nums text-muted"
+                      className="block h-5 shrink-0 whitespace-nowrap pt-0.5 text-[13px] tabular-nums text-muted"
                     >
                       {index % tickEvery === 0 ||
                       (index === points.length - 1 &&
@@ -276,7 +281,7 @@ function Chart({
           {emptyLabel}
         </p>
       )}
-      <p aria-hidden="true" className="mt-2 h-9 shrink-0 overflow-y-auto text-xs text-muted">
+      <p aria-hidden="true" className="mt-1.5 h-8 shrink-0 overflow-y-auto text-xs text-muted">
         {current?.detail ?? ""}
       </p>
     </section>
@@ -298,7 +303,7 @@ function countTicks(max: number, format: (value: number) => string) {
 
 function Legend({ items }: { items: { label: string; color: string }[] }) {
   return (
-    <ul className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+    <ul className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
       {items.map(({ label, color }) => (
         <li key={label} className="flex items-center gap-1.5">
           <span
@@ -391,12 +396,16 @@ export function JobHeuristicsCharts({
   }
 
   return (
-    <div className="space-y-3">
-      <p className="text-xs text-muted">{t.skipped}</p>
-      <div className="grid min-w-0 gap-3 md:grid-cols-2">
+    <div className="flex min-w-0 flex-1 flex-col gap-2 lg:[@media(min-height:740px)]:min-h-0">
+      <p className="shrink-0 text-xs text-muted">{t.skipped}</p>
+      <div
+        className="grid min-w-0 flex-1 gap-3 md:grid-cols-2 lg:[@media(min-height:740px)]:min-h-0 lg:[@media(min-height:740px)]:grid-rows-2"
+        data-heuristics-grid
+      >
         <Chart
           title={t.jobs}
           description={t.range + ": " + fmt.number(observed) + " · * " + t.partial.toLowerCase()}
+          titleHint={t.sightingsNote}
           {...sightingsAxis}
           emptyLabel={t.noPlot}
           points={sightingsDays.map((day) => ({
@@ -429,7 +438,9 @@ export function JobHeuristicsCharts({
               { label: t.repeats, color: repeatColor },
             ]}
           />
-          <p className="mb-3 text-xs text-muted">{t.sightingsNote}</p>
+          <p className={"mb-2 text-xs text-muted " + shortDesktopNote} title={t.sightingsNote}>
+            {t.sightingsNote}
+          </p>
         </Chart>
         <Chart
           title={t.roles}
@@ -481,9 +492,9 @@ export function JobHeuristicsCharts({
           max={100}
           ticks={percentTicks}
           emptyLabel={t.noPlot}
-          scatter
           series={selected.map(({ id }, index) => ({
             color: techColors[index % techColors.length] ?? "#0d9488",
+            dash: techDashes[index % techDashes.length] ?? "",
             values: techDays.map((day) => techShare(day, id)),
           }))}
           points={techDays.map((day) => ({
@@ -502,36 +513,38 @@ export function JobHeuristicsCharts({
                 : ""),
           }))}
         >
-          <label className="mb-2 flex items-center gap-2 text-xs">
-            <Input
-              type="checkbox"
-              checked={languagesOnly}
-              onChange={(event) => {
-                setLanguagesOnly(event.currentTarget.checked);
-                setSelection(null);
-              }}
-            />
-            {t.language}
-          </label>
-          <details className="relative mb-2 text-xs">
-            <summary className="cursor-pointer rounded-sm">{t.choose}</summary>
-            <ul className="absolute inset-x-0 z-20 mt-1 flex max-h-32 flex-wrap gap-1 overflow-auto rounded-lg border border-line bg-panel p-2 shadow-lg">
-              {eligible.map(({ id, label }) => (
-                <li key={id}>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="small"
-                    aria-pressed={selectedIds.includes(id)}
-                    onClick={() => toggle(id)}
-                    className="rounded-md border border-line px-2 py-1 aria-pressed:border-current aria-pressed:font-semibold"
-                  >
-                    {label}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </details>
+          <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <label className="flex items-center gap-2 text-xs">
+              <Input
+                type="checkbox"
+                checked={languagesOnly}
+                onChange={(event) => {
+                  setLanguagesOnly(event.currentTarget.checked);
+                  setSelection(null);
+                }}
+              />
+              {t.language}
+            </label>
+            <details className="relative text-xs">
+              <summary className="cursor-pointer rounded-sm">{t.choose}</summary>
+              <ul className="absolute left-0 z-20 mt-1 flex max-h-32 w-40 sm:w-52 flex-wrap gap-1 overflow-auto rounded-lg border border-line bg-panel p-2 shadow-lg">
+                {eligible.map(({ id, label }) => (
+                  <li key={id}>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="small"
+                      aria-pressed={selectedIds.includes(id)}
+                      onClick={() => toggle(id)}
+                      className="rounded-md border border-line px-2 py-1 aria-pressed:border-current aria-pressed:font-semibold"
+                    >
+                      {label}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
           {selected.length ? (
             <Legend
               items={selected.map(({ label }, index) => ({
@@ -547,9 +560,9 @@ export function JobHeuristicsCharts({
       {observed === 0 && days.every((day) => day.total !== null) ? (
         <p className="text-sm text-muted">{t.noJobs}</p>
       ) : null}
-      <details className="rounded-xl border border-line bg-panel p-3 sm:p-4">
+      <details className="shrink-0 rounded-xl border border-line bg-panel px-3 py-2">
         <summary className="cursor-pointer rounded-sm text-sm font-medium">{t.details}</summary>
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-2 max-h-56 overflow-auto">
           <table className="w-full border-collapse text-left text-xs tabular-nums">
             <caption className="sr-only">{t.details}</caption>
             <thead>

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { JobHeuristicsCharts } from "./job-heuristics-charts";
 import type { JobHeuristicsDay } from "../heuristics-model";
+import { jobHeuristicsLayout, jobSearchTypography } from "../heuristics-layout";
 
 const observed: JobHeuristicsDay[] = [
   {
@@ -87,3 +88,25 @@ export default meta;
 export const Daily: StoryObj<typeof meta> = {};
 export const Spanish: StoryObj<typeof meta> = { args: { locale: "es" } };
 export const Empty: StoryObj<typeof meta> = { args: { days: [], technologies: [] } };
+
+export const Workspace: StoryObj<typeof meta> = {
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="flex h-dvh flex-col">
+        <div className="h-14 shrink-0">Nakama header</div>
+        <div className="flex min-h-0 flex-1">
+          <aside className="hidden w-51 shrink-0 lg:block">Sidebar</aside>
+          <div className="min-w-0 flex-1 overflow-y-auto" data-workspace-test>
+            <div className={jobSearchTypography}>
+              <main className={jobHeuristicsLayout}>
+                <div className="h-36 shrink-0">Date filters</div>
+                <Story />
+              </main>
+            </div>
+          </div>
+        </div>
+      </div>
+    ),
+  ],
+};
