@@ -1,3 +1,4 @@
+import { JobBoardEntry } from "@/features/jobs/components/job-board-entry";
 import { MobileLeads } from "@/features/jobs/components/mobile-leads";
 import { JobHeuristicsCharts } from "@/features/jobs/components/job-heuristics-charts";
 import { jobHeuristicsEarliest } from "@/features/jobs/heuristics-model";
@@ -10,7 +11,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ownerJobs } from "@/features/jobs/server/connection";
 import { linearJobsConfigured } from "@/features/jobs/server/linear";
-import type { JobFilters, JobSort } from "@/features/jobs/schemas";
+import type { JobFilters, JobLead, JobSort } from "@/features/jobs/schemas";
 import { ResumeMeter } from "@/features/jobs/components/resume-meter";
 import { JobDetail } from "@/features/jobs/components/job-detail";
 import { JobForm } from "@/features/jobs/components/job-form";
@@ -48,6 +49,18 @@ import { WorkspaceLoading } from "@/shared/ui/workspace-loading";
 export async function generateMetadata() {
   return { title: (await getT())("Job Search") };
 }
+function jobBoardEntry({ id, stage, revision, next_action, follow_up }: JobLead) {
+  return (
+    <JobBoardEntry
+      id={id}
+      stage={stage}
+      revision={revision}
+      next_action={next_action}
+      follow_up={follow_up}
+    />
+  );
+}
+
 type Params = Record<string, string | string[] | undefined>;
 const styledFilterLabel =
   workspaceFilterLabel +
@@ -284,7 +297,7 @@ async function JobsContent({
       />
     );
   }
-  const [{ rows, total, page, matches }, locale] = await Promise.all([
+  const [{ rows, total, page, matches, postingDates }, locale] = await Promise.all([
     jobs.browse(filters, today),
     getLocale(),
   ]);
@@ -584,11 +597,13 @@ async function JobsContent({
           <MobileLeads
             rows={rows}
             matches={matches}
+            postingDates={postingDates}
             sort={sort}
             direction={direction}
             today={today}
             path={path}
             t={t}
+            renderBoardEntry={jobBoardEntry}
           />
           <WorkspaceTableFrame label={t("Leads backlog")} className="hidden min-[641px]:block">
             <table aria-label={t("Leads backlog")} className={registerTables.jobs.className}>
@@ -609,7 +624,11 @@ async function JobsContent({
                 <tbody key={weeks ?? "unknown"}>
                   {sort === "date" && (
                     <tr>
-                      <th scope="rowgroup" colSpan={7} className="border-y border-line bg-panel">
+                      <th
+                        scope="rowgroup"
+                        colSpan={registerTables.jobs.columns.length}
+                        className="border-y border-line bg-panel"
+                      >
                         <span
                           className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${weekColors(weeks)}`}
                         >
@@ -621,6 +640,7 @@ async function JobsContent({
                   {leads.map((r) => {
                     const href = sourceLink(r.url);
                     const age = weeksSinceFound(r.found_on, today);
+                    const postedOn = postingDates.get(r.id);
                     return (
                       <tr key={r.id} className="border-t border-line align-top">
                         <td className="min-w-36">
@@ -643,19 +663,25 @@ async function JobsContent({
                             </span>
                           )}
                         </td>
-                        <td className="min-w-52 wrap-anywhere">
-                          <Link
-                            className="font-semibold"
-                            prefetch={false}
-                            href={path({ role: r.id })}
-                          >
-                            {r.title}
-                          </Link>
-                          <p className="text-muted">
-                            {r.company}
-                            {r.stage ? " · " + t(jobStages[r.stage]) : ""}
-                          </p>
+                        <td className="whitespace-nowrap tabular-nums">
+                          {postedOn ? <time dateTime={postedOn}>{postedOn}</time> : "—"}
                         </td>
+                        <td className="min-w-52 wrap-anywhere">
+                          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                            <div>
+                              <Link
+                                className="font-semibold"
+                                prefetch={false}
+                                href={path({ role: r.id })}
+                              >
+                                {r.title}
+                              </Link>
+                              {r.stage && <p className="text-muted">{t(jobStages[r.stage])}</p>}
+                            </div>
+                            {jobBoardEntry(r)}
+                          </div>
+                        </td>
+                        <td className="wrap-anywhere">{r.company}</td>
                         <td className="max-w-52 wrap-anywhere">
                           {href ? (
                             <a href={href} rel="noreferrer" target="_blank">
@@ -667,9 +693,6 @@ async function JobsContent({
                         </td>
                         <td className="whitespace-nowrap">{r.last_checked ?? "—"}</td>
                         <td>{t(availabilityLabels[r.availability])}</td>
-                        <td className="max-w-72">
-                          <span className="line-clamp-2">{r.relevance ?? "—"}</span>
-                        </td>
                       </tr>
                     );
                   })}

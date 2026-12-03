@@ -6,3 +6,4 @@ GRANT SELECT,INSERT ON nakama_jobs.tracking TO nakama_jobs_app;
 GRANT UPDATE(stage,next_action,follow_up,revision,linear_url) ON nakama_jobs.tracking TO nakama_jobs_app;
 GRANT SELECT, INSERT, UPDATE(ended_at) ON nakama_jobs.stage_history TO nakama_jobs_app;
 GRANT SELECT ON nakama_jobs.heuristics_coverage TO nakama_jobs_app;
+GRANT SELECT ON nakama_jobs.posted_dates TO nakama_jobs_app;

@@ -230,6 +230,7 @@ test("jobs read existing evidence and isolate board, dated events, plans and Lin
     assert.equal((await store.linearSlot(role.id)).linear_id, slot.linear_id);
     assert.equal((await pg.query("SELECT * FROM job_manager.observations")).rows.length, 2);
     await pg.exec(await readFile("integrations/jobs/005_job_heuristics_coverage.sql", "utf8"));
+    await pg.exec(await readFile("integrations/jobs/006_posted_dates.sql", "utf8"));
     await pg.exec("CREATE ROLE nakama_jobs_app");
     await pg.exec(await readFile("integrations/jobs/runtime-grants.sql", "utf8"));
     await pg.exec("SET ROLE nakama_jobs_app");
@@ -259,7 +260,13 @@ test("jobs read existing evidence and isolate board, dated events, plans and Lin
     assert.equal(clamped.page, 2);
     assert.deepEqual(clamped.rows, pageTwo.rows);
     const empty = await store.browse({ ...base, query: "no such lead", page: 1000000 });
-    assert.deepEqual(empty, { rows: [], total: 0, page: 1, matches: new Map() });
+    assert.deepEqual(empty, {
+      rows: [],
+      total: 0,
+      page: 1,
+      matches: new Map(),
+      postingDates: new Map(),
+    });
     assert.deepEqual(
       pageTwo.rows.slice(-3).map((r) => r.id),
       [backdated, archived!.id, unknown!.id],
@@ -568,6 +575,62 @@ test("Finished Processes lists only current outcomes for this owner and paginate
     const legacyClosed = await legacy.browse({ ...filters, finishedStage: "closed" });
     assert.equal(legacyClosed.rows[0]?.stage, "closed");
     assert.equal(legacyClosed.rows[0]?.finished_at, null);
+  } finally {
+    await pg.close();
+  }
+});
+
+test("posting dates use only exact publication evidence, independently of date found", async () => {
+  const pg = new PGlite();
+  const db: Database = { query: (q, v) => pg.query(q, v), transaction: (fn) => pg.transaction(fn) };
+  const email = "owner@example.invalid";
+  const owner = { userId: "owner", verifiedEmails: [email] };
+  try {
+    for (const file of [
+      "tests/fixtures/job-evidence.sql",
+      "integrations/jobs/001_workspace.sql",
+      "integrations/jobs/002_found_dates.sql",
+      "integrations/jobs/003_resume_match.sql",
+    ]) {
+      await pg.exec(await readFile(file, "utf8"));
+    }
+    const noView = await jobsStore(db, owner, email, false).browse(base);
+    assert.equal(noView.total, 3);
+    assert.equal(noView.postingDates.size, 0);
+    await pg.exec(await readFile("integrations/jobs/006_posted_dates.sql", "utf8"));
+    await pg.exec(`
+      UPDATE job_manager.observations SET payload = payload || '{"published_at_official":"2026-01-03T01:40:00.123+00:00"}' WHERE observation_key='a';
+      UPDATE job_manager.observations SET payload = payload || '{"posting_date":"2026-02-30","posting_age":"2 days ago","published_at_source":"2099-10-13T10:02:00Z","report_date_not_verification":"2026-01-01"}' WHERE observation_key='b';
+      INSERT INTO job_manager.observations(observation_key,opportunity_key,observed_date,payload) VALUES
+        ('repost','fixture','2026-01-13','{"posting_date":"2026-01-12"}'),
+        ('timeless','undated',NULL,'{"structured_source":{"posting_date_published":"2026-01-01"}}');
+      CREATE ROLE dates_reader;
+      GRANT USAGE ON SCHEMA nakama_jobs TO dates_reader;
+      GRANT SELECT ON nakama_jobs.posted_dates TO dates_reader;
+    `);
+    await pg.exec("SET ROLE dates_reader");
+    const projected = await pg.query("SELECT id,posted_on::text FROM nakama_jobs.posted_dates");
+    assert.equal(projected.rows.length, 2);
+    await assert.rejects(
+      pg.query("SELECT payload FROM job_manager.observations"),
+      /permission denied/,
+    );
+    await pg.exec("RESET ROLE");
+    for (const sort of ["date", "match"] as const) {
+      const { rows, postingDates } = await jobsStore(db, owner, email, false, true).browse({
+        ...base,
+        sort,
+      });
+      const exact = rows.find((r) => r.title === "Platform engineer")!;
+      const archived = rows.find((r) => r.title === "Archived designer")!;
+      const undated = rows.find((r) => r.title === "Unknown role")!;
+      assert.equal(exact.found_on, "2026-01-13");
+      assert.equal(postingDates.get(exact.id), "2026-01-02");
+      assert.equal(archived.found_on, "2020-12-27");
+      assert.equal(postingDates.get(archived.id), undefined);
+      assert.equal(undated.found_on, null);
+      assert.equal(postingDates.get(undated.id), "2026-01-01");
+    }
   } finally {
     await pg.close();
   }

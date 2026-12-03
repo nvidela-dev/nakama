@@ -5,6 +5,22 @@ async function story(page: import("@playwright/test").Page, id: string) {
   await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true`);
   await page.locator("#storybook-root").waitFor();
 }
+for (const theme of ["day", "night"]) {
+  test(`board hand closes and shades after keyboard activation in ${theme}`, async ({ page }) => {
+    await page.goto(
+      `/iframe.html?id=ui-board-hand--interactive&viewMode=story&globals=theme:${theme}`,
+    );
+    const add = page.getByRole("button", { name: "Add to my board", exact: true });
+    await expect(add.locator(".lucide-hand")).toBeVisible();
+    await expect(add).toBeEnabled();
+    const openTint = await add.evaluate((button) => getComputedStyle(button).backgroundColor);
+    await add.press("Enter");
+    const added = page.getByRole("button", { name: "On my board", exact: true });
+    await expect(added.locator(".lucide-hand-grab")).toBeVisible();
+    await expect(added).toBeDisabled();
+    await expect(added).not.toHaveCSS("background-color", openTint);
+  });
+}
 test("dialog traps focus, closes with Escape and restores its trigger", async ({ page }) => {
   await story(page, "ui-dialog--interactive");
   const trigger = page.getByRole("button", { name: "Open dialog" });

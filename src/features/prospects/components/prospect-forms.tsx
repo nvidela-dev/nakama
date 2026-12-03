@@ -2,8 +2,8 @@
 import { useRef, useState, useTransition, type ReactNode, type FormEvent } from "react";
 import { useHydrated } from "@/shared/lib/use-hydrated";
 import { Input, Select, Textarea } from "@/shared/ui/controls";
-import { Button, IconButton } from "@/shared/ui/button";
-import { Icon, type IconName } from "@/shared/ui/icon";
+import { Button } from "@/shared/ui/button";
+import { BoardHand } from "@/shared/ui/board-hand";
 import { Feedback } from "@/shared/ui/feedback";
 import type { ActionState } from "@/shared/contracts/action-state";
 import { useT } from "@/shared/i18n/provider";
@@ -26,10 +26,8 @@ function ChangeForm({
   children,
   submit,
   reset = false,
-  icon,
 }: {
   label: string;
-  icon?: IconName | undefined;
   children?: ReactNode;
   submit: (data: FormData) => Promise<ActionState>;
   reset?: boolean;
@@ -57,27 +55,9 @@ function ChangeForm({
     <form method="post" onSubmit={onSubmit} className="grid min-w-0 gap-2 wrap-anywhere">
       <fieldset disabled={!hydrated || pending} className="grid gap-2 min-w-0">
         {children}
-        {icon ? (
-          <IconButton
-            type="submit"
-            pending={pending}
-            variant="secondary"
-            size="small"
-            className="justify-self-center"
-            label={t(label)}
-          >
-            <Icon name={icon} />
-          </IconButton>
-        ) : (
-          <Button
-            type="submit"
-            pending={pending}
-            variant="secondary"
-            className="justify-self-start"
-          >
-            {t(label)}
-          </Button>
-        )}
+        <Button type="submit" pending={pending} variant="secondary" className="justify-self-start">
+          {t(label)}
+        </Button>
       </fieldset>
       <Feedback state={state} />
     </form>
@@ -94,12 +74,11 @@ export function BoardEntry({
   onBoard: boolean;
   iconOnly?: boolean;
 }) {
-  return (
-    <ChangeForm
-      label={onBoard ? "Remove from my board" : "Add to my board"}
-      icon={iconOnly ? (onBoard ? "close" : "plus") : undefined}
-      submit={() => updateProspect({ type: "my_board", id, revision, enabled: !onBoard })}
-    />
+  const submit = () => updateProspect({ type: "my_board", id, revision, enabled: !onBoard });
+  return iconOnly ? (
+    <BoardHand selected={onBoard} addAction={submit} />
+  ) : (
+    <ChangeForm label={onBoard ? "Remove from my board" : "Add to my board"} submit={submit} />
   );
 }
 export function AddProspect() {
