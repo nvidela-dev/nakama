@@ -1,17 +1,13 @@
 "use client";
-import { useEffect, useId, useRef, type ReactNode, type Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import Link from "next/link";
 import { Input, Select } from "@/shared/ui/controls";
 import { WorkspaceTableCount } from "@/shared/ui/workspace-table";
 import { Icon } from "@/shared/ui/icon";
 import { RouteTabs } from "@/shared/navigation/route-tabs";
 import { WorkspaceToolbar } from "@/shared/navigation/workspace-toolbar";
-import {
-  WorkspaceFilterField,
-  WorkspaceFilterSearch,
-  WorkspaceFilterSubmit,
-  workspaceFilterAction,
-} from "@/shared/ui/workspace-filters";
+import { WorkspaceFilterField, WorkspaceFilterSearch } from "@/shared/ui/workspace-filters";
+import { WorkspaceMoreFilters } from "@/shared/ui/workspace-more-filters";
 import { useT } from "@/shared/i18n/provider";
 import { catalogueHref, type BrowseResult } from "../filters";
 import { statusLabel, type SalesStage } from "../model";
@@ -43,18 +39,6 @@ export function CatalogueToolbar({
   const params = new URLSearchParams(query);
   const board = params.get("view") === "board";
   const focus = params.get("focus") === "1";
-  const panelId = useId();
-  const filterToggle = useRef<HTMLElement>(null);
-  const disclosure = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    function dismissOutside(event: PointerEvent) {
-      const filters = disclosure.current;
-      if (filters?.open && event.target instanceof Node && !filters.contains(event.target))
-        filters.open = false;
-    }
-    window.addEventListener("pointerdown", dismissOutside);
-    return () => window.removeEventListener("pointerdown", dismissOutside);
-  }, []);
   const activeFilters = new Set(
     [...params.keys()].filter(
       (key) =>
@@ -145,91 +129,61 @@ export function CatalogueToolbar({
             [["unassigned", t("Unassigned")], ...facets.owners.map((m): Option => [m.id, m.name])],
             true,
           )}
-        <details
-          ref={disclosure}
-          className="group shrink-0"
-          onKeyDown={(event) => {
-            if (event.key !== "Escape" || !event.currentTarget.open) return;
-            event.preventDefault();
-            event.currentTarget.open = false;
-            filterToggle.current?.focus();
-          }}
+        <WorkspaceMoreFilters
+          label={t("More filters")}
+          applyLabel={t("Apply filters")}
+          activeCount={activeFilters}
+          activeDescription={t("Active filter groups: {count}", { count: activeFilters })}
         >
-          <summary
-            ref={filterToggle}
-            aria-controls={panelId}
-            aria-description={
-              activeFilters
-                ? t("Active filter groups: {count}", { count: activeFilters })
-                : undefined
-            }
-            className={`${workspaceFilterAction} cursor-pointer list-none marker:content-none hover:bg-[var(--theme-surface)] group-open:bg-[var(--theme-surface)] [&::-webkit-details-marker]:hidden`}
-          >
-            <Icon name="filters" />
-            {t("More filters")}
-            {activeFilters > 0 && (
-              <span className="rounded bg-[var(--theme-surface)] px-1.5 text-xs tabular-nums">
-                {activeFilters}
-              </span>
-            )}
-          </summary>
-          <div
-            id={panelId}
-            className="absolute inset-x-0 top-full z-20 mt-2 grid max-h-[min(60dvh,28rem)] gap-3 overflow-auto rounded-xl border border-line bg-panel p-3 shadow-xl"
-          >
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              {pick("city", "City", simple(facets.cities))}
-              {pick("called", "Calls", [
-                ["yes", t("Called")],
-                ["no", t("Not called")],
-              ])}
-              {pick("images", "Evidence images", [
-                ["yes", t("With images")],
-                ["no", t("Without images")],
-              ])}
-              {pick("identity", "Source identity", [
-                ["recorded", t("Recorded")],
-                ["tentative", t("Tentative")],
-                ["unknown", t("Unknown")],
-              ])}
-              {pick("classification", "Service classification", [
-                ["tagged", t("Classified")],
-                ["untagged", t("Unclassified")],
-              ])}
-            </div>
-            {facets.services.length > 0 && (
-              <fieldset className="min-w-0">
-                <legend className="font-medium">{t("Services")}</legend>
-                <div className="flex flex-wrap gap-x-4 gap-y-2 py-2">
-                  {facets.services.map((s) => (
-                    <label key={s} className="flex min-w-0 items-center gap-1 wrap-anywhere">
-                      <Input
-                        type="checkbox"
-                        name="service"
-                        value={s}
-                        defaultChecked={params.getAll("service").includes(s)}
-                      />
-                      {s}
-                    </label>
-                  ))}
-                </div>
-                <WorkspaceFilterField label={t("Match services")}>
-                  <Select
-                    className="max-w-full justify-self-start"
-                    name="match"
-                    defaultValue={params.get("match") ?? "any"}
-                  >
-                    <option value="any">{t("Any selected service")}</option>
-                    <option value="all">{t("Every selected service")}</option>
-                  </Select>
-                </WorkspaceFilterField>
-              </fieldset>
-            )}
-            <div className="justify-self-start">
-              <WorkspaceFilterSubmit>{t("Apply filters")}</WorkspaceFilterSubmit>
-            </div>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            {pick("city", "City", simple(facets.cities))}
+            {pick("called", "Calls", [
+              ["yes", t("Called")],
+              ["no", t("Not called")],
+            ])}
+            {pick("images", "Evidence images", [
+              ["yes", t("With images")],
+              ["no", t("Without images")],
+            ])}
+            {pick("identity", "Source identity", [
+              ["recorded", t("Recorded")],
+              ["tentative", t("Tentative")],
+              ["unknown", t("Unknown")],
+            ])}
+            {pick("classification", "Service classification", [
+              ["tagged", t("Classified")],
+              ["untagged", t("Unclassified")],
+            ])}
           </div>
-        </details>
+          {facets.services.length > 0 && (
+            <fieldset className="min-w-0">
+              <legend className="font-medium">{t("Services")}</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-2 py-2">
+                {facets.services.map((s) => (
+                  <label key={s} className="flex min-w-0 items-center gap-1 wrap-anywhere">
+                    <Input
+                      type="checkbox"
+                      name="service"
+                      value={s}
+                      defaultChecked={params.getAll("service").includes(s)}
+                    />
+                    {s}
+                  </label>
+                ))}
+              </div>
+              <WorkspaceFilterField label={t("Match services")}>
+                <Select
+                  className="max-w-full justify-self-start"
+                  name="match"
+                  defaultValue={params.get("match") ?? "any"}
+                >
+                  <option value="any">{t("Any selected service")}</option>
+                  <option value="all">{t("Every selected service")}</option>
+                </Select>
+              </WorkspaceFilterField>
+            </fieldset>
+          )}
+        </WorkspaceMoreFilters>
       </WorkspaceToolbar>
     </div>
   );

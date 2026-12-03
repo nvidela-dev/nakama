@@ -9,7 +9,9 @@ import {
   WorkspaceFilterField,
   WorkspaceFilterSearch,
   WorkspaceFilterSubmit,
+  workspaceFilterTypography,
 } from "@/shared/ui/workspace-filters";
+import { WorkspaceMoreFilters } from "@/shared/ui/workspace-more-filters";
 import Link from "next/link";
 import Form from "next/form";
 import { Suspense } from "react";
@@ -224,7 +226,11 @@ async function JobsContent({
           views={jobViews()}
           filtersActive={Boolean(pick("from") || pick("to"))}
           dateFilters={
-            <Form action="/jobs" className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
+            <Form
+              action="/jobs"
+              data-workspace-filters
+              className={`grid grid-cols-1 min-[380px]:grid-cols-2 gap-2 ${workspaceFilterTypography}`}
+            >
               <input type="hidden" name="view" value="heuristics" />
               <WorkspaceFilterField label={t("From date")}>
                 <Input
@@ -310,6 +316,46 @@ async function JobsContent({
     sort === "date"
       ? Map.groupBy(rows, (r) => weeksSinceFound(r.found_on, today))
       : new Map([[null, rows]]);
+  const primaryFilters: [string, string, [string, string][]][] = [
+    ...(showBacklog
+      ? [["found", "Found", foundOptions] as [string, string, [string, string][]]]
+      : []),
+    ["source", "Source", [["linkedin", "LinkedIn"]]],
+    ["availability", "Availability", Object.entries(availabilityLabels)],
+    [
+      "employer",
+      "Employer type",
+      [
+        ["direct", "Product / direct"],
+        ["agency", "Consultancy / intermediary"],
+        ["unknown", "Unknown"],
+      ],
+    ],
+  ];
+  const advancedCount = Number(Boolean(filters.startup)) + Number(Boolean(filters.contract));
+  function selectFilter(
+    name: string,
+    label: string,
+    options: [string, string][],
+    width?: "standard",
+  ) {
+    return (
+      <WorkspaceFilterField label={t(label)} key={name} width={width}>
+        <Select
+          name={name}
+          defaultValue={name === "found" ? filters.found : pick(name)}
+          className="w-full min-w-0 text-ink"
+        >
+          <option value="">{t("All")}</option>
+          {options.map(([value, caption]) => (
+            <option key={value} value={value}>
+              {t(caption)}
+            </option>
+          ))}
+        </Select>
+      </WorkspaceFilterField>
+    );
+  }
   const filtering = [
     filters.query,
     filters.found,
@@ -410,53 +456,26 @@ async function JobsContent({
             </Select>
           </WorkspaceFilterField>
         )}
-        {(
-          [
-            ...(showBacklog ? [["found", "Found", foundOptions]] : []),
-            ["source", "Source", [["linkedin", "LinkedIn"]]],
-            ["availability", "Availability", Object.entries(availabilityLabels)],
-            [
-              "employer",
-              "Employer type",
-              [
-                ["direct", "Product / direct"],
-                ["agency", "Consultancy / intermediary"],
-                ["unknown", "Unknown"],
-              ],
-            ],
-            [
-              "startup",
-              "Startup",
-              [
-                ["true", "Yes"],
-                ["false", "No"],
-                ["unknown", "Unknown"],
-              ],
-            ],
-          ] as [string, string, string[][]][]
-        ).map(([name, label, options]) => {
-          const active = name === "found" ? filters.found : pick(name);
-          return (
-            <WorkspaceFilterField label={t(label)} key={name} width="standard">
-              <Select
-                aria-label={t(label)}
-                name={name}
-                defaultValue={active}
-                className="w-full min-w-0 text-ink"
-              >
-                <option value="">{t("All")}</option>
-                {options.map(([value, caption]) => (
-                  <option key={value} value={value}>
-                    {t(caption!)}
-                  </option>
-                ))}
-              </Select>
+        {primaryFilters.map(([name, label, options]) =>
+          selectFilter(name, label, options, "standard"),
+        )}
+        <WorkspaceMoreFilters
+          label={t("More filters")}
+          applyLabel={t("Apply filters")}
+          activeCount={advancedCount}
+          activeDescription={t("Active filter groups: {count}", { count: advancedCount })}
+        >
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            {selectFilter("startup", "Startup", [
+              ["true", "Yes"],
+              ["false", "No"],
+              ["unknown", "Unknown"],
+            ])}
+            <WorkspaceFilterField label={t("Contract terms")}>
+              <Input name="contract" defaultValue={filters.contract} maxLength={100} />
             </WorkspaceFilterField>
-          );
-        })}
-        <WorkspaceFilterField label={t("Contract terms")} width="standard">
-          <Input name="contract" defaultValue={filters.contract} maxLength={100} />
-        </WorkspaceFilterField>
+          </div>
+        </WorkspaceMoreFilters>
       </WorkspaceToolbar>
       {board ? (
         <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-5">

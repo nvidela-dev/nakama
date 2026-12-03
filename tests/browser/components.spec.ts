@@ -1126,21 +1126,50 @@ for (const { width, locale, theme, height } of [
       "padding-inline-start",
       await more.evaluate((node) => getComputedStyle(node).paddingInlineStart),
     );
-    const background = await apply.evaluate((node) => getComputedStyle(node).backgroundColor);
-    await expect(page.locator("form")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const styles = (element: import("@playwright/test").Locator) =>
+      element.evaluate((node) => {
+        const { height, fontSize, lineHeight, paddingInlineStart, backgroundColor } =
+          getComputedStyle(node);
+        return { height, fontSize, lineHeight, paddingInlineStart, backgroundColor };
+      });
+    const catalogueForm = page.locator("form");
+    const reference = {
+      apply: await styles(apply),
+      more: await styles(more),
+      search: await styles(catalogueForm.getByRole("searchbox")),
+      searchLabel: await catalogueForm
+        .locator("label")
+        .first()
+        .evaluate((node) => getComputedStyle(node).fontSize),
+      select: await styles(catalogueForm.getByRole("combobox").first()),
+    };
+    await expect(catalogueForm).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
-    await page.goto(`/iframe.html?id=ui-workspace-filters--jobs&viewMode=story&globals=${globals}`);
+    await page.goto(
+      `/iframe.html?id=features-jobs-workspace-filters--jobs&viewMode=story&globals=${globals}`,
+    );
     await expect(apply).toHaveCSS("height", height);
-    await expect(apply).toHaveCSS("background-color", background);
     const form = page.locator("form");
+    expect(await styles(apply)).toEqual(reference.apply);
+    expect(await styles(more)).toEqual(reference.more);
+    expect(await styles(form.getByRole("searchbox"))).toEqual(reference.search);
+    await expect(form.locator("label").first()).toHaveCSS("font-size", reference.searchLabel);
+    expect(await styles(form.getByRole("combobox").first())).toEqual(reference.select);
+    const contract = form.locator('input[name="contract"]');
+    await expect(contract).toBeHidden();
+    await more.press("Enter");
+    await contract.fill("Full-time");
+    await contract.press("Escape");
+    await expect(more).toBeFocused();
+    await expect(contract).toBeHidden();
     await expect(form).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(form).toHaveCSS("border-top-width", "0px");
     await form.getByRole("searchbox").fill("React");
     expect(
       await form.evaluate((node) => Object.fromEntries(new FormData(node as HTMLFormElement))),
-    ).toMatchObject({ q: "React", view: "board" });
+    ).toMatchObject({ q: "React", view: "board", contract: "Full-time" });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );

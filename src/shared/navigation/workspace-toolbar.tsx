@@ -3,7 +3,11 @@ import Link from "next/link";
 import Form from "next/form";
 import { Icon } from "../ui/icon";
 
-import { WorkspaceFilterSubmit, workspaceFilterRow } from "../ui/workspace-filters";
+import {
+  WorkspaceFilterSubmit,
+  workspaceFilterRow,
+  workspaceFilterTypography,
+} from "../ui/workspace-filters";
 
 type Props = {
   label: string;
@@ -27,7 +31,11 @@ export function WorkspaceToolbar({
   return (
     <div role="group" aria-label={label} className="relative grid min-w-0 gap-2">
       <WorkspaceToolbarHeader views={views} actions={actions} />
-      <Form action={action} className={workspaceFilterRow}>
+      <Form
+        action={action}
+        data-workspace-filters
+        className={`${workspaceFilterRow} ${workspaceFilterTypography}`}
+      >
         {children}
         <WorkspaceFilterSubmit>{applyLabel}</WorkspaceFilterSubmit>
         {clear && (
