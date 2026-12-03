@@ -9,6 +9,7 @@ import {
   weeksSinceFound,
   weekLabel,
   weekColors,
+  availableFoundFilters,
   foundRange,
 } from "../src/features/jobs/discovery-weeks";
 import { listedSkills, resumeMatch } from "../src/features/jobs/resume-match";
@@ -127,7 +128,7 @@ test("jobs read existing evidence and isolate board, dated events, plans and Lin
     assert.equal(archived?.found_on, "2020-12-27");
     assert.deepEqual(
       (await store.browse({ ...base, found: "2" }, "2021-01-04")).rows.map((r) => r.id),
-      [archived!.id],
+      [],
     );
     assert.equal(
       (await store.browse({ ...base, found: "2", query: "nonmatching" }, "2021-01-04")).total,
@@ -246,11 +247,6 @@ test("jobs read existing evidence and isolate board, dated events, plans and Lin
       found_on: "2020-12-28",
     });
     assert.equal((await store.detail(backdated)).lead.found_on, "2020-12-28");
-    const ancient = await store.browse({ ...base, found: "4+" }, "2021-02-01");
-    assert.deepEqual(
-      ancient.rows.map((r) => r.id),
-      [backdated, archived!.id],
-    );
     // A later page should still fall in discovery order when many newer leads are added.
     await pg.query(
       "INSERT INTO nakama_jobs.manual_leads(id,owner_id,company,title,first_observed) SELECT 'm-'||gen_random_uuid(),'owner','Sample','Role '||n,'2021-01-05' FROM generate_series(1,45) n",
@@ -301,6 +297,12 @@ test("jobs read existing evidence and isolate board, dated events, plans and Lin
     const oldest = { ...base, sort: "date" as const, direction: "asc" as const };
     assert.equal((await store.browse(oldest)).rows[0]?.id, best);
     assert.equal((await store.browse({ ...oldest, page: 2 })).rows.at(-1)?.id, unknown!.id);
+    const earliest = await store.change({ ...manual, token: randomUUID(), found_on: "2026-11-02" });
+    const earliestWeek = await store.browse({ ...base, found: "4+" }, "2026-12-03");
+    assert.deepEqual(
+      earliestWeek.rows.map((r) => r.id),
+      [earliest],
+    );
   } finally {
     await pg.close();
   }
@@ -348,12 +350,21 @@ test("discovery weeks use Monday boundaries across years, and each age has a tex
     assert.equal(weeksSinceFound(date, today), weeks);
     assert.equal(weekLabel(weeks), label);
     assert.ok(weekColors(weeks).includes(color));
-    if (date && weeks !== null) {
-      const range = foundRange(weeks >= 4 ? "4+" : String(weeks), today)!;
-      assert.ok((!range.since || date >= range.since) && date < range.until);
-    }
   }
   assert.equal(weeksSinceFound("2020-12-28", "2021-01-03"), 0);
+});
+
+test("job discovery filters do not offer or match weeks before November 2", () => {
+  assert.deepEqual(
+    availableFoundFilters("2026-11-11")
+      .map(([key]) => key)
+      .sort(),
+    ["0", "1", "unknown"],
+  );
+  assert.deepEqual(foundRange("1", "2026-11-11"), { since: "2026-11-02", until: "2026-11-09" });
+  assert.ok(!availableFoundFilters("2026-11-30").every(([key]) => key !== "4+"));
+  assert.deepEqual(foundRange("4+", "2026-12-03"), { since: "2026-11-02", until: "2026-11-09" });
+  assert.equal(foundRange("unknown", "2026-11-11"), null);
 });
 
 test("résumé skills use word boundaries, aliases and distinct listed skills", () => {

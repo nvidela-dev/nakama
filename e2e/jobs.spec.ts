@@ -167,7 +167,7 @@ test("owner can pursue a lead, record an interview and send it back to the backl
     await expect(other.getByText("Completed technical interview", { exact: true })).toHaveCount(0);
     await other.goto("/jobs?view=heuristics");
     await expect(other.getByRole("heading", { name: "Job Search Heuristics" })).toHaveCount(0);
-    await expect(other.getByText("Unique jobs found", { exact: true })).toHaveCount(0);
+    await expect(other.getByRole("heading", { name: "Jobs seen" })).toHaveCount(0);
   } finally {
     await outsider.close();
   }
@@ -185,6 +185,8 @@ test("owner can pursue a lead, record an interview and send it back to the backl
     await expect(leads.getByRole("link", { name: new RegExp(role) })).toBeVisible();
     await page.getByRole("link", { name: t("Job Search Heuristics") }).click();
     await expect(page.getByRole("heading", { name: t("Job Search Heuristics") })).toBeVisible();
+    await expect(page.locator('input[name="from"]')).toHaveValue("2026-11-02");
+    await expect(page.locator('input[name="to"]')).toHaveAttribute("min", "2026-11-02");
     await page.getByLabel(t("From date"), { exact: true }).fill(foundDate);
     await page.getByLabel(t("Through date"), { exact: true }).fill(foundDate);
     await page.getByRole("button", { name: t("Apply date range") }).click();

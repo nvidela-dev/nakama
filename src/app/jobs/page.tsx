@@ -13,7 +13,7 @@ import { ResumeMeter } from "@/features/jobs/components/resume-meter";
 import { JobDetail } from "@/features/jobs/components/job-detail";
 import { JobForm } from "@/features/jobs/components/job-form";
 import {
-  foundFilters,
+  availableFoundFilters,
   weeksSinceFound,
   weekLabel,
   weekColors,
@@ -29,6 +29,7 @@ import {
 } from "@/features/jobs/model";
 import { getLocale, getT } from "@/shared/i18n/server";
 import { formatDate } from "@/shared/i18n/index";
+import { Icon } from "@/shared/ui/icon";
 import { Input, Select, Textarea } from "@/shared/ui/controls";
 import { ProjectError } from "@/shared/contracts/errors";
 import {
@@ -45,6 +46,9 @@ export async function generateMetadata() {
   return { title: (await getT())("Job Search") };
 }
 type Params = Record<string, string | string[] | undefined>;
+const styledFilterLabel =
+  workspaceFilterLabel +
+  " font-medium [&_input]:rounded-lg [&_select]:rounded-lg [&_select]:pr-5 data-[active=true]:[&_input]:border-current data-[active=true]:[&_select]:border-current";
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Params> }) {
   const [params, jobs, t] = await Promise.all([searchParams, ownerJobs(), getT()]);
   // A search, sort, or page change inside the same route needs its own pending boundary.
@@ -86,13 +90,16 @@ async function JobsContent({
   const heuristics = view === "heuristics";
   const showBacklog = !board && !finished && !heuristics;
   const finishedStage = finished ? pick("stage") : "";
+  const today = jobDate();
+  const foundOptions = availableFoundFilters(today);
+  const chosenFound = foundOptions.some(([value]) => value === pick("found")) ? pick("found") : "";
   const sort: JobSort = pick("sort") === "match" ? "match" : "date";
   const direction = pick("direction") === "asc" ? "asc" : "desc";
   const filters: JobFilters = {
     sort,
     direction,
     query: pick("q"),
-    found: showBacklog ? pick("found") : "",
+    found: showBacklog ? chosenFound : "",
     availability: pick("availability"),
     employer: pick("employer"),
     contract: pick("contract"),
@@ -119,7 +126,7 @@ async function JobsContent({
       "direction",
       "page",
     ]) {
-      const v = pick(key);
+      const v = key === "found" ? filters.found : pick(key);
       if (v) p.set(key, v);
     }
     for (const [k, v] of Object.entries(changes)) {
@@ -188,7 +195,7 @@ async function JobsContent({
   }
   if (heuristics) {
     const [report, locale] = await Promise.all([
-      jobs.heuristics(pick("from"), pick("to"), jobDate()),
+      jobs.heuristics(pick("from"), pick("to"), today),
       getLocale(),
     ]);
     return (
@@ -196,6 +203,7 @@ async function JobsContent({
         <h1 className="text-xl font-semibold">{t("Job Search Heuristics")}</h1>
         <WorkspaceToolbar
           label={t("Heuristics dates")}
+          appearance="panel"
           action="/jobs"
           applyLabel={t("Apply date range")}
           clear={
@@ -206,7 +214,10 @@ async function JobsContent({
           views={jobViews()}
         >
           <input type="hidden" name="view" value="heuristics" />
-          <label className={workspaceFilterLabel}>
+          <label
+            className={styledFilterLabel + " flex-[1_1_9rem] sm:max-w-44"}
+            data-active={!!pick("from")}
+          >
             {t("From date")}
             <Input
               type="date"
@@ -217,7 +228,10 @@ async function JobsContent({
               required
             />
           </label>
-          <label className={workspaceFilterLabel}>
+          <label
+            className={styledFilterLabel + " flex-[1_1_9rem] sm:max-w-44"}
+            data-active={!!pick("to")}
+          >
             {t("Through date")}
             <Input
               type="date"
@@ -231,11 +245,7 @@ async function JobsContent({
         </WorkspaceToolbar>
         <div className="grid gap-1 text-sm text-muted">
           <p>{t("{count} unique jobs found in this range", { count: report.total })}</p>
-          <p>
-            {t(
-              "Weeks start Monday in Montevideo. Dates expand to include their selected weeks (through today), up to 104 weeks.",
-            )}
-          </p>
+          <p>{t("Days use Montevideo time. The selected dates are inclusive.")}</p>
           {report.undated > 0 && (
             <p>
               {t("{count} jobs without a discovery date are not charted.", {
@@ -247,7 +257,7 @@ async function JobsContent({
           {report.total === 0 && <p>{t("No dated jobs were found in this range.")}</p>}
         </div>
         <JobHeuristicsCharts
-          weeks={report.weeks}
+          days={report.days}
           technologies={report.technologies}
           locale={locale}
         />
@@ -271,7 +281,6 @@ async function JobsContent({
       />
     );
   }
-  const today = jobDate();
   const [{ rows, total, page, matches }, locale] = await Promise.all([
     jobs.browse(filters, today),
     getLocale(),
@@ -297,7 +306,7 @@ async function JobsContent({
     filters.startup,
     finishedStage,
   ].some(Boolean);
-  const filterClass = workspaceFilterLabel;
+  const filterClass = styledFilterLabel + " w-[calc(50%_-_0.32rem)] sm:w-auto";
   return (
     <main id="main" className={workspaceRegisterLayout}>
       <h1 className="sr-only">{t("Job Search")}</h1>
@@ -313,6 +322,7 @@ async function JobsContent({
       </WorkspaceTableCount>
       <WorkspaceToolbar
         label={t("Job actions")}
+        appearance="panel"
         action="/jobs"
         applyLabel={t("Apply filters")}
         clear={
@@ -370,9 +380,23 @@ async function JobsContent({
         {sort === "match" && <input type="hidden" name="sort" value={sort} />}
         {direction === "asc" && <input type="hidden" name="direction" value={direction} />}
         {(board || finished) && <input type="hidden" name="view" value={view} />}
-        <label className={filterClass + " min-w-48 grow"}>
+        <label
+          className={styledFilterLabel + " basis-full sm:min-w-44 sm:basis-52 sm:grow"}
+          data-active={!!filters.query}
+        >
           {t("Search roles")}
-          <Input name="q" type="search" defaultValue={filters.query} maxLength={250} />
+          <span className="relative">
+            <span className="pointer-events-none absolute inset-y-0 left-2.5 z-10 flex items-center">
+              <Icon name="search" size={15} />
+            </span>
+            <Input
+              name="q"
+              type="search"
+              className="pl-8!"
+              defaultValue={filters.query}
+              maxLength={250}
+            />
+          </span>
         </label>
         {finished && (
           <label className={filterClass}>
@@ -389,7 +413,7 @@ async function JobsContent({
         )}
         {(
           [
-            ...(showBacklog ? [["found", "Found", Object.entries(foundFilters)]] : []),
+            ...(showBacklog ? [["found", "Found", foundOptions]] : []),
             ["source", "Source", [["linkedin", "LinkedIn"]]],
             ["availability", "Availability", Object.entries(availabilityLabels)],
             [
@@ -411,20 +435,23 @@ async function JobsContent({
               ],
             ],
           ] as [string, string, string[][]][]
-        ).map(([name, label, options]) => (
-          <label className={filterClass} key={name}>
-            {t(label)}
-            <Select aria-label={t(label)} name={name} defaultValue={pick(name)}>
-              <option value="">{t("All")}</option>
-              {options.map(([value, caption]) => (
-                <option key={value} value={value}>
-                  {t(caption!)}
-                </option>
-              ))}
-            </Select>
-          </label>
-        ))}
-        <label className={filterClass + " max-w-52"}>
+        ).map(([name, label, options]) => {
+          const active = name === "found" ? filters.found : pick(name);
+          return (
+            <label className={filterClass} key={name} data-active={!!active}>
+              {t(label)}
+              <Select aria-label={t(label)} name={name} defaultValue={active}>
+                <option value="">{t("All")}</option>
+                {options.map(([value, caption]) => (
+                  <option key={value} value={value}>
+                    {t(caption!)}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          );
+        })}
+        <label className={filterClass + " max-w-52"} data-active={!!filters.contract}>
           {t("Contract terms")}
           <Input name="contract" defaultValue={filters.contract} maxLength={100} />
         </label>

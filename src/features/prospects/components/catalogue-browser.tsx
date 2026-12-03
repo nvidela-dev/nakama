@@ -10,8 +10,7 @@ import { SalesBoard } from "./sales-board";
 import { useT } from "@/shared/i18n/provider";
 import type { BrowseResult } from "../filters";
 import { catalogueHref, type BusinessCard } from "../filters";
-import { statusLabel, type SalesStage } from "../model";
-import { SalesSummary } from "./sales-summary";
+import type { SalesStage } from "../model";
 import { BoardEntry } from "./prospect-forms";
 import { updateProspect } from "../actions";
 
@@ -51,7 +50,7 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
         className={
           large
             ? "grid min-h-11 min-w-11 items-center gap-2 font-semibold wrap-anywhere hover:underline"
-            : "flex min-w-0 items-center gap-2 font-semibold wrap-anywhere hover:underline"
+            : "flex min-w-0 items-center gap-2 text-base font-bold wrap-anywhere hover:underline"
         }
       >
         {card.image && (
@@ -135,10 +134,6 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
                   <td className="hidden wrap-anywhere lg:table-cell">{card.industry || "—"}</td>
                   <td className="hidden wrap-anywhere sm:table-cell">
                     {card.assignee_name ?? t("Unassigned")}
-                  </td>
-                  <td className="wrap-anywhere">{t(statusLabel[card.status])}</td>
-                  <td>
-                    <SalesSummary summary={card} t={t} compact />
                   </td>
                   <td>
                     {(card.mine || (owner && card.unassigned)) && !card.on_board && (

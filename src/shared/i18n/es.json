@@ -2175,7 +2175,7 @@
   "From date": "Desde",
   "Through date": "Hasta",
   "{count} unique jobs found in this range": "{count} ofertas únicas encontradas en este período",
-  "Weeks start Monday in Montevideo. Dates expand to include their selected weeks (through today), up to 104 weeks.": "Las semanas empiezan el lunes en Montevideo. Las fechas se ajustan para incluir las semanas seleccionadas (hasta hoy), con un máximo de 104 semanas.",
+  "Days use Montevideo time. The selected dates are inclusive.": "Los días se muestran en la hora de Montevideo. Se incluyen ambas fechas seleccionadas.",
   "{count} jobs without a discovery date are not charted.": "No se grafican {count} ofertas sin fecha de descubrimiento.",
   "Add résumé skills to see match percentages.": "Agregá las habilidades de tu currículum para ver los porcentajes de coincidencia.",
   "No dated jobs were found in this range.": "No se encontraron ofertas con fecha en este período."

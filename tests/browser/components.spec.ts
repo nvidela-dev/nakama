@@ -1435,30 +1435,38 @@ test("Company Wiki reflows its handbook and diagrams without artifact links", as
   }
 });
 
-test("weekly job charts distinguish zero from unavailable and expose data at 320px", async ({
+test("daily job charts distinguish zero from unavailable and expose data at 320px", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 750 });
-  await story(page, "jobs-job-heuristics-charts--weekly");
+  await story(page, "jobs-job-heuristics-charts--daily");
   const total = page
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Unique jobs found" }) });
-  await expect(total).toContainText("Observed in selected weeks: 10");
-  const zero = total.getByRole("img", { name: /Unique jobs found: 0 · Scan coverage: Partial/ });
+    .filter({ has: page.getByRole("heading", { name: "Jobs seen" }) });
+  await expect(total).toContainText("New jobs in selected days: 10");
+  const zero = total.getByRole("img", {
+    name: /New jobs: 0 · Previously seen: 0 · Scan coverage: Partial/,
+  });
   await zero.focus();
   await expect(zero).toBeFocused();
-  await expect(total.locator("p").last()).toHaveText(/Unique jobs found: 0/);
+  await expect(total.locator("p").last()).toHaveText(/New jobs: 0/);
   await expect(
-    total.getByRole("img", { name: /Unique jobs found: No value · Scan coverage: Unavailable/ }),
+    total.getByRole("img", {
+      name: /New jobs: No value · Previously seen: No value · Scan coverage: Unavailable/,
+    }),
   ).toHaveCount(1);
+  const stacked = total.getByRole("img", { name: /New jobs: 3 · Previously seen: 2/ });
+  await expect(stacked.locator("span")).toHaveCount(2);
+  await expect(stacked.locator("span").first()).toHaveCSS("background-color", "rgb(13, 148, 136)");
+  await expect(stacked.locator("span").nth(1)).toHaveCSS("background-color", "rgb(100, 116, 139)");
   const match = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Average skill match" }) });
   await expect(match.getByRole("img", { name: /16.5% · 2 \/ 3 scored/ })).toHaveCount(1);
   await expect(match.getByRole("img", { name: /0% · 3 \/ 4 scored/ })).toHaveCount(1);
-  const tech = page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Technologies mentioned" }) });
+  const tech = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Share of jobs mentioning each technology" }),
+  });
   await tech.getByText("Choose technology series", { exact: true }).click();
   await expect(tech.getByRole("button", { name: "React", exact: true })).toHaveAttribute(
     "aria-pressed",
@@ -1471,11 +1479,30 @@ test("weekly job charts distinguish zero from unavailable and expose data at 320
   );
   await tech.getByRole("checkbox", { name: "Languages only" }).check();
   await expect(tech.getByRole("button", { name: "React", exact: true })).toHaveCount(0);
-  await expect(tech.getByRole("img", { name: /TypeScript: 1 \/ 2 \(50%\)/ })).toHaveCount(1);
+  await expect(tech.getByRole("img", { name: /TypeScript: 1 \/ 3 \(33\.33%\)/ })).toHaveCount(1);
+  await expect(tech.getByText("100%", { exact: true })).toBeVisible();
+  const third = tech.getByRole("img", { name: /TypeScript: 1 \/ 3 \(33\.33%\)/ });
+  expect(
+    await third
+      .locator("span")
+      .first()
+      .evaluate((mark) => parseFloat(mark.style.bottom)),
+  ).toBeCloseTo(100 / 3, 2);
+  for (const chart of [total, match, tech]) {
+    const bounds = await chart.boundingBox();
+    expect(Math.abs(bounds!.width - bounds!.height)).toBeLessThan(2);
+  }
   await page.locator("summary").filter({ hasText: "View chart data as a table" }).click();
   const table = page.getByRole("table", { name: "View chart data as a table" });
   await expect(table.getByRole("columnheader", { name: "Other / unknown" })).toBeVisible();
-  await expect(table.getByRole("row", { name: /October 12, 2026/ })).toContainText("Partial");
-  await expect(table.getByRole("row", { name: /October 19, 2026/ })).toContainText("Unavailable");
+  await expect(table.getByRole("columnheader", { name: "Previously seen" })).toBeVisible();
+  await expect(table.getByRole("row", { name: /November 2, 2026/ })).toContainText("33.33%");
+  await expect(table.getByRole("row", { name: /November 3, 2026/ })).toContainText("Partial");
+  await expect(table.getByRole("row", { name: /November 4, 2026/ })).toContainText("Unavailable");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const chart of [total, match, tech]) {
+    const bounds = await chart.boundingBox();
+    expect(Math.abs(bounds!.width - bounds!.height)).toBeLessThan(2);
+  }
 });
