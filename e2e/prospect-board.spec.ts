@@ -62,7 +62,7 @@ test("a private image follows a business from the backlog into fullscreen, its d
     const originalViewport = page.viewportSize();
     for (const width of [320, 768, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      await expect(addToBoard.locator("svg")).toBeVisible();
+      await expect(addToBoard.locator(".lucide-hand")).toBeVisible();
       await expect(addToBoard).toHaveText("");
       await expect(addToBoard).toHaveAttribute("title", "Add to my board");
       await expect
@@ -138,6 +138,9 @@ test("a private image follows a business from the backlog into fullscreen, its d
     await expect(page.getByRole("link", { name: "Exit fullscreen" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("link", { name: "Fullscreen", exact: true })).toBeVisible();
+    const selected = row.getByRole("button", { name: "On my board", exact: true });
+    await expect(selected.locator(".lucide-hand-grab")).toBeVisible();
+    await expect(selected).toBeDisabled();
     await page.getByRole("link", { name: "My board", exact: true }).click();
     const card = page
       .getByRole("region", { name: "Ready to call", exact: true })

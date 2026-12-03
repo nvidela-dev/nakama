@@ -40,9 +40,17 @@ for (const locale of ["en", "es"] as const) {
       await story("features-jobs-mobile-leads--long-title");
       const lead = page.getByRole("link", { name: /Senior engineer/ });
       await inReach(page, lead);
+      await inReach(page, page.getByRole("button", { name: t("On my board"), exact: true }));
       await expect(lead).toContainText("Cooperativa de Investigación");
+      await expect(lead).toContainText(t("Date found") + ": 2026-11-01");
+      await expect(lead).toContainText(t("Date posted") + ": 2026-10-30");
       await expect(lead).toHaveAttribute("href", /q=research&role=example/);
-      await inReach(page, page.getByRole("link", { name: new RegExp(t("Date found")) }));
+      await inReach(
+        page,
+        page
+          .getByRole("navigation", { name: t("Sort leads") })
+          .getByRole("link", { name: new RegExp(t("Date found")) }),
+      );
       await story("features-prospects-mobile-board--lanes");
       const picker = page.getByLabel(t("Board stage"), { exact: true });
       await inReach(page, picker);

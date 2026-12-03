@@ -37,6 +37,7 @@ test("owner-only daily discovery counts, real zero scores, coverage and shared m
         "003_resume_match",
         "004_interview_workflow",
         "005_job_heuristics_coverage",
+        "006_posted_dates",
       ].map((n) => "integrations/jobs/" + n + ".sql"),
     ];
     for (const f of files) await pg.exec(await readFile(f, "utf8"));

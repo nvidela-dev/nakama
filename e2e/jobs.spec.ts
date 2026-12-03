@@ -34,6 +34,10 @@ test("owner can pursue a lead, record an interview and send it back to the backl
   const headers = page.getByRole("columnheader");
   const matchHeader = headers.nth(0);
   const dateHeader = headers.nth(1);
+  for (const name of ["Date posted", "Role", "Company"]) {
+    await expect(page.getByRole("columnheader", { name, exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole("columnheader", { name: "Relevance", exact: true })).toHaveCount(0);
   await expect(matchHeader).toHaveAccessibleName("Résumé match");
   await expect(dateHeader).toHaveAccessibleName("Date found");
   await expect(dateHeader).toHaveAttribute("aria-sort", "descending");
@@ -81,6 +85,9 @@ test("owner can pursue a lead, record an interview and send it back to the backl
   await expect(group.getByRole("link", { name: role })).toBeVisible();
   await expect(group.locator("time").filter({ hasText: foundDate }).first()).toBeVisible();
   const row = group.getByRole("row").filter({ has: page.getByRole("link", { name: role }) });
+  await expect(row.getByRole("cell").nth(2)).toHaveText("—");
+  await expect(row.getByRole("cell").nth(3)).toContainText(role);
+  await expect(row.getByRole("cell").nth(4)).toHaveText("Example Labs");
   const score = row.getByRole("meter", { name: "Résumé match" });
   await expect(score).toHaveAttribute("aria-valuenow", "50");
   await expect(score).toHaveAttribute("aria-valuetext", "1 of 2 listed skills");
@@ -93,10 +100,16 @@ test("owner can pursue a lead, record an interview and send it back to the backl
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page).toHaveURL(/sort=match/);
   await expect(page.getByLabel("Found", { exact: true })).toHaveValue("2");
+  const jobRow = page.getByRole("row").filter({ has: page.getByRole("link", { name: role }) });
+  const hand = jobRow.getByRole("button", { name: "Add to my board", exact: true });
+  await expect(hand.locator(".lucide-hand")).toBeVisible();
+  await hand.click();
+  const selected = jobRow.getByRole("button", { name: "On my board", exact: true });
+  await expect(selected.locator(".lucide-hand-grab")).toBeVisible();
+  await expect(selected).toBeDisabled();
   await page.getByRole("link", { name: role }).click();
   await expect(page.getByRole("heading", { name: role })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create private Linear task" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Move to Pursuing" }).click();
   await expect(page.getByLabel("Board stage")).toHaveValue("pursuing");
   await page.getByLabel("Next action").fill("Practice joins");
   await page.getByLabel("Follow-up date").fill("2026-12-03");
@@ -177,7 +190,12 @@ test("owner can pursue a lead, record an interview and send it back to the backl
     await input.fill(role);
     await page.getByRole("button", { name: t("Apply filters") }).click();
     const leads = page.getByRole("region", { name: t("Leads backlog") });
-    await openVisibleControl(page, leads.getByRole("link", { name: new RegExp(t("Date found")) }));
+    await openVisibleControl(
+      page,
+      leads
+        .getByRole("navigation", { name: t("Sort leads") })
+        .getByRole("link", { name: new RegExp(t("Date found")) }),
+    );
     await openVisibleControl(page, leads.getByRole("link", { name: new RegExp(role) }));
     await expect(page.getByRole("heading", { name: role, exact: true })).toBeVisible();
     await page.goBack();

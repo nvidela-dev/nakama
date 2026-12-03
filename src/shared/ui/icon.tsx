@@ -2,6 +2,8 @@ import { cn } from "./cn";
 import {
   ShieldCheck,
   House,
+  Hand,
+  HandGrab,
   Compass,
   BriefcaseBusiness,
   Menu,
@@ -62,6 +64,8 @@ import type { LucideProps } from "lucide-react";
 export const iconCatalog = {
   admin: ShieldCheck,
   home: House,
+  handOpen: Hand,
+  handClosed: HandGrab,
   compass: Compass,
   jobSearch: BriefcaseBusiness,
   menu: Menu,

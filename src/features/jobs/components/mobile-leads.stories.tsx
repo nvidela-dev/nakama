@@ -1,5 +1,6 @@
 import type { Meta } from "@storybook/nextjs-vite";
 import { MobileLeads } from "./mobile-leads";
+import { BoardHand } from "@/shared/ui/board-hand";
 import { useT } from "@/shared/i18n/provider";
 function Example() {
   const t = useT();
@@ -14,6 +15,10 @@ function Example() {
           found_on: "2026-11-01",
         },
       ]}
+      renderBoardEntry={(role) => (
+        <BoardHand selected={role.stage !== null} addAction={async () => ({})} />
+      )}
+      postingDates={new Map([["example", "2026-10-30"]])}
       matches={new Map()}
       sort="date"
       direction="desc"

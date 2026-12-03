@@ -216,6 +216,8 @@ Task-card move actions and Experiment Lab heading actions wrap onto additional r
 
 Backlog and board views, search and filters, and page-level actions share one workspace toolbar. Business catalogue follows the Jobs and interviews filter layout: compact labeled controls inline, with infrequent filters under More filters and a count of active advanced groups. The disclosure preserves selections when closed. The owner’s Add business, Import catalogue and Catalogue access actions sit with fullscreen in the toolbar. Jobs keeps its existing filter order and moves Add job lead into the action group. Controls wrap on narrow screens and icon actions keep accessible names and touch targets. Filtering and clearing keep the current workspace view.
 
+In both backlogs, the open hand adds an eligible row to the personal board. In Job Search this starts Pursuing without changing the role plan. A shaded closed hand marks rows already selected; moving or removing an item still happens in its detail view.
+
 ## Exploration Lab board — 2026-11-28
 
 Open Lab in an Exploration to see experiments grouped by stage. Select New experiment to enter a claim, method and success criteria. Saving places the card in To Do. Open the card to move it, manage its checklist, inspect evidence or review the result. The board stacks stages on phones. A stage selector supports touch and keyboard input. The delete dialog names the selected experiment and describes the history it will remove.

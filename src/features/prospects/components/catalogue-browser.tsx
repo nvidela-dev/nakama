@@ -137,8 +137,13 @@ export function CatalogueBrowser({ actions, listing, query, page, owner, availab
                     {card.assignee_name ?? t("Unassigned")}
                   </td>
                   <td>
-                    {(card.mine || (owner && card.unassigned)) && !card.on_board && (
-                      <BoardEntry id={card.id} revision={card.revision} onBoard={false} iconOnly />
+                    {(card.mine || (owner && card.unassigned)) && (
+                      <BoardEntry
+                        id={card.id}
+                        revision={card.revision}
+                        onBoard={card.on_board}
+                        iconOnly
+                      />
                     )}
                   </td>
                 </tr>

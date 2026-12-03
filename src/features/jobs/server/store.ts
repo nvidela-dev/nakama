@@ -37,6 +37,7 @@ export function jobsStore(
   person: Actor,
   ownerEmail: string | undefined,
   workflowReady = true,
+  postedDatesReady = false,
 ) {
   if (!isAppAdmin(person, ownerEmail)) throw new ProjectError("Jobs are private.");
   const owner = person.userId;
@@ -84,6 +85,16 @@ export function jobsStore(
   async function matchesFor(leads: { id: string; title: string }[]) {
     if (!leads.length) return new Map<string, ResumeMatch>();
     return (await evidenceAndMatchesFor(leads)).matches;
+  }
+  async function postingDatesFor(rows: { id: string }[]) {
+    if (!postedDatesReady || !rows.length) return new Map<string, string>();
+    const dates = await queryRows(
+      db,
+      z.object({ id: id, posted_on: z.iso.date() }),
+      "SELECT id,posted_on::text FROM nakama_jobs.posted_dates WHERE id=ANY($1::text[])",
+      [rows.map((row) => row.id)],
+    );
+    return new Map(dates.map(({ id, posted_on }) => [id, posted_on]));
   }
   async function get(tx: Queryable, key: string) {
     if (!id.safeParse(key).success) throw new ProjectError("Role not found.");
@@ -157,7 +168,13 @@ export function jobsStore(
           return ascending ? left.percent - right.percent : right.percent - left.percent;
         });
         const rows = candidates.slice((page - 1) * jobPageSize, page * jobPageSize);
-        return { rows, total: candidates.length, page, matches };
+        return {
+          rows,
+          total: candidates.length,
+          page,
+          matches,
+          postingDates: await postingDatesFor(finished ? [] : rows),
+        };
       }
       if (board) {
         const rows = await queryRows(
@@ -172,6 +189,7 @@ export function jobsStore(
           total: rows.length,
           page: pageFor(filters.page, rows.length),
           matches: new Map<string, ResumeMatch>(),
+          postingDates: new Map<string, string>(),
         };
       }
       // Build the expensive discovery/found-date view and apply the filters once. An
@@ -197,7 +215,11 @@ export function jobsStore(
       );
       if (!result) throw new Error("Missing jobs results.");
       const { leads: rows, total, page } = result;
-      return { rows, total, page, matches: await matchesFor(rows) };
+      const [matches, postingDates] = await Promise.all([
+        matchesFor(rows),
+        postingDatesFor(finished ? [] : rows),
+      ]);
+      return { rows, total, page, matches, postingDates };
     },
     async detail(key: string) {
       const lead = await get(db, key);

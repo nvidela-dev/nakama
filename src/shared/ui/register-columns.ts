@@ -29,11 +29,12 @@ export const registerTables = {
     columns: [
       { label: "Résumé match", className: "w-36", bone: "progress" },
       { label: "Date found", className: "w-32", bone: "line" },
+      { label: "Date posted", className: "w-30", bone: "line" },
       { label: "Role", className: "", bone: "pair" },
-      { label: "Source", className: "w-40", bone: "line" },
-      { label: "Last source check", className: "w-34", bone: "line" },
+      { label: "Company", className: "w-34", bone: "line" },
+      { label: "Source", className: "w-36", bone: "line" },
+      { label: "Last source check", className: "w-31", bone: "line" },
       { label: "Availability", className: "w-28", bone: "line" },
-      { label: "Relevance", className: "w-52", bone: "pair" },
     ],
   },
 } as const;
