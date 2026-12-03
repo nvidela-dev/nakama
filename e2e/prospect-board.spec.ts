@@ -52,6 +52,11 @@ test("a private image follows a business from the backlog into fullscreen, its d
         .toBeGreaterThan(0);
     };
     await expect(row).toBeVisible();
+    const header = table.locator("thead th");
+    await expect(header).toHaveText(["Business", "City", "Industry", "Assigned to", "My board"]);
+    const title = row.getByRole("link", { name, exact: true });
+    await expect(title).toHaveCSS("font-size", "16px");
+    await expect(title).toHaveCSS("font-weight", "700");
     const backlog = page.getByRole("region", { name: "Backlog", exact: true });
     const addToBoard = row.getByRole("button", { name: "Add to my board", exact: true });
     const originalViewport = page.viewportSize();
@@ -66,6 +71,13 @@ test("a private image follows a business from the backlog into fullscreen, its d
       const frame = await backlog.boundingBox();
       const action = await addToBoard.boundingBox();
       expect(action!.x + action!.width).toBeLessThanOrEqual(frame!.x + frame!.width);
+      if (width >= 1280) {
+        const columnWidths = await header.evaluateAll((columns) =>
+          columns.map((column) => column.getBoundingClientRect().width),
+        );
+        expect(columnWidths[0]).toBeGreaterThan(frame!.width * 0.3);
+        expect(columnWidths[0]).toBe(Math.max(...columnWidths));
+      }
     }
     if (originalViewport) await page.setViewportSize(originalViewport);
     await decoded();

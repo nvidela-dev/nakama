@@ -4,13 +4,17 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/controls";
 import { DataPlot } from "@/shared/ui/data-plot";
 import { useState, type ReactNode } from "react";
-import type { JobHeuristicsTechnology, JobHeuristicsWeek } from "../heuristics-model";
+import type { JobHeuristicsTechnology, JobHeuristicsDay } from "../heuristics-model";
 
 const copy = {
   en: {
-    week: "Week of",
-    jobs: "Unique jobs found",
-    range: "Observed in selected weeks",
+    day: "Date",
+    jobs: "Jobs seen",
+    fresh: "New jobs",
+    repeats: "Previously seen",
+    range: "New jobs in selected days",
+    sightingsNote:
+      "New uses the first documented date, including imports. Previously seen counts distinct logged repeats, including rechecks.",
     match: "Average skill match",
     matchNote: "Historical jobs scored against your current profile. Unscored jobs are excluded.",
     scored: "scored",
@@ -19,9 +23,9 @@ const copy = {
     backend: "Backend",
     fullstack: "Full-stack",
     other: "Other / unknown",
-    technologies: "Technologies mentioned",
+    technologies: "Share of jobs mentioning each technology",
     technologiesNote:
-      "Each technology counts once per job. Shares use only jobs with usable technology evidence.",
+      "Share of all new jobs that day. Jobs without usable technology evidence stay in the denominator; days with no usable evidence have no value.",
     usable: "with usable technology evidence",
     language: "Languages only",
     choose: "Choose technology series",
@@ -34,13 +38,17 @@ const copy = {
     unavailable: "Unavailable",
     unknown: "Unknown",
     valueUnavailable: "No value",
-    noWeeks: "No weeks in the selected range.",
-    noJobs: "No jobs were found in these weeks.",
+    noDays: "No days in the selected range.",
+    noJobs: "No jobs were found on these dates.",
   },
   es: {
-    week: "Semana del",
-    jobs: "Ofertas únicas encontradas",
-    range: "Observadas en las semanas seleccionadas",
+    day: "Fecha",
+    jobs: "Ofertas vistas",
+    fresh: "Ofertas nuevas",
+    repeats: "Vistas anteriormente",
+    range: "Ofertas nuevas en las días seleccionados",
+    sightingsNote:
+      "Para las nuevas se usa la primera fecha documentada, incluidas las importaciones. Cada oferta repetida se cuenta una vez, incluidas las verificaciones.",
     match: "Coincidencia promedio de habilidades",
     matchNote:
       "Las ofertas históricas se comparan con tu perfil actual. Se excluyen las ofertas sin puntuación.",
@@ -50,9 +58,9 @@ const copy = {
     backend: "Backend",
     fullstack: "Full-stack",
     other: "Otro / desconocido",
-    technologies: "Tecnologías mencionadas",
+    technologies: "Porcentaje de ofertas que mencionan cada tecnología",
     technologiesNote:
-      "Cada tecnología cuenta una vez por oferta. Los porcentajes solo incluyen ofertas con evidencia de tecnologías.",
+      "Porcentaje sobre todas las ofertas nuevas del día, incluidas las que no tienen evidencia de tecnologías. Los días sin evidencia no tienen valor.",
     usable: "con evidencia de tecnologías",
     language: "Solo lenguajes",
     choose: "Elegir series de tecnologías",
@@ -65,8 +73,8 @@ const copy = {
     unavailable: "No disponible",
     unknown: "Desconocida",
     valueUnavailable: "Sin valor",
-    noWeeks: "No hay semanas en el período seleccionado.",
-    noJobs: "No se encontraron ofertas en estas semanas.",
+    noDays: "No hay días en el período seleccionado.",
+    noJobs: "No se encontraron ofertas en estas fechas.",
   },
 } as const;
 
@@ -98,8 +106,8 @@ function formatters(locale: string) {
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   return {
-    short: (week: string) => short.format(new Date(week + "T00:00:00Z")),
-    long: (week: string) => long.format(new Date(week + "T00:00:00Z")),
+    short: (day: string) => short.format(new Date(day + "T00:00:00Z")),
+    long: (day: string) => long.format(new Date(day + "T00:00:00Z")),
     number: (value: number) => number.format(value),
     percent: (value: number) => percent.format(value / 100),
   };
@@ -125,7 +133,7 @@ function Chart({
   description,
   points,
   max,
-  maxLabel,
+  ticks,
   lines,
   children,
 }: {
@@ -133,35 +141,43 @@ function Chart({
   description?: string;
   points: Point[];
   max: number;
-  maxLabel: string;
+  ticks: string[];
   lines?: Line[];
   children?: ReactNode;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
   const current = points[focus ?? hover ?? -1];
+  const tickEvery = Math.max(1, Math.ceil(Math.min(points.length, 42) / 5));
   return (
-    <section className="min-w-0 rounded-xl border border-line bg-panel p-3 sm:p-4">
+    <section className="flex aspect-square min-w-0 flex-col rounded-xl border border-line bg-panel p-3 sm:p-4">
       <header className="mb-3 space-y-1">
         <h2 className="text-sm font-semibold">{title}</h2>
         {description ? <p className="text-xs text-muted">{description}</p> : null}
       </header>
       {children}
-      <div className="flex min-w-0 gap-2">
+      <div className="flex min-h-16 min-w-0 flex-1 gap-2">
         <div
           aria-hidden="true"
-          className="flex h-32 shrink-0 flex-col justify-between py-px text-right text-xs tabular-nums text-muted"
+          className="mb-5 flex shrink-0 flex-col justify-between py-px text-right text-xs tabular-nums text-muted"
         >
-          <span>{maxLabel}</span>
-          <span>0</span>
+          {ticks.map((tick) => (
+            <span key={tick}>{tick}</span>
+          ))}
         </div>
-        <div className="min-w-0 flex-1 overflow-x-auto pb-1">
-          <div className="relative" style={{ minWidth: Math.max(points.length * 42, 150) }}>
+        <div className="min-w-0 flex-1 overflow-x-auto">
+          <div className="relative h-full" style={{ minWidth: Math.max(points.length * 11, 150) }}>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-32 border-y border-line"
+              className="pointer-events-none absolute inset-x-0 top-0 bottom-5 border-y border-line"
             >
-              <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
+              {ticks.slice(1, -1).map((tick, index) => (
+                <span
+                  key={tick}
+                  className="absolute inset-x-0 border-t border-dashed border-line"
+                  style={{ top: (100 * (index + 1)) / (ticks.length - 1) + "%" }}
+                />
+              ))}
               {lines ? (
                 <DataPlot
                   className="absolute inset-0 h-full w-full overflow-visible"
@@ -185,11 +201,11 @@ function Chart({
               ) : null}
             </div>
             <div
-              className="grid"
+              className="grid h-full"
               style={{ gridTemplateColumns: "repeat(" + points.length + ", minmax(0, 1fr))" }}
             >
               {points.map((point, index) => (
-                <div key={index} className="min-w-0 text-center">
+                <div key={index} className="flex h-full min-w-0 flex-col text-center">
                   <div
                     role="img"
                     tabIndex={0}
@@ -199,7 +215,7 @@ function Chart({
                     onPointerLeave={() => setHover(null)}
                     onFocus={() => setFocus(index)}
                     onBlur={() => setFocus(null)}
-                    className="relative flex h-32 flex-col-reverse items-center justify-start rounded-sm hover:bg-ink/5 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
+                    className="relative flex min-h-0 flex-1 flex-col-reverse items-center justify-start rounded-sm hover:bg-ink/5 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
                   >
                     {lines
                       ? lines.map((line, i) => {
@@ -220,7 +236,7 @@ function Chart({
                           <span
                             key={i}
                             aria-hidden="true"
-                            className="block w-1/2 max-w-10"
+                            className="block w-1/2 max-w-10 shrink-0"
                             style={{
                               height: (mark.value / max) * 100 + "%",
                               backgroundColor: mark.color,
@@ -235,10 +251,12 @@ function Chart({
                   </div>
                   <span
                     aria-hidden="true"
-                    className="mt-1 block whitespace-nowrap text-[10px] tabular-nums text-muted"
+                    className="block h-5 shrink-0 whitespace-nowrap pt-1 text-[10px] tabular-nums text-muted"
                   >
-                    {point.partial ? "*" : ""}
-                    {point.label}
+                    {index % tickEvery === 0 ||
+                    (index === points.length - 1 && index % tickEvery >= Math.min(3, tickEvery - 1))
+                      ? (point.partial ? "*" : "") + point.label
+                      : ""}
                   </span>
                 </div>
               ))}
@@ -246,11 +264,24 @@ function Chart({
           </div>
         </div>
       </div>
-      <p aria-hidden="true" className="mt-2 min-h-8 text-xs text-muted">
+      <p aria-hidden="true" className="mt-2 h-9 shrink-0 overflow-y-auto text-xs text-muted">
         {current?.detail ?? ""}
       </p>
     </section>
   );
+}
+
+function countTicks(max: number, format: (value: number) => string) {
+  const rough = Math.max(1, max / 4);
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const normalized = [1, 2, 2.5, 5, 10].find((value) => value * magnitude >= rough) ?? 10;
+  const step = Math.ceil(normalized * magnitude);
+  const slots = Math.max(2, Math.ceil(max / step));
+  const ceiling = slots * step;
+  return {
+    max: ceiling,
+    ticks: Array.from({ length: slots + 1 }, (_, i) => format(ceiling - i * step)),
+  };
 }
 
 function Legend({ items }: { items: { label: string; color: string }[] }) {
@@ -271,11 +302,11 @@ function Legend({ items }: { items: { label: string; color: string }[] }) {
 }
 
 export function JobHeuristicsCharts({
-  weeks,
+  days,
   technologies,
   locale = "en",
 }: {
-  weeks: JobHeuristicsWeek[];
+  days: JobHeuristicsDay[];
   technologies: JobHeuristicsTechnology[];
   locale?: string;
 }) {
@@ -283,32 +314,38 @@ export function JobHeuristicsCharts({
   const fmt = formatters(locale);
   const [languagesOnly, setLanguagesOnly] = useState(false);
   const [selection, setSelection] = useState<string[] | null>(null);
-  if (!weeks.length)
-    return <p className="rounded-lg border border-line p-4 text-sm text-muted">{t.noWeeks}</p>;
-  const observed = weeks.reduce((sum, week) => sum + (week.total ?? 0), 0);
-  const maxJobs = Math.max(1, ...weeks.map((week) => week.total ?? 0));
-  const weekPoint = (week: JobHeuristicsWeek) => ({
-    label: fmt.short(week.week),
-    detail: t.week + " " + fmt.long(week.week),
-    partial: week.coverage === "partial",
+  if (!days.length)
+    return <p className="rounded-lg border border-line p-4 text-sm text-muted">{t.noDays}</p>;
+  const observed = days.reduce((sum, day) => sum + (day.total ?? 0), 0);
+  const jobsAxis = countTicks(Math.max(1, ...days.map((day) => day.total ?? 0)), fmt.number);
+  const repeatColor = "#64748b";
+  const sightingsAxis = countTicks(
+    Math.max(1, ...days.map((day) => (day.total ?? 0) + (day.duplicateSightings ?? 0))),
+    fmt.number,
+  );
+  const percentTicks = [100, 75, 50, 25, 0].map(fmt.percent);
+  const dayPoint = (day: JobHeuristicsDay) => ({
+    label: fmt.short(day.date),
+    detail: t.day + ": " + fmt.long(day.date),
+    partial: day.coverage === "partial",
   });
-  const coverage = (week: JobHeuristicsWeek) => t[week.coverage ?? "unknown"];
+  const coverage = (day: JobHeuristicsDay) => t[day.coverage ?? "unknown"];
   const display = (value: number | null) =>
     value === null ? t.valueUnavailable : fmt.number(value);
-  const match = (week: JobHeuristicsWeek) =>
-    week.matched === null ? t.valueUnavailable : fmt.percent(week.matched);
-  const techCount = (week: JobHeuristicsWeek, id: string) =>
-    week.techUsable > 0 ? (week.technology[id] ?? 0) : null;
-  const techDetail = (week: JobHeuristicsWeek, id: string) => {
-    const count = techCount(week, id);
-    return count === null
+  const match = (day: JobHeuristicsDay) =>
+    day.matched === null ? t.valueUnavailable : fmt.percent(day.matched);
+  const techCount = (day: JobHeuristicsDay, id: string) =>
+    day.total && day.techUsable > 0 ? (day.technology[id] ?? 0) : null;
+  const techShare = (day: JobHeuristicsDay, id: string) => {
+    const count = techCount(day, id);
+    return count === null || !day.total ? null : (count / day.total) * 100;
+  };
+  const techDetail = (day: JobHeuristicsDay, id: string) => {
+    const count = techCount(day, id);
+    const share = techShare(day, id);
+    return count === null || share === null || day.total === null
       ? t.valueUnavailable
-      : fmt.number(count) +
-          " / " +
-          fmt.number(week.techUsable) +
-          " (" +
-          fmt.percent((count / week.techUsable) * 100) +
-          ")";
+      : fmt.number(count) + " / " + fmt.number(day.total) + " (" + fmt.percent(share) + ")";
   };
   const eligible = technologies
     .filter(
@@ -317,16 +354,12 @@ export function JobHeuristicsCharts({
     )
     .map((tech) => ({
       ...tech,
-      count: weeks.reduce((sum, week) => sum + (week.technology[tech.id] ?? 0), 0),
+      count: days.reduce((sum, day) => sum + (day.technology[tech.id] ?? 0), 0),
     }))
     .filter((tech) => tech.count > 0)
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, locale));
   const selectedIds = selection ?? eligible.slice(0, 4).map(({ id }) => id);
   const selected = selectedIds.flatMap((id) => eligible.find((tech) => tech.id === id) ?? []);
-  const maxTech = Math.max(
-    1,
-    ...selected.flatMap(({ id }) => weeks.map((week) => techCount(week, id) ?? 0)),
-  );
   function toggle(id: string) {
     setSelection(
       selectedIds.includes(id) ? selectedIds.filter((value) => value !== id) : [...selectedIds, id],
@@ -335,48 +368,63 @@ export function JobHeuristicsCharts({
 
   return (
     <div className="space-y-3">
-      <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+      <div className="grid min-w-0 gap-3 md:grid-cols-2">
         <Chart
           title={t.jobs}
           description={t.range + ": " + fmt.number(observed) + " · * " + t.partial.toLowerCase()}
-          max={maxJobs}
-          maxLabel={fmt.number(maxJobs)}
-          points={weeks.map((week) => ({
-            ...weekPoint(week),
+          {...sightingsAxis}
+          points={days.map((day) => ({
+            ...dayPoint(day),
             detail:
-              weekPoint(week).detail +
+              dayPoint(day).detail +
               " · " +
-              t.jobs +
+              t.fresh +
               ": " +
-              display(week.total) +
+              display(day.total) +
+              " · " +
+              t.repeats +
+              ": " +
+              display(day.duplicateSightings) +
               " · " +
               t.coverage +
               ": " +
-              coverage(week),
-            marks: week.total === null ? [] : [{ value: week.total, color: roleColors.frontend }],
-            missing: week.total === null,
+              coverage(day),
+            marks: [
+              ...(day.total === null ? [] : [{ value: day.total, color: roleColors.frontend }]),
+              ...(day.duplicateSightings === null
+                ? []
+                : [{ value: day.duplicateSightings, color: repeatColor }]),
+            ],
+            missing: day.total === null && day.duplicateSightings === null,
           }))}
-        />
+        >
+          <Legend
+            items={[
+              { label: t.fresh, color: roleColors.frontend },
+              { label: t.repeats, color: repeatColor },
+            ]}
+          />
+          <p className="mb-3 text-xs text-muted">{t.sightingsNote}</p>
+        </Chart>
         <Chart
           title={t.roles}
-          max={maxJobs}
-          maxLabel={fmt.number(maxJobs)}
-          points={weeks.map((week) => ({
-            ...weekPoint(week),
+          {...jobsAxis}
+          points={days.map((day) => ({
+            ...dayPoint(day),
             detail:
-              weekPoint(week).detail +
+              dayPoint(day).detail +
               " · " +
-              (week.total === null
+              (day.total === null
                 ? t.valueUnavailable
-                : roles.map((role) => t[role] + ": " + fmt.number(week.roles[role])).join(", ")),
+                : roles.map((role) => t[role] + ": " + fmt.number(day.roles[role])).join(", ")),
             marks:
-              week.total === null
+              day.total === null
                 ? []
                 : roles.map((role) => ({
-                    value: week.roles[role],
+                    value: day.roles[role],
                     color: roleColors[role],
                   })),
-            missing: week.total === null,
+            missing: day.total === null,
           }))}
         >
           <Legend items={roles.map((role) => ({ label: t[role], color: roleColors[role] }))} />
@@ -385,46 +433,48 @@ export function JobHeuristicsCharts({
           title={t.match}
           description={t.matchNote}
           max={100}
-          maxLabel={fmt.percent(100)}
-          lines={[{ color: roleColors.backend, values: weeks.map((week) => week.matched) }]}
-          points={weeks.map((week) => ({
-            ...weekPoint(week),
+          ticks={percentTicks}
+          lines={[{ color: roleColors.backend, values: days.map((day) => day.matched) }]}
+          points={days.map((day) => ({
+            ...dayPoint(day),
             detail:
-              weekPoint(week).detail +
+              dayPoint(day).detail +
               " · " +
-              match(week) +
+              match(day) +
               " · " +
-              fmt.number(week.scored) +
+              fmt.number(day.scored) +
               " / " +
-              display(week.total) +
+              display(day.total) +
               " " +
               t.scored,
-            missing: week.matched === null,
+            missing: day.matched === null,
           }))}
         />
         <Chart
           title={t.technologies}
           description={t.technologiesNote}
-          max={maxTech}
-          maxLabel={fmt.number(maxTech)}
+          max={100}
+          ticks={percentTicks}
           lines={selected.map(({ id }, index) => ({
             color: techColors[index % techColors.length] ?? "#0d9488",
             dash: techDashes[index % techDashes.length] ?? "",
-            values: weeks.map((week) => techCount(week, id)),
+            values: days.map((day) => techShare(day, id)),
           }))}
-          points={weeks.map((week) => ({
-            ...weekPoint(week),
+          points={days.map((day) => ({
+            ...dayPoint(day),
             detail:
-              weekPoint(week).detail +
+              dayPoint(day).detail +
               " · " +
-              fmt.number(week.techUsable) +
+              fmt.number(day.techUsable) +
+              " / " +
+              display(day.total) +
               " " +
               t.usable +
               (selected.length
                 ? " · " +
-                  selected.map(({ label, id }) => label + ": " + techDetail(week, id)).join(", ")
+                  selected.map(({ label, id }) => label + ": " + techDetail(day, id)).join(", ")
                 : ""),
-            missing: week.techUsable === 0,
+            missing: day.techUsable === 0,
           }))}
         >
           <label className="mb-2 flex items-center gap-2 text-xs">
@@ -438,9 +488,9 @@ export function JobHeuristicsCharts({
             />
             {t.language}
           </label>
-          <details className="mb-2 text-xs">
+          <details className="relative mb-2 text-xs">
             <summary className="cursor-pointer rounded-sm">{t.choose}</summary>
-            <ul className="mt-2 flex max-h-28 flex-wrap gap-1 overflow-auto p-1">
+            <ul className="absolute inset-x-0 z-20 mt-1 flex max-h-32 flex-wrap gap-1 overflow-auto rounded-lg border border-line bg-panel p-2 shadow-lg">
               {eligible.map(({ id, label }) => (
                 <li key={id}>
                   <Button
@@ -469,7 +519,7 @@ export function JobHeuristicsCharts({
           )}
         </Chart>
       </div>
-      {observed === 0 && weeks.every((week) => week.total !== null) ? (
+      {observed === 0 && days.every((day) => day.total !== null) ? (
         <p className="text-sm text-muted">{t.noJobs}</p>
       ) : null}
       <details className="rounded-xl border border-line bg-panel p-3 sm:p-4">
@@ -480,8 +530,9 @@ export function JobHeuristicsCharts({
             <thead>
               <tr className="border-b border-line align-bottom">
                 {[
-                  t.week,
-                  t.jobs,
+                  t.day,
+                  t.fresh,
+                  t.repeats,
                   t.coverage,
                   ...roles.map((role) => t[role]),
                   t.match,
@@ -496,21 +547,22 @@ export function JobHeuristicsCharts({
               </tr>
             </thead>
             <tbody>
-              {weeks.map((week) => (
-                <tr key={week.week} className="border-b border-line">
+              {days.map((day) => (
+                <tr key={day.date} className="border-b border-line">
                   <th scope="row" className="whitespace-nowrap px-2 py-2 font-medium">
-                    {fmt.long(week.week)}
+                    {fmt.long(day.date)}
                   </th>
                   {[
-                    display(week.total),
-                    coverage(week),
+                    display(day.total),
+                    display(day.duplicateSightings),
+                    coverage(day),
                     ...roles.map((role) =>
-                      week.total === null ? t.valueUnavailable : display(week.roles[role]),
+                      day.total === null ? t.valueUnavailable : display(day.roles[role]),
                     ),
-                    match(week),
-                    fmt.number(week.scored) + " / " + display(week.total),
-                    fmt.number(week.techUsable),
-                    ...selected.map(({ id }) => techDetail(week, id)),
+                    match(day),
+                    fmt.number(day.scored) + " / " + display(day.total),
+                    fmt.number(day.techUsable),
+                    ...selected.map(({ id }) => techDetail(day, id)),
                   ].map((value, i) => (
                     <td key={i} className="px-2 py-2">
                       {value}

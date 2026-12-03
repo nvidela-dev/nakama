@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { JobHeuristicsCharts } from "./job-heuristics-charts";
-import type { JobHeuristicsWeek } from "../heuristics-model";
+import type { JobHeuristicsDay } from "../heuristics-model";
 
-const observed: JobHeuristicsWeek[] = [
+const observed: JobHeuristicsDay[] = [
   {
-    week: "2026-10-05",
+    date: "2026-11-02",
+    duplicateSightings: 2,
     total: 3,
     roles: { frontend: 1, backend: 1, fullstack: 0, other: 1 },
     matched: 16.5,
@@ -14,7 +15,8 @@ const observed: JobHeuristicsWeek[] = [
     coverage: "complete",
   },
   {
-    week: "2026-10-12",
+    date: "2026-11-03",
+    duplicateSightings: 0,
     total: 0,
     roles: { frontend: 0, backend: 0, fullstack: 0, other: 0 },
     matched: null,
@@ -24,7 +26,8 @@ const observed: JobHeuristicsWeek[] = [
     coverage: "partial",
   },
   {
-    week: "2026-10-19",
+    date: "2026-11-04",
+    duplicateSightings: null,
     total: null,
     roles: { frontend: 0, backend: 0, fullstack: 0, other: 0 },
     matched: null,
@@ -34,7 +37,8 @@ const observed: JobHeuristicsWeek[] = [
     coverage: "unavailable",
   },
   {
-    week: "2026-10-26",
+    date: "2026-11-05",
+    duplicateSightings: 3,
     total: 4,
     roles: { frontend: 0, backend: 1, fullstack: 2, other: 1 },
     matched: 0,
@@ -44,7 +48,8 @@ const observed: JobHeuristicsWeek[] = [
     coverage: "complete",
   },
   {
-    week: "2026-11-02",
+    date: "2026-11-06",
+    duplicateSightings: null,
     total: 2,
     roles: { frontend: 2, backend: 0, fullstack: 0, other: 0 },
     matched: 75,
@@ -54,7 +59,8 @@ const observed: JobHeuristicsWeek[] = [
     coverage: "unknown",
   },
   {
-    week: "2026-11-09",
+    date: "2026-11-07",
+    duplicateSightings: 4,
     total: 1,
     roles: { frontend: 0, backend: 0, fullstack: 1, other: 0 },
     matched: 100,
@@ -69,7 +75,7 @@ const meta = {
   title: "Jobs/Job heuristics charts",
   component: JobHeuristicsCharts,
   args: {
-    weeks: observed,
+    days: observed,
     technologies: [
       { id: "typescript", label: "TypeScript", category: "language" },
       { id: "react", label: "React", category: "framework" },
@@ -78,6 +84,6 @@ const meta = {
 } satisfies Meta<typeof JobHeuristicsCharts>;
 
 export default meta;
-export const Weekly: StoryObj<typeof meta> = {};
+export const Daily: StoryObj<typeof meta> = {};
 export const Spanish: StoryObj<typeof meta> = { args: { locale: "es" } };
-export const Empty: StoryObj<typeof meta> = { args: { weeks: [], technologies: [] } };
+export const Empty: StoryObj<typeof meta> = { args: { days: [], technologies: [] } };
