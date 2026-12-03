@@ -63,10 +63,10 @@ export function styleThemeProperties(theme: StyleTheme): ThemeStyle {
     ),
     "--workspace-flare": theme === "day" ? "rgb(234 112 38 / 19%)" : "rgb(240 104 37 / 19%)",
     "--workspace-flare-soft": theme === "day" ? "rgb(255 166 98 / 9%)" : "rgb(197 70 24 / 10%)",
-    "--workspace-glass": theme === "day" ? "rgb(255 255 255 / 71%)" : "rgb(31 31 31 / 74%)",
+    "--workspace-glass": theme === "day" ? "rgb(224 216 209 / 72%)" : "rgb(31 31 31 / 74%)",
     "--workspace-glass-image":
       theme === "day"
-        ? "linear-gradient(145deg, rgb(255 255 255 / 24%), transparent 54%)"
+        ? "linear-gradient(145deg, rgb(255 244 234 / 12%), transparent 54%)"
         : "linear-gradient(145deg, rgb(255 192 146 / 4%), transparent 54%)",
     "--workspace-rail": "color-mix(in srgb, var(--color-line) 25%, transparent)",
     "--theme-text": palette.ink,
