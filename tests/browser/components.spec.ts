@@ -1508,7 +1508,7 @@ test("daily job charts distinguish zero from unavailable and expose data at 320p
   await expect(filter).toBeFocused();
   await expect(drop).toHaveCount(0);
   await filter.click();
-  await total.getByRole("heading").click();
+  await page.mouse.click(1, 1);
   await expect(drop).toHaveCount(0);
 
   const data = page.getByRole("button", { name: "View chart data as a table" });
