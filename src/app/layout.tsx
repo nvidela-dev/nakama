@@ -13,6 +13,7 @@ import { Header } from "@/features/shell/components/header";
 import "./globals.css";
 import { Show } from "@clerk/nextjs";
 import { DesktopSidebar } from "@/features/shell/components/workspace-sidebar";
+import { WorkspaceWave } from "@/features/shell/components/workspace-wave";
 import { LanguageProvider } from "@/shared/i18n/provider";
 export async function generateViewport(): Promise<Viewport> {
   const theme = parseStyleTheme((await cookies()).get("nakama-theme")?.value);
@@ -64,10 +65,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Show>
           )}
           <div
-            className={`min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg ${workspaceAtmosphere}`}
-            id="workspace-scroll"
+            data-workspace-background
+            className={`relative isolate min-h-0 min-w-0 flex-1 bg-bg has-[.nakama-welcome]:[&>canvas]:hidden ${workspaceAtmosphere}`}
           >
-            {children}
+            <WorkspaceWave theme={theme} />
+            <div className="h-full min-w-0 overflow-y-auto" id="workspace-scroll">
+              {children}
+            </div>
           </div>
         </div>
       </div>

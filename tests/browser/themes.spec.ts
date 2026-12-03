@@ -69,11 +69,18 @@ test("warm glass treatment follows the workspace, leaves controls opaque, and re
   page,
 }) => {
   await page.goto("/access-required");
-  const scroll = page.locator("#workspace-scroll");
+  const scroll = page.locator("[data-workspace-background]");
+  const workspaceScroll = scroll.locator("#workspace-scroll");
+  await expect(workspaceScroll).toHaveCSS("overflow-y", "auto");
+  expect((await workspaceScroll.boundingBox())?.height).toBe((await scroll.boundingBox())?.height);
   const card = scroll.locator(".ant-card").first();
   const email = page.getByRole("textbox", { name: "Email address" });
   const flare = /radial-gradient/;
-  const glass = /rgba\(255, 255, 255, 0\.71\)/;
+  const glass = /rgba\(224, 216, 209, 0\.72\)/;
+  const wave = scroll.locator("canvas[data-workspace-wave]");
+  await expect(wave).toBeVisible();
+  await expect(wave).toHaveAttribute("aria-hidden", "true");
+  await expect(wave).toHaveCSS("pointer-events", "none");
   await expect(scroll).toHaveCSS("background-image", flare);
   await expect(card).toHaveCSS("background-color", glass);
   await expect(email).not.toHaveCSS("background-color", glass);
@@ -86,12 +93,14 @@ test("warm glass treatment follows the workspace, leaves controls opaque, and re
     features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
   });
   await expect(scroll).toHaveCSS("background-image", "none");
+  await expect(wave).toBeHidden();
   await expect(card).toHaveCSS("background-image", "none");
   await expect(card).toHaveCSS("background-color", computedRgb(palettes.night.panel));
   await cdp.detach();
 
   await page.emulateMedia({ forcedColors: "active" });
   await expect(scroll).toHaveCSS("background-image", "none");
+  await expect(wave).toBeHidden();
   await expect(card).toHaveCSS("background-image", "none");
 });
 
@@ -100,5 +109,28 @@ test("the signed-out dot wave uses the warm welcome background", async ({ page }
   const welcome = page.getByRole("main", { name: "Nakama" });
   await expect(welcome).toHaveCSS("background-image", /radial-gradient/);
   await expect(welcome.locator("canvas[data-welcome-wave]")).toBeVisible();
+  await expect(page.locator("canvas[data-workspace-wave]")).toBeHidden();
   await expect(welcome.getByRole("link", { name: "Sign in" })).toBeVisible();
+});
+
+test("workspace dot wave paints a still frame when motion is reduced", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/access-required");
+  const wave = page.locator("canvas[data-workspace-wave]");
+  await expect
+    .poll(() =>
+      wave.evaluate((canvas: HTMLCanvasElement) => {
+        const context = canvas.getContext("2d");
+        return context
+          ?.getImageData(0, 0, canvas.width, canvas.height)
+          .data.some((value, index) => index % 4 === 3 && value > 18);
+      }),
+    )
+    .toBe(true);
+  const frames = await wave.evaluate(async (canvas: HTMLCanvasElement) => {
+    const before = canvas.toDataURL();
+    await new Promise((resolve) => setTimeout(resolve, 260));
+    return [before, canvas.toDataURL()];
+  });
+  expect(frames[0]).toBe(frames[1]);
 });
