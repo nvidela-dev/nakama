@@ -3,6 +3,10 @@ import { Button } from "./button";
 import { Input } from "./controls";
 import { Icon } from "./icon";
 
+// Keep workspace filter density independent of a page's content type scale.
+export const workspaceFilterTypography =
+  "text-[14px] [--text-xs:0.75rem] [--text-sm:0.875rem] [--text-base:1rem]";
+
 export const workspaceFilterRow = "flex min-w-0 flex-wrap items-end gap-2";
 export const workspaceFilterAction =
   "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-line px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-lime pointer-coarse:h-11";
