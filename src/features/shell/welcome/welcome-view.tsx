@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { welcomeAtmosphere } from "@/shared/ui/workspace-atmosphere";
 import { WelcomeAnimation } from "./welcome-animation";
 
 export function WelcomeShell({ children }: { children: ReactNode }) {
@@ -6,7 +7,7 @@ export function WelcomeShell({ children }: { children: ReactNode }) {
     <main
       id="main"
       aria-label="Nakama"
-      className="nakama-welcome relative isolate grid min-h-dvh place-items-center overflow-hidden bg-[#dedede] scheme-light"
+      className={`nakama-welcome relative isolate grid min-h-dvh place-items-center overflow-hidden scheme-light ${welcomeAtmosphere}`}
     >
       <WelcomeAnimation />
       {children}
