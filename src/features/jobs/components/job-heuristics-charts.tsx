@@ -39,6 +39,9 @@ const copy = {
     unknown: "Unknown",
     valueUnavailable: "No value",
     noDays: "No days in the selected range.",
+    noPlot: "No data to plot on these dates.",
+    skipped:
+      "Days without data for a chart are omitted. Dates are shown in order, not spaced by elapsed time.",
     noJobs: "No jobs were found on these dates.",
   },
   es: {
@@ -74,6 +77,9 @@ const copy = {
     unknown: "Desconocida",
     valueUnavailable: "Sin valor",
     noDays: "No hay días en el período seleccionado.",
+    noPlot: "No hay datos para graficar en estas fechas.",
+    skipped:
+      "Cada gráfico omite los días sin datos. Las fechas se muestran en orden, sin representar el tiempo transcurrido.",
     noJobs: "No se encontraron ofertas en estas fechas.",
   },
 } as const;
@@ -86,15 +92,13 @@ const roleColors = {
   other: "#71717a",
 };
 const techColors = ["#0d9488", "#2563eb", "#9333ea", "#ca8a04", "#dc2626", "#0284c7"];
-const techDashes = ["", "6 3", "2 3", "8 3 2 3", "1 2", "5 2 1 2"];
 type Point = {
   label: string;
   detail: string;
   marks?: { value: number; color: string }[];
-  missing?: boolean;
   partial?: boolean;
 };
-type Line = { values: (number | null)[]; color: string; dash?: string };
+type Series = { values: (number | null)[]; color: string };
 
 function formatters(locale: string) {
   const short = new Intl.DateTimeFormat(locale, {
@@ -134,7 +138,9 @@ function Chart({
   points,
   max,
   ticks,
-  lines,
+  series,
+  scatter = false,
+  emptyLabel,
   children,
 }: {
   title: string;
@@ -142,7 +148,9 @@ function Chart({
   points: Point[];
   max: number;
   ticks: string[];
-  lines?: Line[];
+  series?: Series[];
+  scatter?: boolean;
+  emptyLabel: string;
   children?: ReactNode;
 }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -156,114 +164,118 @@ function Chart({
         {description ? <p className="text-xs text-muted">{description}</p> : null}
       </header>
       {children}
-      <div className="flex min-h-16 min-w-0 flex-1 gap-2">
-        <div
-          aria-hidden="true"
-          className="mb-5 flex shrink-0 flex-col justify-between py-px text-right text-xs tabular-nums text-muted"
-        >
-          {ticks.map((tick) => (
-            <span key={tick}>{tick}</span>
-          ))}
-        </div>
-        <div className="min-w-0 flex-1 overflow-x-auto">
-          <div className="relative h-full" style={{ minWidth: Math.max(points.length * 11, 150) }}>
+      {points.length ? (
+        <div className="flex min-h-16 min-w-0 flex-1 gap-2">
+          <div
+            aria-hidden="true"
+            className="mb-5 flex shrink-0 flex-col justify-between py-px text-right text-xs tabular-nums text-muted"
+          >
+            {ticks.map((tick) => (
+              <span key={tick}>{tick}</span>
+            ))}
+          </div>
+          <div className="min-w-0 flex-1 overflow-x-auto">
             <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 bottom-5 border-y border-line"
+              className="relative h-full"
+              style={{ minWidth: Math.max(points.length * 11, 150) }}
             >
-              {ticks.slice(1, -1).map((tick, index) => (
-                <span
-                  key={tick}
-                  className="absolute inset-x-0 border-t border-dashed border-line"
-                  style={{ top: (100 * (index + 1)) / (ticks.length - 1) + "%" }}
-                />
-              ))}
-              {lines ? (
-                <DataPlot
-                  className="absolute inset-0 h-full w-full overflow-visible"
-                  viewBox={"0 0 " + points.length * 100 + " 100"}
-                  preserveAspectRatio="none"
-                >
-                  {lines.map((line, index) =>
-                    lineSegments(line.values, max).map((segment, count) => (
-                      <polyline
-                        key={index + "-" + count}
-                        points={segment.join(" ")}
-                        fill="none"
-                        stroke={line.color}
-                        strokeDasharray={line.dash}
-                        strokeWidth="2"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    )),
-                  )}
-                </DataPlot>
-              ) : null}
-            </div>
-            <div
-              className="grid h-full"
-              style={{ gridTemplateColumns: "repeat(" + points.length + ", minmax(0, 1fr))" }}
-            >
-              {points.map((point, index) => (
-                <div key={index} className="flex h-full min-w-0 flex-col text-center">
-                  <div
-                    role="img"
-                    tabIndex={0}
-                    aria-label={point.detail}
-                    title={point.detail}
-                    onPointerEnter={() => setHover(index)}
-                    onPointerLeave={() => setHover(null)}
-                    onFocus={() => setFocus(index)}
-                    onBlur={() => setFocus(null)}
-                    className="relative flex min-h-0 flex-1 flex-col-reverse items-center justify-start rounded-sm hover:bg-ink/5 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 bottom-5 border-y border-line"
+              >
+                {ticks.slice(1, -1).map((tick, index) => (
+                  <span
+                    key={tick}
+                    className="absolute inset-x-0 border-t border-dashed border-line"
+                    style={{ top: (100 * (index + 1)) / (ticks.length - 1) + "%" }}
+                  />
+                ))}
+                {series && !scatter ? (
+                  <DataPlot
+                    className="absolute inset-0 h-full w-full overflow-visible"
+                    viewBox={"0 0 " + points.length * 100 + " 100"}
+                    preserveAspectRatio="none"
                   >
-                    {lines
-                      ? lines.map((line, i) => {
-                          const value = line.values[index];
-                          return value == null ? null : (
+                    {series.map((line, index) =>
+                      lineSegments(line.values, max).map((segment, count) => (
+                        <polyline
+                          key={index + "-" + count}
+                          points={segment.join(" ")}
+                          fill="none"
+                          stroke={line.color}
+                          strokeWidth="2"
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      )),
+                    )}
+                  </DataPlot>
+                ) : null}
+              </div>
+              <div
+                className="grid h-full"
+                style={{ gridTemplateColumns: "repeat(" + points.length + ", minmax(0, 1fr))" }}
+              >
+                {points.map((point, index) => (
+                  <div key={index} className="flex h-full min-w-0 flex-col text-center">
+                    <div
+                      role="img"
+                      tabIndex={0}
+                      aria-label={point.detail}
+                      title={point.detail}
+                      onPointerEnter={() => setHover(index)}
+                      onPointerLeave={() => setHover(null)}
+                      onFocus={() => setFocus(index)}
+                      onBlur={() => setFocus(null)}
+                      className="relative flex min-h-0 flex-1 flex-col-reverse items-center justify-start rounded-sm hover:bg-ink/5 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
+                    >
+                      {series
+                        ? series.map((line, i) => {
+                            const value = line.values[index];
+                            return value == null ? null : (
+                              <span
+                                key={i}
+                                aria-hidden="true"
+                                className="absolute left-1/2 h-2 w-2 -translate-x-1/2 translate-y-1/2 rounded-full border border-panel"
+                                style={{
+                                  bottom: (value / max) * 100 + "%",
+                                  backgroundColor: line.color,
+                                }}
+                              />
+                            );
+                          })
+                        : point.marks?.map((mark, i) => (
                             <span
                               key={i}
                               aria-hidden="true"
-                              className="absolute left-1/2 h-2 w-2 -translate-x-1/2 translate-y-1/2 rounded-full border border-panel"
+                              className="block w-1/2 max-w-10 shrink-0"
                               style={{
-                                bottom: (value / max) * 100 + "%",
-                                backgroundColor: line.color,
+                                height: (mark.value / max) * 100 + "%",
+                                backgroundColor: mark.color,
                               }}
                             />
-                          );
-                        })
-                      : point.marks?.map((mark, i) => (
-                          <span
-                            key={i}
-                            aria-hidden="true"
-                            className="block w-1/2 max-w-10 shrink-0"
-                            style={{
-                              height: (mark.value / max) * 100 + "%",
-                              backgroundColor: mark.color,
-                            }}
-                          />
-                        ))}
-                    {point.missing ? (
-                      <span aria-hidden="true" className="mb-1 text-xs text-muted">
-                        ·
-                      </span>
-                    ) : null}
+                          ))}
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="block h-5 shrink-0 whitespace-nowrap pt-1 text-[10px] tabular-nums text-muted"
+                    >
+                      {index % tickEvery === 0 ||
+                      (index === points.length - 1 &&
+                        index % tickEvery >= Math.min(3, tickEvery - 1))
+                        ? (point.partial ? "*" : "") + point.label
+                        : ""}
+                    </span>
                   </div>
-                  <span
-                    aria-hidden="true"
-                    className="block h-5 shrink-0 whitespace-nowrap pt-1 text-[10px] tabular-nums text-muted"
-                  >
-                    {index % tickEvery === 0 ||
-                    (index === points.length - 1 && index % tickEvery >= Math.min(3, tickEvery - 1))
-                      ? (point.partial ? "*" : "") + point.label
-                      : ""}
-                  </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <p className="grid min-h-16 flex-1 place-items-center text-center text-xs text-muted">
+          {emptyLabel}
+        </p>
+      )}
       <p aria-hidden="true" className="mt-2 h-9 shrink-0 overflow-y-auto text-xs text-muted">
         {current?.detail ?? ""}
       </p>
@@ -317,6 +329,15 @@ export function JobHeuristicsCharts({
   if (!days.length)
     return <p className="rounded-lg border border-line p-4 text-sm text-muted">{t.noDays}</p>;
   const observed = days.reduce((sum, day) => sum + (day.total ?? 0), 0);
+  // A zero with a recorded sighting or confirmed coverage is not a missing day.
+  const sightingsDays = days.filter(
+    (day) =>
+      (day.total ?? 0) > 0 ||
+      day.duplicateSightings !== null ||
+      (day.total === 0 && day.coverage === "complete"),
+  );
+  const roleDays = sightingsDays.filter((day) => day.total !== null);
+  const matchDays = days.filter((day) => day.matched !== null);
   const jobsAxis = countTicks(Math.max(1, ...days.map((day) => day.total ?? 0)), fmt.number);
   const repeatColor = "#64748b";
   const sightingsAxis = countTicks(
@@ -360,6 +381,9 @@ export function JobHeuristicsCharts({
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, locale));
   const selectedIds = selection ?? eligible.slice(0, 4).map(({ id }) => id);
   const selected = selectedIds.flatMap((id) => eligible.find((tech) => tech.id === id) ?? []);
+  const techDays = selected.length
+    ? days.filter((day) => (day.total ?? 0) > 0 && day.techUsable > 0)
+    : [];
   function toggle(id: string) {
     setSelection(
       selectedIds.includes(id) ? selectedIds.filter((value) => value !== id) : [...selectedIds, id],
@@ -368,12 +392,14 @@ export function JobHeuristicsCharts({
 
   return (
     <div className="space-y-3">
+      <p className="text-xs text-muted">{t.skipped}</p>
       <div className="grid min-w-0 gap-3 md:grid-cols-2">
         <Chart
           title={t.jobs}
           description={t.range + ": " + fmt.number(observed) + " · * " + t.partial.toLowerCase()}
           {...sightingsAxis}
-          points={days.map((day) => ({
+          emptyLabel={t.noPlot}
+          points={sightingsDays.map((day) => ({
             ...dayPoint(day),
             detail:
               dayPoint(day).detail +
@@ -395,7 +421,6 @@ export function JobHeuristicsCharts({
                 ? []
                 : [{ value: day.duplicateSightings, color: repeatColor }]),
             ],
-            missing: day.total === null && day.duplicateSightings === null,
           }))}
         >
           <Legend
@@ -409,7 +434,8 @@ export function JobHeuristicsCharts({
         <Chart
           title={t.roles}
           {...jobsAxis}
-          points={days.map((day) => ({
+          emptyLabel={t.noPlot}
+          points={roleDays.map((day) => ({
             ...dayPoint(day),
             detail:
               dayPoint(day).detail +
@@ -424,7 +450,6 @@ export function JobHeuristicsCharts({
                     value: day.roles[role],
                     color: roleColors[role],
                   })),
-            missing: day.total === null,
           }))}
         >
           <Legend items={roles.map((role) => ({ label: t[role], color: roleColors[role] }))} />
@@ -434,8 +459,9 @@ export function JobHeuristicsCharts({
           description={t.matchNote}
           max={100}
           ticks={percentTicks}
-          lines={[{ color: roleColors.backend, values: days.map((day) => day.matched) }]}
-          points={days.map((day) => ({
+          emptyLabel={t.noPlot}
+          series={[{ color: roleColors.backend, values: matchDays.map((day) => day.matched) }]}
+          points={matchDays.map((day) => ({
             ...dayPoint(day),
             detail:
               dayPoint(day).detail +
@@ -447,7 +473,6 @@ export function JobHeuristicsCharts({
               display(day.total) +
               " " +
               t.scored,
-            missing: day.matched === null,
           }))}
         />
         <Chart
@@ -455,12 +480,13 @@ export function JobHeuristicsCharts({
           description={t.technologiesNote}
           max={100}
           ticks={percentTicks}
-          lines={selected.map(({ id }, index) => ({
+          emptyLabel={t.noPlot}
+          scatter
+          series={selected.map(({ id }, index) => ({
             color: techColors[index % techColors.length] ?? "#0d9488",
-            dash: techDashes[index % techDashes.length] ?? "",
-            values: days.map((day) => techShare(day, id)),
+            values: techDays.map((day) => techShare(day, id)),
           }))}
-          points={days.map((day) => ({
+          points={techDays.map((day) => ({
             ...dayPoint(day),
             detail:
               dayPoint(day).detail +
@@ -474,7 +500,6 @@ export function JobHeuristicsCharts({
                 ? " · " +
                   selected.map(({ label, id }) => label + ": " + techDetail(day, id)).join(", ")
                 : ""),
-            missing: day.techUsable === 0,
           }))}
         >
           <label className="mb-2 flex items-center gap-2 text-xs">
