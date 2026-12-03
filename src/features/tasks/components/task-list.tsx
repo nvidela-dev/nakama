@@ -1,6 +1,7 @@
 "use client";
 import { EmptyState, StatusMessage } from "@/shared/ui/panel";
 import { FilterBar } from "@/shared/ui/form-patterns";
+import { WorkspaceFilterField } from "@/shared/ui/workspace-filters";
 import { TaskActionDialog } from "./task-action-dialog";
 import { TaskTreeRow } from "./task-tree-row";
 import type { ArtifactChoice } from "@/features/artifacts/model";
@@ -168,10 +169,14 @@ export function TaskList({
   }
   const controls = (
     <>
-      <small className="text-muted text-[11px] whitespace-nowrap">
+      <small className="self-center text-muted text-[11px] whitespace-nowrap">
         {completed}/{list.tasks.length} {t("tasks done")}
       </small>
-      <div className="flex items-center gap-1.5 shrink-0" role="group" aria-label={t("Task view")}>
+      <div
+        className="flex items-center gap-1.5 shrink-0 self-center"
+        role="group"
+        aria-label={t("Task view")}
+      >
         <span title={t("Board")} className={view === "board" ? "text-lime" : "text-muted"}>
           <Icon name="board" size={18} />
         </span>
@@ -185,19 +190,16 @@ export function TaskList({
           <Icon name="listTree" size={18} />
         </span>
       </div>
-      <Select
-        aria-label={t("Task status")}
-        value={filter}
-        onChange={(event) => setFilter(event.target.value)}
-        className={"w-36 min-w-0 shrink-0 min-h-8 pointer-coarse:min-h-11"}
-      >
-        <option value="all">{t("All statuses")}</option>
-        {Object.entries(taskStatusLabels).map(([value, label]) => (
-          <option key={value} value={value}>
-            {t(label)}
-          </option>
-        ))}
-      </Select>
+      <WorkspaceFilterField label={t("Task status")} width="standard">
+        <Select value={filter} onChange={(event) => setFilter(event.target.value)}>
+          <option value="all">{t("All statuses")}</option>
+          {Object.entries(taskStatusLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {t(label)}
+            </option>
+          ))}
+        </Select>
+      </WorkspaceFilterField>
     </>
   );
   const addTaskButton = (

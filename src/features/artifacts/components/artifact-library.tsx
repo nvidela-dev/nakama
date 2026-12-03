@@ -2,9 +2,10 @@
 import { CreateArtifactDialog } from "./create-artifact-dialog";
 import { EmptyState } from "@/shared/ui/panel";
 import { FilterBar } from "@/shared/ui/form-patterns";
+import { WorkspaceFilterField, WorkspaceFilterSearch } from "@/shared/ui/workspace-filters";
 import { ArtifactCardItem } from "./artifact-card-item";
 
-import { Input, Select } from "@/shared/ui/controls";
+import { Select } from "@/shared/ui/controls";
 
 import { Button } from "@/shared/ui/button";
 
@@ -182,53 +183,46 @@ export function ArtifactFilterControls({
     { search, project, kind, status } = filters;
   return (
     <FilterBar className="artifact-filters mb-5">
-      <Input
-        aria-label={t("Find an artifact")}
+      <WorkspaceFilterSearch
+        label={t("Find an artifact")}
         placeholder={t("Find an artifact")}
         maxLength={200}
         value={search}
         onChange={(e) => onChange({ ...filters, search: e.target.value })}
-        className={"min-w-0 [flex:1_1_140px] [flex-basis:220px]"}
       />
       {!scoped && (
-        <Select
-          aria-label={t("Project")}
-          value={project}
-          onChange={(e) => onChange({ ...filters, project: e.target.value })}
-          className={"min-w-0 [flex:1_1_140px]"}
-        >
-          <option value="all">{t("All projects")}</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
+        <WorkspaceFilterField label={t("Project")} width="standard">
+          <Select
+            value={project}
+            onChange={(e) => onChange({ ...filters, project: e.target.value })}
+          >
+            <option value="all">{t("All projects")}</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+        </WorkspaceFilterField>
+      )}
+      <WorkspaceFilterField label={t("Artifact type")} width="standard">
+        <Select value={kind} onChange={(e) => onChange({ ...filters, kind: e.target.value })}>
+          <option value="all">{t("All types")}</option>
+          <option value="shirt">{t("Shirt design")}</option>
+          {Object.entries(artifactKinds).map(([key, label]) => (
+            <option key={key} value={key}>
+              {t(label)}
             </option>
           ))}
         </Select>
-      )}
-      <Select
-        aria-label={t("Artifact type")}
-        value={kind}
-        onChange={(e) => onChange({ ...filters, kind: e.target.value })}
-        className={"min-w-0 [flex:1_1_140px]"}
-      >
-        <option value="all">{t("All types")}</option>
-        <option value="shirt">{t("Shirt design")}</option>
-        {Object.entries(artifactKinds).map(([key, label]) => (
-          <option key={key} value={key}>
-            {t(label)}
-          </option>
-        ))}
-      </Select>
-      <Select
-        aria-label={t("Artifact status")}
-        value={status}
-        onChange={(e) => onChange({ ...filters, status: e.target.value })}
-        className={"min-w-0 [flex:1_1_140px]"}
-      >
-        <option value="all">{t("All statuses")}</option>
-        <option value="in_progress">{t("In progress")}</option>
-        <option value="ready">{t("Ready to use")}</option>
-      </Select>
+      </WorkspaceFilterField>
+      <WorkspaceFilterField label={t("Artifact status")} width="standard">
+        <Select value={status} onChange={(e) => onChange({ ...filters, status: e.target.value })}>
+          <option value="all">{t("All statuses")}</option>
+          <option value="in_progress">{t("In progress")}</option>
+          <option value="ready">{t("Ready to use")}</option>
+        </Select>
+      </WorkspaceFilterField>
     </FilterBar>
   );
 }

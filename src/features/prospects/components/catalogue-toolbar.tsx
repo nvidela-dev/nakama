@@ -1,12 +1,17 @@
 "use client";
 import { useEffect, useId, useRef, type ReactNode, type Ref } from "react";
 import Link from "next/link";
-import { Button } from "@/shared/ui/button";
 import { Input, Select } from "@/shared/ui/controls";
 import { WorkspaceTableCount } from "@/shared/ui/workspace-table";
 import { Icon } from "@/shared/ui/icon";
 import { RouteTabs } from "@/shared/navigation/route-tabs";
-import { WorkspaceToolbar, workspaceFilterLabel } from "@/shared/navigation/workspace-toolbar";
+import { WorkspaceToolbar } from "@/shared/navigation/workspace-toolbar";
+import {
+  WorkspaceFilterField,
+  WorkspaceFilterSearch,
+  WorkspaceFilterSubmit,
+  workspaceFilterAction,
+} from "@/shared/ui/workspace-filters";
 import { useT } from "@/shared/i18n/provider";
 import { catalogueHref, type BrowseResult } from "../filters";
 import { statusLabel, type SalesStage } from "../model";
@@ -66,8 +71,7 @@ export function CatalogueToolbar({
   const simple = (values: string[]): Option[] => values.map((value) => [value, value]);
   function pick(key: string, label: string, options: Option[], primary = false) {
     return (
-      <label key={key} className={`${workspaceFilterLabel} ${primary ? "w-36 max-w-full" : ""}`}>
-        {t(label)}
+      <WorkspaceFilterField key={key} label={t(label)} width={primary ? "standard" : undefined}>
         <Select name={key} defaultValue={params.get(key) ?? ""} className="w-full min-w-0 text-ink">
           <option value="">{t("All")}</option>
           {options.map(([value, name]) => (
@@ -76,7 +80,7 @@ export function CatalogueToolbar({
             </option>
           ))}
         </Select>
-      </label>
+      </WorkspaceFilterField>
     );
   }
 
@@ -119,19 +123,13 @@ export function CatalogueToolbar({
       >
         {board && <input type="hidden" name="view" value="board" />}
         {focus && <input type="hidden" name="focus" value="1" />}
-        <label className={`${workspaceFilterLabel} flex-[1_1_12rem]`}>
-          <span className="inline-flex items-center gap-1.5">
-            <Icon name="search" size={13} />
-            {t("Find a business")}
-          </span>
-          <Input
-            type="search"
-            name="q"
-            defaultValue={params.get("q") ?? ""}
-            maxLength={300}
-            placeholder={t("Search businesses, contacts and research")}
-          />
-        </label>
+        <WorkspaceFilterSearch
+          label={t("Find a business")}
+          name="q"
+          defaultValue={params.get("q") ?? ""}
+          maxLength={300}
+          placeholder={t("Search businesses, contacts and research")}
+        />
         {pick("region", "Region", simple(facets.regions), true)}
         {pick("industry", "Industry", simple(facets.industries), true)}
         {pick(
@@ -165,7 +163,7 @@ export function CatalogueToolbar({
                 ? t("Active filter groups: {count}", { count: activeFilters })
                 : undefined
             }
-            className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-line px-2 text-sm marker:content-none hover:bg-[var(--theme-surface)] group-open:bg-[var(--theme-surface)] pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden"
+            className={`${workspaceFilterAction} cursor-pointer list-none marker:content-none hover:bg-[var(--theme-surface)] group-open:bg-[var(--theme-surface)] [&::-webkit-details-marker]:hidden`}
           >
             <Icon name="filters" />
             {t("More filters")}
@@ -215,8 +213,7 @@ export function CatalogueToolbar({
                     </label>
                   ))}
                 </div>
-                <label className={workspaceFilterLabel}>
-                  {t("Match services")}{" "}
+                <WorkspaceFilterField label={t("Match services")}>
                   <Select
                     className="max-w-full justify-self-start"
                     name="match"
@@ -225,12 +222,12 @@ export function CatalogueToolbar({
                     <option value="any">{t("Any selected service")}</option>
                     <option value="all">{t("Every selected service")}</option>
                   </Select>
-                </label>
+                </WorkspaceFilterField>
               </fieldset>
             )}
-            <Button type="submit" variant="secondary" className="justify-self-start">
-              {t("Apply filters")}
-            </Button>
+            <div className="justify-self-start">
+              <WorkspaceFilterSubmit>{t("Apply filters")}</WorkspaceFilterSubmit>
+            </div>
           </div>
         </details>
       </WorkspaceToolbar>

@@ -4,7 +4,12 @@ import { JobHeuristicsCharts } from "@/features/jobs/components/job-heuristics-c
 import { jobHeuristicsEarliest } from "@/features/jobs/heuristics-model";
 import { jobHeuristicsLayout } from "@/features/jobs/heuristics-layout";
 import { RouteTabs } from "@/shared/navigation/route-tabs";
-import { WorkspaceToolbar, workspaceFilterLabel } from "@/shared/navigation/workspace-toolbar";
+import { WorkspaceToolbar } from "@/shared/navigation/workspace-toolbar";
+import {
+  WorkspaceFilterField,
+  WorkspaceFilterSearch,
+  WorkspaceFilterSubmit,
+} from "@/shared/ui/workspace-filters";
 import Link from "next/link";
 import Form from "next/form";
 import { Suspense } from "react";
@@ -32,8 +37,6 @@ import {
 } from "@/features/jobs/model";
 import { getLocale, getT } from "@/shared/i18n/server";
 import { formatDate } from "@/shared/i18n/index";
-import { Icon } from "@/shared/ui/icon";
-import { Button } from "@/shared/ui/button";
 import { Input, Select, Textarea } from "@/shared/ui/controls";
 import { ProjectError } from "@/shared/contracts/errors";
 import {
@@ -62,9 +65,6 @@ function jobBoardEntry({ id, stage, revision, next_action, follow_up }: JobLead)
 }
 
 type Params = Record<string, string | string[] | undefined>;
-const styledFilterLabel =
-  workspaceFilterLabel +
-  " font-medium [&_input]:rounded-lg [&_select]:rounded-lg [&_select]:pr-5 data-[active=true]:[&_input]:border-current data-[active=true]:[&_select]:border-current";
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Params> }) {
   const [params, jobs, t] = await Promise.all([searchParams, ownerJobs(), getT()]);
   // A search, sort, or page change inside the same route needs its own pending boundary.
@@ -226,8 +226,7 @@ async function JobsContent({
           dateFilters={
             <Form action="/jobs" className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
               <input type="hidden" name="view" value="heuristics" />
-              <label className={styledFilterLabel} data-active={!!pick("from")}>
-                {t("From date")}
+              <WorkspaceFilterField label={t("From date")}>
                 <Input
                   type="date"
                   name="from"
@@ -236,9 +235,8 @@ async function JobsContent({
                   defaultValue={report.range.from}
                   required
                 />
-              </label>
-              <label className={styledFilterLabel} data-active={!!pick("to")}>
-                {t("Through date")}
+              </WorkspaceFilterField>
+              <WorkspaceFilterField label={t("Through date")}>
                 <Input
                   type="date"
                   name="to"
@@ -247,9 +245,9 @@ async function JobsContent({
                   defaultValue={report.range.to}
                   required
                 />
-              </label>
+              </WorkspaceFilterField>
               <div className="mt-1 flex flex-wrap items-center gap-2 min-[380px]:col-span-2">
-                <Button type="submit">{t("Apply date range")}</Button>
+                <WorkspaceFilterSubmit>{t("Apply date range")}</WorkspaceFilterSubmit>
                 {pick("from") || pick("to") ? (
                   <Link
                     className="rounded-md px-2 py-1 text-xs text-muted hover:text-ink"
@@ -322,7 +320,6 @@ async function JobsContent({
     filters.startup,
     finishedStage,
   ].some(Boolean);
-  const filterClass = styledFilterLabel + " w-[calc(50%_-_0.32rem)] sm:w-auto";
   return (
     <main id="main" className={workspaceRegisterLayout}>
       <h1 className="sr-only">{t("Job Search")}</h1>
@@ -338,7 +335,6 @@ async function JobsContent({
       </WorkspaceTableCount>
       <WorkspaceToolbar
         label={t("Job actions")}
-        appearance="panel"
         action="/jobs"
         applyLabel={t("Apply filters")}
         clear={
@@ -396,27 +392,14 @@ async function JobsContent({
         {sort === "match" && <input type="hidden" name="sort" value={sort} />}
         {direction === "asc" && <input type="hidden" name="direction" value={direction} />}
         {(board || finished) && <input type="hidden" name="view" value={view} />}
-        <label
-          className={styledFilterLabel + " basis-full sm:min-w-44 sm:basis-52 sm:grow"}
-          data-active={!!filters.query}
-        >
-          {t("Search roles")}
-          <span className="relative">
-            <span className="pointer-events-none absolute inset-y-0 left-2.5 z-10 flex items-center">
-              <Icon name="search" size={15} />
-            </span>
-            <Input
-              name="q"
-              type="search"
-              className="pl-8!"
-              defaultValue={filters.query}
-              maxLength={250}
-            />
-          </span>
-        </label>
+        <WorkspaceFilterSearch
+          label={t("Search roles")}
+          name="q"
+          defaultValue={filters.query}
+          maxLength={250}
+        />
         {finished && (
-          <label className={filterClass}>
-            {t("Outcome")}
+          <WorkspaceFilterField label={t("Outcome")} width="standard">
             <Select aria-label={t("Outcome")} name="stage" defaultValue={finishedStage}>
               <option value="">{t("All")}</option>
               {finishedOptions.map((stage) => (
@@ -425,7 +408,7 @@ async function JobsContent({
                 </option>
               ))}
             </Select>
-          </label>
+          </WorkspaceFilterField>
         )}
         {(
           [
@@ -454,9 +437,13 @@ async function JobsContent({
         ).map(([name, label, options]) => {
           const active = name === "found" ? filters.found : pick(name);
           return (
-            <label className={filterClass} key={name} data-active={!!active}>
-              {t(label)}
-              <Select aria-label={t(label)} name={name} defaultValue={active}>
+            <WorkspaceFilterField label={t(label)} key={name} width="standard">
+              <Select
+                aria-label={t(label)}
+                name={name}
+                defaultValue={active}
+                className="w-full min-w-0 text-ink"
+              >
                 <option value="">{t("All")}</option>
                 {options.map(([value, caption]) => (
                   <option key={value} value={value}>
@@ -464,13 +451,12 @@ async function JobsContent({
                   </option>
                 ))}
               </Select>
-            </label>
+            </WorkspaceFilterField>
           );
         })}
-        <label className={filterClass + " max-w-52"} data-active={!!filters.contract}>
-          {t("Contract terms")}
+        <WorkspaceFilterField label={t("Contract terms")} width="standard">
           <Input name="contract" defaultValue={filters.contract} maxLength={100} />
-        </label>
+        </WorkspaceFilterField>
       </WorkspaceToolbar>
       {board ? (
         <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-5">

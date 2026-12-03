@@ -1099,6 +1099,54 @@ test("artifact lightbox navigates images and restores focus", async ({ page }) =
   await expect(trigger).toBeFocused();
 });
 
+for (const { width, locale, theme, height } of [
+  { width: 1440, locale: "en", theme: "night", height: "32px" },
+  { width: 320, locale: "es", theme: "day", height: "32px" },
+]) {
+  test(`workspace filters share compact, panel-free styling at ${width}px in ${locale}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const applyLabel = locale === "es" ? "Aplicar filtros" : "Apply filters";
+    const globals = `theme:${theme};locale:${locale};a11y.manual:!true`;
+    await page.goto(
+      `/iframe.html?id=features-prospects-catalogue-toolbar--owner&viewMode=story&globals=${globals}`,
+    );
+    const apply = page
+      .getByRole("button", { name: applyLabel, exact: true })
+      .filter({ visible: true });
+    const more = page.locator("summary").first();
+    await expect(apply).toHaveCSS("height", height);
+    await expect(more).toHaveCSS("height", height);
+    await expect(apply).toHaveCSS(
+      "font-size",
+      await more.evaluate((node) => getComputedStyle(node).fontSize),
+    );
+    await expect(apply).toHaveCSS(
+      "padding-inline-start",
+      await more.evaluate((node) => getComputedStyle(node).paddingInlineStart),
+    );
+    const background = await apply.evaluate((node) => getComputedStyle(node).backgroundColor);
+    await expect(page.locator("form")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    await page.goto(`/iframe.html?id=ui-workspace-filters--jobs&viewMode=story&globals=${globals}`);
+    await expect(apply).toHaveCSS("height", height);
+    await expect(apply).toHaveCSS("background-color", background);
+    const form = page.locator("form");
+    await expect(form).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(form).toHaveCSS("border-top-width", "0px");
+    await form.getByRole("searchbox").fill("React");
+    expect(
+      await form.evaluate((node) => Object.fromEntries(new FormData(node as HTMLFormElement))),
+    ).toMatchObject({ q: "React", view: "board" });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  });
+}
+
 test("catalogue toolbar groups actions and preserves advanced filters when collapsed", async ({
   page,
 }) => {
