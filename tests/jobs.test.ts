@@ -228,6 +228,7 @@ test("jobs read existing evidence and isolate board, dated events, plans and Lin
     const slot = await store.linearSlot(role.id);
     assert.equal((await store.linearSlot(role.id)).linear_id, slot.linear_id);
     assert.equal((await pg.query("SELECT * FROM job_manager.observations")).rows.length, 2);
+    await pg.exec(await readFile("integrations/jobs/005_job_heuristics_coverage.sql", "utf8"));
     await pg.exec("CREATE ROLE nakama_jobs_app");
     await pg.exec(await readFile("integrations/jobs/runtime-grants.sql", "utf8"));
     await pg.exec("SET ROLE nakama_jobs_app");

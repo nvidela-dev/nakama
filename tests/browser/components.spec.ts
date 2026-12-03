@@ -1434,3 +1434,48 @@ test("Company Wiki reflows its handbook and diagrams without artifact links", as
     expect(await main.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   }
 });
+
+test("weekly job charts distinguish zero from unavailable and expose data at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 750 });
+  await story(page, "jobs-job-heuristics-charts--weekly");
+  const total = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Unique jobs found" }) });
+  await expect(total).toContainText("Observed in selected weeks: 10");
+  const zero = total.getByRole("img", { name: /Unique jobs found: 0 · Scan coverage: Partial/ });
+  await zero.focus();
+  await expect(zero).toBeFocused();
+  await expect(total.locator("p").last()).toHaveText(/Unique jobs found: 0/);
+  await expect(
+    total.getByRole("img", { name: /Unique jobs found: No value · Scan coverage: Unavailable/ }),
+  ).toHaveCount(1);
+  const match = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Average skill match" }) });
+  await expect(match.getByRole("img", { name: /16.5% · 2 \/ 3 scored/ })).toHaveCount(1);
+  await expect(match.getByRole("img", { name: /0% · 3 \/ 4 scored/ })).toHaveCount(1);
+  const tech = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Technologies mentioned" }) });
+  await tech.getByText("Choose technology series", { exact: true }).click();
+  await expect(tech.getByRole("button", { name: "React", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await tech.getByRole("button", { name: "React", exact: true }).click();
+  await expect(tech.getByRole("button", { name: "React", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await tech.getByRole("checkbox", { name: "Languages only" }).check();
+  await expect(tech.getByRole("button", { name: "React", exact: true })).toHaveCount(0);
+  await expect(tech.getByRole("img", { name: /TypeScript: 1 \/ 2 \(50%\)/ })).toHaveCount(1);
+  await page.locator("summary").filter({ hasText: "View chart data as a table" }).click();
+  const table = page.getByRole("table", { name: "View chart data as a table" });
+  await expect(table.getByRole("columnheader", { name: "Other / unknown" })).toBeVisible();
+  await expect(table.getByRole("row", { name: /October 12, 2026/ })).toContainText("Partial");
+  await expect(table.getByRole("row", { name: /October 19, 2026/ })).toContainText("Unavailable");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
