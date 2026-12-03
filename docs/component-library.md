@@ -23,6 +23,7 @@ The browser checks use installed Chrome by default. For a managed Playwright Chr
 | `@/shared/ui/action-menu` | Native chevron disclosure with labeled trigger, Escape/outside dismissal and ordinary button navigation |
 | `@/shared/ui/dialog` | Named native Dialog with focus trapping/restoration, Escape/backdrop dismissal, scroll locking, and pending dismissal control |
 | `@/shared/ui/tabs` | Controlled Tabs with Arrow/Home/End navigation and mounted inactive panels to preserve drafts |
+| `@/shared/ui/workspace-filters` | Borderless workspace-filter row, shared search and field labels, and compact Apply/More action geometry |
 | `@/shared/navigation/route-tabs` | Labeled route navigation links with icons, a shared active underline, and responsive wrapping |
 | `@/shared/ui/progress-marker` | Bounded concentric progress fill; accessible name or explicit decorative use |
 | `@/shared/ui/loading-state` | Named loading skeletons (`stack`, `cards`, `workspace`, `compact`, `map` variants) with subtle shimmer/pulse bone animation and reduced-motion support |

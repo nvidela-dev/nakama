@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { useId } from "react";
 import { Button } from "./button";
 import { Input } from "./controls";
+import { workspaceFilterRow } from "./workspace-filters";
 export function FormField({
   label,
   children,
@@ -95,5 +96,5 @@ export function ConflictBanner({ children, className = "", ...props }: Component
   );
 }
 export function FilterBar({ className = "", ...props }: ComponentProps<"div">) {
-  return <div {...props} className={`flex flex-wrap items-center gap-2 ${className}`} />;
+  return <div {...props} className={`${workspaceFilterRow} ${className}`} />;
 }
