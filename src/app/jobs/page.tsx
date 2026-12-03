@@ -1,6 +1,7 @@
 import { MobileLeads } from "@/features/jobs/components/mobile-leads";
 import { JobHeuristicsCharts } from "@/features/jobs/components/job-heuristics-charts";
 import { jobHeuristicsEarliest } from "@/features/jobs/heuristics-model";
+import { jobHeuristicsLayout } from "@/features/jobs/heuristics-layout";
 import { RouteTabs } from "@/shared/navigation/route-tabs";
 import { WorkspaceToolbar, workspaceFilterLabel } from "@/shared/navigation/workspace-toolbar";
 import Link from "next/link";
@@ -199,8 +200,8 @@ async function JobsContent({
       getLocale(),
     ]);
     return (
-      <main id="main" className={workspaceRegisterLayout}>
-        <h1 className="text-xl font-semibold">{t("Job Search Heuristics")}</h1>
+      <main id="main" className={jobHeuristicsLayout}>
+        <h1 className="shrink-0 text-xl font-semibold">{t("Job Search Heuristics")}</h1>
         <WorkspaceToolbar
           label={t("Heuristics dates")}
           appearance="panel"
@@ -243,7 +244,7 @@ async function JobsContent({
             />
           </label>
         </WorkspaceToolbar>
-        <div className="grid gap-1 text-sm text-muted">
+        <div className="flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-muted">
           <p>{t("{count} unique jobs found in this range", { count: report.total })}</p>
           <p>{t("Days use Montevideo time. The selected dates are inclusive.")}</p>
           {report.undated > 0 && (

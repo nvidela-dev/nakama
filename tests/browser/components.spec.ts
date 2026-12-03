@@ -1467,7 +1467,7 @@ test("daily job charts distinguish zero from unavailable and expose data at 320p
   });
   await expect(tech.getByRole("img", { name: /November [34], 2026/ })).toHaveCount(0);
   await expect(tech.getByRole("img", { name: /React: 0 \/ 2 \(0%\)/ })).toHaveCount(1);
-  await expect(tech.locator("polyline")).toHaveCount(0);
+  await expect(tech.locator("polyline")).toHaveCount(2);
   await tech.getByText("Choose technology series", { exact: true }).click();
   await expect(tech.getByRole("button", { name: "React", exact: true })).toHaveAttribute(
     "aria-pressed",
@@ -1495,10 +1495,6 @@ test("daily job charts distinguish zero from unavailable and expose data at 320p
   await expect(tech.getByText("No data to plot on these dates.")).toBeVisible();
   await languageSeries.click();
   await expect(tech.getByRole("img")).toHaveCount(4);
-  for (const chart of [total, match, tech]) {
-    const bounds = await chart.boundingBox();
-    expect(Math.abs(bounds!.width - bounds!.height)).toBeLessThan(2);
-  }
   await page.locator("summary").filter({ hasText: "View chart data as a table" }).click();
   const table = page.getByRole("table", { name: "View chart data as a table" });
   await expect(table.getByRole("columnheader", { name: "Other / unknown" })).toBeVisible();
@@ -1507,9 +1503,42 @@ test("daily job charts distinguish zero from unavailable and expose data at 320p
   await expect(table.getByRole("row", { name: /November 3, 2026/ })).toContainText("Partial");
   await expect(table.getByRole("row", { name: /November 4, 2026/ })).toContainText("Unavailable");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  for (const chart of [total, match, tech]) {
-    const bounds = await chart.boundingBox();
-    expect(Math.abs(bounds!.width - bounds!.height)).toBeLessThan(2);
+});
+
+test("job heuristics fits four chart panels in the free desktop workspace", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await story(page, "jobs-job-heuristics-charts--workspace");
+  const workspace = page.locator("[data-workspace-test]");
+  const grid = workspace.locator("[data-heuristics-grid]");
+  await expect(grid.locator("section")).toHaveCount(4);
+  await expect(workspace.getByText("Date filters")).toHaveCSS("font-size", "17px");
+  await expect(grid.getByRole("heading", { name: "Jobs seen" })).toHaveCSS("font-size", "17px");
+  await expect(grid.getByText("Nov 2", { exact: true }).first()).toHaveCSS("font-size", "13px");
+  for (const [width, height] of [
+    [1440, 900],
+    [1920, 900],
+    [1280, 760],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const bounds = (await workspace.boundingBox())!;
+    const layout = (await grid.boundingBox())!;
+    const cards = await grid.locator("section").evaluateAll((items) =>
+      items.map((item) => ({
+        width: item.clientWidth,
+        height: item.clientHeight,
+        overflow: item.scrollHeight - item.clientHeight,
+        y: item.getBoundingClientRect().top,
+      })),
+    );
+    expect(layout.width).toBeGreaterThan(bounds.width - 50);
+    expect(layout.y + layout.height).toBeLessThan(bounds.y + bounds.height);
+    expect(
+      cards.every((card) => card.width > card.height && card.height >= 160 && card.overflow <= 1),
+    ).toBe(true);
+    expect(cards[0]?.y).toBe(cards[1]?.y);
+    expect(cards[2]?.y).toBe(cards[3]?.y);
+    expect(await workspace.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(
+      1,
+    );
   }
 });
