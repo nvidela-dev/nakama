@@ -185,12 +185,20 @@ test("owner can pursue a lead, record an interview and send it back to the backl
     await expect(leads.getByRole("link", { name: new RegExp(role) })).toBeVisible();
     await page.getByRole("link", { name: t("Job Search Heuristics") }).click();
     await expect(page.getByRole("heading", { name: t("Job Search Heuristics") })).toBeVisible();
+    await page.getByRole("button", { name: /Date filters|Filtros de fecha/ }).click();
     await expect(page.locator('input[name="from"]')).toHaveValue("2026-11-02");
     await expect(page.locator('input[name="to"]')).toHaveAttribute("min", "2026-11-02");
     await page.getByLabel(t("From date"), { exact: true }).fill(foundDate);
     await page.getByLabel(t("Through date"), { exact: true }).fill(foundDate);
     await page.getByRole("button", { name: t("Apply date range") }).click();
     await expect(page).toHaveURL(/view=heuristics.*from=/);
+    const viewData = page.getByRole("button", {
+      name: /View chart data as a table|Ver los datos en una tabla/,
+    });
+    await viewData.click();
+    await expect(page.getByRole("dialog").getByRole("table")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(viewData).toBeFocused();
     await expect(page.getByRole("link", { name: t("Job Search Heuristics") })).toHaveAttribute(
       "aria-current",
       "page",
