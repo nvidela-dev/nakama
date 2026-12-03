@@ -1,9 +1,12 @@
 "use client";
 
-import { Button } from "@/shared/ui/button";
+import { Button, IconButton } from "@/shared/ui/button";
+import { Dialog } from "@/shared/ui/dialog";
+import { Icon } from "@/shared/ui/icon";
+import { JobHeuristicsActions } from "./job-heuristics-actions";
 import { Input } from "@/shared/ui/controls";
 import { DataPlot } from "@/shared/ui/data-plot";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { JobHeuristicsTechnology, JobHeuristicsDay } from "../heuristics-model";
 
 const copy = {
@@ -32,6 +35,8 @@ const copy = {
     none: "No technology mentions in this range.",
     noneSelected: "Select one or more technologies to chart.",
     details: "View chart data as a table",
+    filterLabel: "Date filters",
+    close: "Close",
     coverage: "Scan coverage",
     complete: "Complete",
     partial: "Partial",
@@ -70,6 +75,8 @@ const copy = {
     none: "No hay menciones de tecnologías en este período.",
     noneSelected: "Elegí una o más tecnologías para graficar.",
     details: "Ver los datos en una tabla",
+    filterLabel: "Filtros de fecha",
+    close: "Cerrar",
     coverage: "Cobertura de búsqueda",
     complete: "Completa",
     partial: "Parcial",
@@ -322,15 +329,25 @@ export function JobHeuristicsCharts({
   days,
   technologies,
   locale = "en",
+  views,
+  dateFilters,
+  filtersActive = false,
+  summary,
 }: {
   days: JobHeuristicsDay[];
   technologies: JobHeuristicsTechnology[];
   locale?: string;
+  views?: ReactNode;
+  dateFilters?: ReactNode;
+  filtersActive?: boolean;
+  summary?: ReactNode;
 }) {
   const t = locale.startsWith("es") ? copy.es : copy.en;
   const fmt = formatters(locale);
   const [languagesOnly, setLanguagesOnly] = useState(false);
   const [selection, setSelection] = useState<string[] | null>(null);
+  const [dataOpen, setDataOpen] = useState(false);
+  const modalId = useId();
   if (!days.length)
     return <p className="rounded-lg border border-line p-4 text-sm text-muted">{t.noDays}</p>;
   const observed = days.reduce((sum, day) => sum + (day.total ?? 0), 0);
@@ -397,6 +414,16 @@ export function JobHeuristicsCharts({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2 lg:[@media(min-height:740px)]:min-h-0">
+      <JobHeuristicsActions
+        views={views}
+        dateFilters={dateFilters}
+        filtersActive={filtersActive}
+        filterLabel={t.filterLabel}
+        dataLabel={t.details}
+        dataOpen={dataOpen}
+        openData={() => setDataOpen(true)}
+      />
+      {summary}
       <p className="shrink-0 text-xs text-muted">{t.skipped}</p>
       <div
         className="grid min-w-0 flex-1 gap-3 md:grid-cols-2 lg:[@media(min-height:740px)]:min-h-0 lg:[@media(min-height:740px)]:grid-rows-2"
@@ -560,58 +587,79 @@ export function JobHeuristicsCharts({
       {observed === 0 && days.every((day) => day.total !== null) ? (
         <p className="text-sm text-muted">{t.noJobs}</p>
       ) : null}
-      <details className="shrink-0 rounded-xl border border-line bg-panel px-3 py-2">
-        <summary className="cursor-pointer rounded-sm text-sm font-medium">{t.details}</summary>
-        <div className="mt-2 max-h-56 overflow-auto">
-          <table className="w-full border-collapse text-left text-xs tabular-nums">
-            <caption className="sr-only">{t.details}</caption>
-            <thead>
-              <tr className="border-b border-line align-bottom">
-                {[
-                  t.day,
-                  t.fresh,
-                  t.repeats,
-                  t.coverage,
-                  ...roles.map((role) => t[role]),
-                  t.match,
-                  t.scored,
-                  t.usable,
-                  ...selected.map(({ label }) => label),
-                ].map((label, i) => (
-                  <th key={i} scope="col" className="min-w-20 px-2 py-2 font-semibold">
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {days.map((day) => (
-                <tr key={day.date} className="border-b border-line">
-                  <th scope="row" className="whitespace-nowrap px-2 py-2 font-medium">
-                    {fmt.long(day.date)}
-                  </th>
-                  {[
-                    display(day.total),
-                    display(day.duplicateSightings),
-                    coverage(day),
-                    ...roles.map((role) =>
-                      day.total === null ? t.valueUnavailable : display(day.roles[role]),
-                    ),
-                    match(day),
-                    fmt.number(day.scored) + " / " + display(day.total),
-                    fmt.number(day.techUsable),
-                    ...selected.map(({ id }) => techDetail(day, id)),
-                  ].map((value, i) => (
-                    <td key={i} className="px-2 py-2">
-                      {value}
-                    </td>
+      <Dialog
+        open={dataOpen}
+        onClose={() => setDataOpen(false)}
+        labelledBy={modalId}
+        className="m-auto max-h-[92dvh] w-[min(92rem,calc(100vw-1.5rem))] overflow-hidden border border-line p-0 shadow-xl backdrop:bg-black/55"
+      >
+        {dataOpen ? (
+          <div className="flex max-h-[92dvh] min-w-0 flex-col">
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-3 py-2 sm:px-4">
+              <h2 id={modalId} className="text-base font-semibold">
+                {t.details}
+              </h2>
+              <IconButton variant="ghost" label={t.close} onClick={() => setDataOpen(false)}>
+                <Icon name="close" />
+              </IconButton>
+            </header>
+            <div
+              className="min-h-0 overflow-auto"
+              role="region"
+              aria-label={t.details}
+              tabIndex={0}
+            >
+              <table className="w-full border-collapse text-left text-xs tabular-nums">
+                <caption className="sr-only">{t.details}</caption>
+                <thead className="sticky top-0 z-10 bg-panel">
+                  <tr className="border-b border-line align-bottom">
+                    {[
+                      t.day,
+                      t.fresh,
+                      t.repeats,
+                      t.coverage,
+                      ...roles.map((role) => t[role]),
+                      t.match,
+                      t.scored,
+                      t.usable,
+                      ...selected.map(({ label }) => label),
+                    ].map((label, i) => (
+                      <th key={i} scope="col" className="min-w-20 px-2 py-2 font-semibold">
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {days.map((day) => (
+                    <tr key={day.date} className="border-b border-line">
+                      <th scope="row" className="whitespace-nowrap px-2 py-2 font-medium">
+                        {fmt.long(day.date)}
+                      </th>
+                      {[
+                        display(day.total),
+                        display(day.duplicateSightings),
+                        coverage(day),
+                        ...roles.map((role) =>
+                          day.total === null ? t.valueUnavailable : display(day.roles[role]),
+                        ),
+                        match(day),
+                        fmt.number(day.scored) + " / " + display(day.total),
+                        fmt.number(day.techUsable),
+                        ...selected.map(({ id }) => techDetail(day, id)),
+                      ].map((value, i) => (
+                        <td key={i} className="px-2 py-2">
+                          {value}
+                        </td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
+      </Dialog>
     </div>
   );
 }

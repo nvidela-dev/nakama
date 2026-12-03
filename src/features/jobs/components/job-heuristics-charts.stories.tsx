@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { Input } from "@/shared/ui/controls";
 import { JobHeuristicsCharts } from "./job-heuristics-charts";
 import type { JobHeuristicsDay } from "../heuristics-model";
 import { jobHeuristicsLayout, jobSearchTypography } from "../heuristics-layout";
@@ -85,7 +86,20 @@ const meta = {
 } satisfies Meta<typeof JobHeuristicsCharts>;
 
 export default meta;
-export const Daily: StoryObj<typeof meta> = {};
+export const Daily: StoryObj<typeof meta> = {
+  args: {
+    dateFilters: (
+      <form className="grid gap-2">
+        <label>
+          From date <Input type="date" defaultValue="2026-11-02" />
+        </label>
+        <label>
+          Through date <Input type="date" defaultValue="2026-11-07" />
+        </label>
+      </form>
+    ),
+  },
+};
 export const Spanish: StoryObj<typeof meta> = { args: { locale: "es" } };
 export const Empty: StoryObj<typeof meta> = { args: { days: [], technologies: [] } };
 

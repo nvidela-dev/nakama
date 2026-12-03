@@ -5,6 +5,7 @@ import { jobHeuristicsLayout } from "@/features/jobs/heuristics-layout";
 import { RouteTabs } from "@/shared/navigation/route-tabs";
 import { WorkspaceToolbar, workspaceFilterLabel } from "@/shared/navigation/workspace-toolbar";
 import Link from "next/link";
+import Form from "next/form";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ownerJobs } from "@/features/jobs/server/connection";
@@ -31,6 +32,7 @@ import {
 import { getLocale, getT } from "@/shared/i18n/server";
 import { formatDate } from "@/shared/i18n/index";
 import { Icon } from "@/shared/ui/icon";
+import { Button } from "@/shared/ui/button";
 import { Input, Select, Textarea } from "@/shared/ui/controls";
 import { ProjectError } from "@/shared/contracts/errors";
 import {
@@ -202,65 +204,65 @@ async function JobsContent({
     return (
       <main id="main" className={jobHeuristicsLayout}>
         <h1 className="shrink-0 text-xl font-semibold">{t("Job Search Heuristics")}</h1>
-        <WorkspaceToolbar
-          label={t("Heuristics dates")}
-          appearance="panel"
-          action="/jobs"
-          applyLabel={t("Apply date range")}
-          clear={
-            pick("from") || pick("to")
-              ? { href: "/jobs?view=heuristics", label: t("Reset date range") }
-              : undefined
-          }
-          views={jobViews()}
-        >
-          <input type="hidden" name="view" value="heuristics" />
-          <label
-            className={styledFilterLabel + " flex-[1_1_9rem] sm:max-w-44"}
-            data-active={!!pick("from")}
-          >
-            {t("From date")}
-            <Input
-              type="date"
-              name="from"
-              min={jobHeuristicsEarliest}
-              max={report.range.today}
-              defaultValue={report.range.from}
-              required
-            />
-          </label>
-          <label
-            className={styledFilterLabel + " flex-[1_1_9rem] sm:max-w-44"}
-            data-active={!!pick("to")}
-          >
-            {t("Through date")}
-            <Input
-              type="date"
-              name="to"
-              min={jobHeuristicsEarliest}
-              max={report.range.today}
-              defaultValue={report.range.to}
-              required
-            />
-          </label>
-        </WorkspaceToolbar>
-        <div className="flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-muted">
-          <p>{t("{count} unique jobs found in this range", { count: report.total })}</p>
-          <p>{t("Days use Montevideo time. The selected dates are inclusive.")}</p>
-          {report.undated > 0 && (
-            <p>
-              {t("{count} jobs without a discovery date are not charted.", {
-                count: report.undated,
-              })}
-            </p>
-          )}
-          {!report.hasProfile && <p>{t("Add résumé skills to see match percentages.")}</p>}
-          {report.total === 0 && <p>{t("No dated jobs were found in this range.")}</p>}
-        </div>
         <JobHeuristicsCharts
           days={report.days}
           technologies={report.technologies}
           locale={locale}
+          views={jobViews()}
+          filtersActive={Boolean(pick("from") || pick("to"))}
+          dateFilters={
+            <Form action="/jobs" className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
+              <input type="hidden" name="view" value="heuristics" />
+              <label className={styledFilterLabel} data-active={!!pick("from")}>
+                {t("From date")}
+                <Input
+                  type="date"
+                  name="from"
+                  min={jobHeuristicsEarliest}
+                  max={report.range.today}
+                  defaultValue={report.range.from}
+                  required
+                />
+              </label>
+              <label className={styledFilterLabel} data-active={!!pick("to")}>
+                {t("Through date")}
+                <Input
+                  type="date"
+                  name="to"
+                  min={jobHeuristicsEarliest}
+                  max={report.range.today}
+                  defaultValue={report.range.to}
+                  required
+                />
+              </label>
+              <div className="mt-1 flex flex-wrap items-center gap-2 min-[380px]:col-span-2">
+                <Button type="submit">{t("Apply date range")}</Button>
+                {pick("from") || pick("to") ? (
+                  <Link
+                    className="rounded-md px-2 py-1 text-xs text-muted hover:text-ink"
+                    href="/jobs?view=heuristics"
+                  >
+                    {t("Reset date range")}
+                  </Link>
+                ) : null}
+              </div>
+            </Form>
+          }
+          summary={
+            <div className="flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-muted">
+              <p>{t("{count} unique jobs found in this range", { count: report.total })}</p>
+              <p>{t("Days use Montevideo time. The selected dates are inclusive.")}</p>
+              {report.undated > 0 && (
+                <p>
+                  {t("{count} jobs without a discovery date are not charted.", {
+                    count: report.undated,
+                  })}
+                </p>
+              )}
+              {!report.hasProfile && <p>{t("Add résumé skills to see match percentages.")}</p>}
+              {report.total === 0 && <p>{t("No dated jobs were found in this range.")}</p>}
+            </div>
+          }
         />
       </main>
     );
