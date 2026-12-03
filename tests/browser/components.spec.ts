@@ -1450,11 +1450,7 @@ test("daily job charts distinguish zero from unavailable and expose data at 320p
   await zero.focus();
   await expect(zero).toBeFocused();
   await expect(total.locator("p").last()).toHaveText(/New jobs: 0/);
-  await expect(
-    total.getByRole("img", {
-      name: /New jobs: No value · Previously seen: No value · Scan coverage: Unavailable/,
-    }),
-  ).toHaveCount(1);
+  await expect(total.getByRole("img", { name: /November 4, 2026/ })).toHaveCount(0);
   const stacked = total.getByRole("img", { name: /New jobs: 3 · Previously seen: 2/ });
   await expect(stacked.locator("span")).toHaveCount(2);
   await expect(stacked.locator("span").first()).toHaveCSS("background-color", "rgb(13, 148, 136)");
@@ -1464,9 +1460,14 @@ test("daily job charts distinguish zero from unavailable and expose data at 320p
     .filter({ has: page.getByRole("heading", { name: "Average skill match" }) });
   await expect(match.getByRole("img", { name: /16.5% · 2 \/ 3 scored/ })).toHaveCount(1);
   await expect(match.getByRole("img", { name: /0% · 3 \/ 4 scored/ })).toHaveCount(1);
+  await expect(match.getByRole("img", { name: /November [34], 2026/ })).toHaveCount(0);
+  await expect(match.locator("polyline")).toHaveCount(1);
   const tech = page.locator("section").filter({
     has: page.getByRole("heading", { name: "Share of jobs mentioning each technology" }),
   });
+  await expect(tech.getByRole("img", { name: /November [34], 2026/ })).toHaveCount(0);
+  await expect(tech.getByRole("img", { name: /React: 0 \/ 2 \(0%\)/ })).toHaveCount(1);
+  await expect(tech.locator("polyline")).toHaveCount(0);
   await tech.getByText("Choose technology series", { exact: true }).click();
   await expect(tech.getByRole("button", { name: "React", exact: true })).toHaveAttribute(
     "aria-pressed",
@@ -1488,6 +1489,12 @@ test("daily job charts distinguish zero from unavailable and expose data at 320p
       .first()
       .evaluate((mark) => parseFloat(mark.style.bottom)),
   ).toBeCloseTo(100 / 3, 2);
+  const languageSeries = tech.getByRole("button", { name: "TypeScript", exact: true });
+  await languageSeries.click();
+  await expect(tech.getByRole("img")).toHaveCount(0);
+  await expect(tech.getByText("No data to plot on these dates.")).toBeVisible();
+  await languageSeries.click();
+  await expect(tech.getByRole("img")).toHaveCount(4);
   for (const chart of [total, match, tech]) {
     const bounds = await chart.boundingBox();
     expect(Math.abs(bounds!.width - bounds!.height)).toBeLessThan(2);
