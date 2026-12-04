@@ -1,3 +1,9 @@
+const boardColumn = {
+  label: "My board",
+  className: "w-16 text-center wrap-anywhere sm:w-22",
+  bone: "icon",
+} as const;
+
 export const registerTables = {
   explorations: {
     className: "w-full table-fixed text-left text-sm",
@@ -21,13 +27,13 @@ export const registerTables = {
       { label: "City", className: "hidden w-[16%] md:table-cell", bone: "line" },
       { label: "Industry", className: "hidden w-[24%] lg:table-cell", bone: "line" },
       { label: "Assigned to", className: "hidden w-[16%] sm:table-cell", bone: "line" },
-      { label: "My board", className: "w-16 text-center wrap-anywhere sm:w-22", bone: "icon" },
+      boardColumn,
     ],
   },
   jobs: {
-    className: "w-full min-w-[72rem] table-fixed border-collapse text-left text-sm",
+    className: "w-full min-w-[78rem] table-fixed border-collapse text-left text-sm",
     columns: [
-      { label: "Résumé match", className: "w-36", bone: "progress" },
+      { label: "Résumé match", className: "w-48", bone: "line" },
       { label: "Date found", className: "w-32", bone: "line" },
       { label: "Date posted", className: "w-30", bone: "line" },
       { label: "Role", className: "", bone: "pair" },
@@ -35,6 +41,7 @@ export const registerTables = {
       { label: "Source", className: "w-36", bone: "line" },
       { label: "Last source check", className: "w-31", bone: "line" },
       { label: "Availability", className: "w-28", bone: "line" },
+      boardColumn,
     ],
   },
 } as const;

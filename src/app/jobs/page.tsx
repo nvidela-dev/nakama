@@ -648,7 +648,7 @@ async function JobsContent({
                     const postedOn = postingDates.get(r.id);
                     return (
                       <tr key={r.id} className="border-t border-line align-top">
-                        <td className="min-w-36">
+                        <td>
                           <ResumeMeter match={matches.get(r.id)!} t={t} />
                         </td>
                         <td className="whitespace-nowrap font-medium tabular-nums">
@@ -672,19 +672,14 @@ async function JobsContent({
                           {postedOn ? <time dateTime={postedOn}>{postedOn}</time> : "—"}
                         </td>
                         <td className="min-w-52 wrap-anywhere">
-                          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-                            <div>
-                              <Link
-                                className="font-semibold"
-                                prefetch={false}
-                                href={path({ role: r.id })}
-                              >
-                                {r.title}
-                              </Link>
-                              {r.stage && <p className="text-muted">{t(jobStages[r.stage])}</p>}
-                            </div>
-                            {jobBoardEntry(r)}
-                          </div>
+                          <Link
+                            className="font-semibold"
+                            prefetch={false}
+                            href={path({ role: r.id })}
+                          >
+                            {r.title}
+                          </Link>
+                          {r.stage && <p className="text-muted">{t(jobStages[r.stage])}</p>}
                         </td>
                         <td className="wrap-anywhere">{r.company}</td>
                         <td className="max-w-52 wrap-anywhere">
@@ -698,6 +693,7 @@ async function JobsContent({
                         </td>
                         <td className="whitespace-nowrap">{r.last_checked ?? "—"}</td>
                         <td>{t(availabilityLabels[r.availability])}</td>
+                        <td>{jobBoardEntry(r)}</td>
                       </tr>
                     );
                   })}

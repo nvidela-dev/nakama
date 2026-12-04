@@ -563,3 +563,7 @@ Explorations use compact tables like Consultancy and Job Search. Each stage link
 The web and macOS apps share a light gray welcome screen with a centered sign-in action and a slowly moving field of dots. Keep the wave still when the system requests reduced motion. Signed-in users continue into their workspace.
 
 Home orders its KPI cards as Explorations, Consultancy and Job Search. Each uses the same stage-count layout and shows zeroes for available active pipeline stages. Tracked roles follow the Active roles board. Recent activity groups events by Montevideo calendar date in a narrow, unboxed timeline.
+
+## Backlog board actions and résumé-match counts — 2026-12-03
+
+Place the board hand in the final **My board** column of both the Consultancy and Job Search backlogs so the action is easy to find in either table. Keep the disclosure arrow, percentage, bar and small matched/total skills count on one line. The expanded disclosure lists the skills, and the meter exposes the full translated count to assistive technology.

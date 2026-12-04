@@ -58,7 +58,10 @@ test("a private image follows a business from the backlog into fullscreen, its d
     await expect(title).toHaveCSS("font-size", "16px");
     await expect(title).toHaveCSS("font-weight", "700");
     const backlog = page.getByRole("region", { name: "Backlog", exact: true });
-    const addToBoard = row.getByRole("button", { name: "Add to my board", exact: true });
+    const addToBoard = row
+      .getByRole("cell")
+      .last()
+      .getByRole("button", { name: "Add to my board", exact: true });
     const originalViewport = page.viewportSize();
     for (const width of [320, 768, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });

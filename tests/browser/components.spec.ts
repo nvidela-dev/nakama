@@ -162,8 +162,8 @@ test("stages expand in place, preserve the inline draft, and keep the right side
 
 for (const [register, headers] of [
   ["explorations", [4, 6]],
-  ["consultancy", [4, 7]],
-  ["jobs", [0, 7]],
+  ["consultancy", [2, 5]],
+  ["jobs", [0, 9]],
 ] as const) {
   test(`${register} uses its real column layout while loading, without a visible page title`, async ({
     page,

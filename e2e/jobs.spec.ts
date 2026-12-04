@@ -32,6 +32,7 @@ test("owner can pursue a lead, record an interview and send it back to the backl
   await page.getByRole("link", { name: "Job Search" }).click();
   await expect(page.getByRole("table", { name: "Leads backlog" })).toBeVisible();
   const headers = page.getByRole("columnheader");
+  await expect(headers.last()).toHaveAccessibleName("My board");
   const matchHeader = headers.nth(0);
   const dateHeader = headers.nth(1);
   for (const name of ["Date posted", "Role", "Company"]) {
@@ -91,7 +92,19 @@ test("owner can pursue a lead, record an interview and send it back to the backl
   const score = row.getByRole("meter", { name: "Résumé match" });
   await expect(score).toHaveAttribute("aria-valuenow", "50");
   await expect(score).toHaveAttribute("aria-valuetext", "1 of 2 listed skills");
-  await row.locator("summary").click();
+  const count = row.getByText("1/2", { exact: true });
+  await expect(count).toBeVisible();
+  const percentBox = (await row.getByText("50%", { exact: true }).boundingBox())!;
+  const barBox = (await score.boundingBox())!;
+  const countBox = (await count.boundingBox())!;
+  const summary = row.locator("summary");
+  const summaryBox = (await summary.boundingBox())!;
+  expect(summaryBox.height).toBeLessThan(percentBox.height * 1.5);
+  expect(barBox.x).toBeGreaterThanOrEqual(percentBox.x + percentBox.width);
+  expect(countBox.x).toBeGreaterThanOrEqual(barBox.x + barBox.width);
+  expect(countBox.x + countBox.width).toBeLessThanOrEqual(summaryBox.x + summaryBox.width);
+  expect(Math.abs(countBox.y + countBox.height / 2 - barBox.y - barBox.height / 2)).toBeLessThan(2);
+  await summary.click();
   await expect(row.getByText("On your résumé", { exact: true })).toBeVisible();
   await expect(row.getByText("Rust", { exact: true })).toBeVisible();
   await matchHeader.getByRole("link").click();
@@ -101,7 +114,10 @@ test("owner can pursue a lead, record an interview and send it back to the backl
   await expect(page).toHaveURL(/sort=match/);
   await expect(page.getByLabel("Found", { exact: true })).toHaveValue("2");
   const jobRow = page.getByRole("row").filter({ has: page.getByRole("link", { name: role }) });
-  const hand = jobRow.getByRole("button", { name: "Add to my board", exact: true });
+  const hand = jobRow
+    .getByRole("cell")
+    .last()
+    .getByRole("button", { name: "Add to my board", exact: true });
   await expect(hand.locator(".lucide-hand")).toBeVisible();
   await hand.click();
   const selected = jobRow.getByRole("button", { name: "On my board", exact: true });

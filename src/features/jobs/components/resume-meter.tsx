@@ -21,8 +21,8 @@ export function ResumeMeter({
   });
   return (
     <details className="max-w-64">
-      <summary className="cursor-pointer rounded text-xs">
-        <span className="inline-flex min-w-24 flex-col gap-1 align-middle">
+      <summary className="cursor-pointer rounded whitespace-nowrap text-xs">
+        <span className="inline-flex items-center gap-1.5 align-middle">
           <span className="font-semibold tabular-nums">{match.percent}%</span>
           <span
             role="meter"
@@ -31,11 +31,17 @@ export function ResumeMeter({
             aria-valuemax={100}
             aria-valuenow={match.percent}
             aria-valuetext={coverage}
-            className="block h-2 overflow-hidden rounded-full border border-line bg-panel"
+            className="block h-1.5 w-12 shrink-0 overflow-hidden rounded-full border border-line bg-panel"
           >
             <span className="block h-full bg-teal-600" style={{ width: `${match.percent}%` }} />
           </span>
-          <span className="text-muted">{coverage}</span>
+          <small
+            className="whitespace-nowrap text-[0.6875rem] leading-none tabular-nums text-muted"
+            title={coverage}
+            aria-hidden="true"
+          >
+            {match.matched.length}/{match.total}
+          </small>
         </span>
       </summary>
       <p className="mt-2 text-xs text-muted">
