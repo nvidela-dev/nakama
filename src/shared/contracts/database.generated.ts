@@ -470,6 +470,7 @@ export interface DatabaseRows {
     research: unknown;
     linear_url: string | null;
     on_board: boolean;
+    found_on: Date | null;
   };
   question_evidence: {
     id: string;

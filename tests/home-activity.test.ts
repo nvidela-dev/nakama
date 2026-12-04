@@ -129,7 +129,7 @@ test("Home activity observes membership before returning events across three dis
       ["Shared exploration"],
     );
     const readMetrics = (person = owner) =>
-      homeMetrics(db, person === owner ? () => jobsDb : noJobs, person, adminEmail);
+      homeMetrics(db, person === owner ? () => jobsDb : noJobs, person, adminEmail, "2025-01-09");
     const expiredRole = "m-" + randomUUID();
     await jobsDb.query(
       "INSERT INTO nakama_jobs.manual_leads(id,owner_id,company,title,first_observed) VALUES($1,'owner','Example','Expired','2025-01-01')",
@@ -162,10 +162,24 @@ test("Home activity observes membership before returning events across three dis
       "UPDATE project_activity SET created_at='2025-01-02T00:00:00Z' WHERE project_id=$1",
       [archived],
     );
+    // One discovery with two sightings, plus one of the two owners’ manual leads.
+    await jobsDb.query(
+      "UPDATE job_manager.observations SET observed_date='2025-01-06' WHERE observation_key='a'",
+    );
+    await jobsDb.query(`INSERT INTO job_manager.observations(observation_key,opportunity_key,observed_date,payload)
+      VALUES ('repeat','fixture','2025-01-09','{}')`);
+    await jobsDb.query(
+      "UPDATE nakama_jobs.manual_leads SET first_observed='2025-01-09' WHERE id=ANY($1::text[])",
+      [[ownerRole, otherRole]],
+    );
+    await db.query(`UPDATE prospects SET found_on=CASE name
+      WHEN 'Not on board' THEN DATE '2025-01-06' WHEN 'Someone else' THEN DATE '2025-01-09'
+      WHEN 'Won' THEN DATE '2025-01-10' ELSE DATE '2025-01-05' END`);
     assert.deepEqual(await readMetrics(), {
       explorations: { active: 1, withFlow: 0, withoutFlow: 1, parked: 0, finished: 0 },
       consultancy: {
         active: 1,
+        foundThisWeek: 2,
         stages: [
           { stage: "assess_fit", label: "Assess fit", count: 0 },
           { stage: "ready", label: "Ready to call", count: 1 },
@@ -177,6 +191,7 @@ test("Home activity observes membership before returning events across three dis
       },
       jobs: {
         active: 1,
+        foundThisWeek: 2,
         stages: [
           { stage: "pursuing", label: "Pursuing", count: 0 },
           { stage: "applied", label: "Applied", count: 0 },
@@ -207,5 +222,65 @@ test("Home activity observes membership before returning events across three dis
     assert.equal(newest.at(-1)?.occurredAt, "2025-01-07T00:00:00.000007Z");
   } finally {
     await Promise.all([pg.close(), jobs.close()]);
+  }
+});
+
+test("prospect discovery dates survive backfill, reimports and manual updates", async () => {
+  const pg = new PGlite();
+  try {
+    for (const file of ["025_prospect_workflow.sql", "026_prospect_source.sql"])
+      await pg.exec(await readFile(`migrations/${file}`, "utf8"));
+    const imported = randomUUID(),
+      undated = randomUUID(),
+      fresh = randomUUID();
+    await pg.exec("INSERT INTO prospect_catalogues VALUES('business','owner')");
+    await pg.query(
+      "INSERT INTO prospects(catalogue_id,id,name) VALUES('business',$1,'Imported'),('business',$2,'Unknown')",
+      [imported, undated],
+    );
+    await pg.exec(
+      "INSERT INTO prospect_imports(catalogue_id,digest,byte_size,imported_by) VALUES('business',repeat('a',64),1,'owner')",
+    );
+    await pg.query(
+      `INSERT INTO prospect_sources(catalogue_id,prospect_id,source_rank,digest,payload)
+      VALUES ('business',$1,2,repeat('a',64),'{"dossier":{"created_at":"2025-01-06T02:59:59Z"}}')`,
+      [imported],
+    );
+    await pg.exec(await readFile("migrations/041_prospect_discovery_date.sql", "utf8"));
+    const found = async (id: string) =>
+      (
+        await pg.query<{ day: string | null }>(
+          "SELECT found_on::text AS day FROM prospects WHERE id=$1",
+          [id],
+        )
+      ).rows[0]?.day;
+    assert.equal(await found(imported), "2025-01-05");
+    assert.equal(await found(undated), null);
+    await pg.query("INSERT INTO prospects(catalogue_id,id,name) VALUES('business',$1,'Fresh')", [
+      fresh,
+    ]);
+    assert.equal(
+      await found(fresh),
+      (
+        await pg.query<{ day: string }>(
+          "SELECT (now() AT TIME ZONE 'America/Montevideo')::date::text AS day",
+        )
+      ).rows[0]?.day,
+    );
+    for (const [created, expected] of [
+      ["2025-01-09", "2025-01-05"],
+      ["2025-01-04", "2025-01-04"],
+      ["2025-02-31", "2025-01-04"],
+    ]) {
+      await pg.query(
+        "UPDATE prospect_sources SET payload=jsonb_build_object('dossier',jsonb_build_object('created_at',$2::text)) WHERE prospect_id=$1",
+        [imported, created],
+      );
+      assert.equal(await found(imported), expected);
+    }
+    await pg.query("UPDATE prospects SET name='Updated' WHERE id=$1", [imported]);
+    assert.equal(await found(imported), "2025-01-04");
+  } finally {
+    await pg.close();
   }
 });

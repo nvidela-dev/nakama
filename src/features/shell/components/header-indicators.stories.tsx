@@ -66,8 +66,8 @@ export const Owner: Story = {
     locale: "es",
     metrics: {
       explorations,
-      jobs: { active: 12, stages: [] },
-      consultancy: { active: 1590, stages: [] },
+      jobs: { active: 12, foundThisWeek: 0, stages: [] },
+      consultancy: { active: 1590, foundThisWeek: 0, stages: [] },
     },
   },
   render,

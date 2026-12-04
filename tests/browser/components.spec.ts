@@ -1335,7 +1335,13 @@ test("Home digest fits narrow screens, identifies source and time, links to reco
       /Búsqueda laboral\s*2/,
     ]);
     await expect(jobs.getByRole("img", { name: "Puestos en seguimiento: 2" })).toHaveText("2");
-    await expect(jobs.getByRole("definition")).toHaveText(["0", "0", "0", "2", "0"]);
+    await expect(jobs.getByRole("term").first()).toHaveText("Puestos agregados esta semana");
+    await expect(jobs.getByRole("definition")).toHaveText(["14", "0", "0", "0", "2", "0"]);
+    const consultancy = overview.getByRole("article").filter({ hasText: "Consultoría" });
+    await expect(consultancy.getByRole("term").first()).toHaveText(
+      "Prospectos encontrados esta semana",
+    );
+    await expect(consultancy.getByRole("definition").first()).toHaveText("0");
     const exploration = overview
       .getByRole("article")
       .filter({ has: page.getByRole("heading", { name: "Exploraciones" }) });

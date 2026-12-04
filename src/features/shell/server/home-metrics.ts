@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isAppAdmin } from "@/features/access/server/app-access";
-import { activeBoardStages, jobStages } from "@/features/jobs/model";
+import { weekStart } from "@/features/jobs/discovery-weeks";
+import { activeBoardStages, jobDate, jobStages } from "@/features/jobs/model";
 import { availableSalesStages, isProspectStatus, statusLabel } from "@/features/prospects/model";
 import { catalogueId } from "@/features/prospects/server/access";
 import type { Queryable } from "@/server/database/database";
@@ -18,6 +19,8 @@ const explorationCounts = z.object({
   finished: count,
 });
 const availability = z.object({ ready: z.boolean() });
+const weeklyCount = z.object({ count: count.nullable() });
+type Week = { since: string; today: string };
 
 function pipeline(
   rows: z.infer<typeof stageCount>[],
@@ -52,12 +55,14 @@ async function explorationMetrics(db: Queryable, userId: string) {
   );
 }
 
-async function consultancyMetrics(db: Queryable, userId: string) {
+async function consultancyMetrics(db: Queryable, userId: string, week: Week) {
   const [schema] = await queryRows(
     db,
-    availability.extend({ reviews: z.boolean(), stages: z.array(z.string()) }),
+    availability.extend({ reviews: z.boolean(), stages: z.array(z.string()), dated: z.boolean() }),
     `
     SELECT to_regclass('prospect_call_reviews') IS NOT NULL AS reviews,
+      EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('prospects')
+        AND attname='found_on' AND NOT attisdropped) AS dated,
       ARRAY(SELECT enumlabel::text FROM pg_enum WHERE enumtypid=to_regtype('prospect_status')) AS stages,
       EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('prospects')
       AND attname='on_board' AND NOT attisdropped) AS ready
@@ -66,15 +71,18 @@ async function consultancyMetrics(db: Queryable, userId: string) {
   if (!schema?.ready) return null;
   const [access] = await queryRows(
     db,
-    availability,
-    `
-    SELECT EXISTS (SELECT 1 FROM prospect_memberships
-      WHERE catalogue_id=$1 AND user_id=$2 AND role='owner') AS ready
-  `,
-    [catalogueId, userId],
+    weeklyCount,
+    `SELECT ${
+      schema.dated
+        ? `(SELECT count(*)::int FROM prospects p
+         WHERE p.catalogue_id=m.catalogue_id AND p.found_on BETWEEN $3::date AND $4::date)`
+        : "NULL::int"
+    } AS count
+     FROM prospect_memberships m WHERE m.catalogue_id=$1 AND m.user_id=$2 AND m.role='owner'`,
+    schema.dated ? [catalogueId, userId, week.since, week.today] : [catalogueId, userId],
   );
-  if (!access?.ready) return null;
-  return pipeline(
+  if (!access) return null;
+  const active = pipeline(
     await queryRows(
       db,
       stageCount,
@@ -92,15 +100,17 @@ async function consultancyMetrics(db: Queryable, userId: string) {
     ),
     (stage) => (isProspectStatus(stage) ? statusLabel[stage] : stage),
   );
+  return { ...active, foundThisWeek: access.count };
 }
 
-async function jobMetrics(db: Queryable, userId: string) {
+async function jobMetrics(db: Queryable, userId: string, week: Week) {
   const [schema] = await queryRows(
     db,
-    availability.extend({ workflow: z.boolean() }),
+    availability.extend({ workflow: z.boolean(), dated: z.boolean() }),
     `
     SELECT to_regclass('nakama_jobs.tracking') IS NOT NULL AS ready,
-      to_regclass('nakama_jobs.stage_history') IS NOT NULL AS workflow
+      to_regclass('nakama_jobs.stage_history') IS NOT NULL AS workflow,
+      coalesce(has_table_privilege(to_regclass('nakama_jobs.found_dates'), 'SELECT'), false) AS dated
   `,
   );
   if (!schema?.ready) return null;
@@ -112,10 +122,11 @@ async function jobMetrics(db: Queryable, userId: string) {
       AND h.ended_at IS NULL AND h.started_at + interval '336 hours' <= now()
   )`
     : "";
-  const tracked = await queryRows(
-    db,
-    stageCount,
-    `
+  const [tracked, weekly] = await Promise.all([
+    queryRows(
+      db,
+      stageCount,
+      `
     SELECT t.stage,count(*)::int AS count FROM nakama_jobs.tracking t
     WHERE t.owner_id=$1 AND t.stage=ANY($2::text[])
       AND (EXISTS (SELECT 1 FROM nakama_jobs.manual_leads m WHERE m.owner_id=t.owner_id AND m.id=t.lead_id)
@@ -123,9 +134,22 @@ async function jobMetrics(db: Queryable, userId: string) {
       ${notExpired}
     GROUP BY t.stage
   `,
-    [userId, activeBoardStages(schema.workflow, true)],
-  );
-  return pipeline(
+      [userId, activeBoardStages(schema.workflow, true)],
+    ),
+    schema.dated
+      ? queryRows(
+          db,
+          weeklyCount,
+          `
+    SELECT ((SELECT count(*) FROM nakama_jobs.found_dates f
+             JOIN nakama_jobs.discoveries d USING(id) WHERE f.found_on BETWEEN $2::date AND $3::date)
+          + (SELECT count(*) FROM nakama_jobs.manual_leads WHERE owner_id=$1
+             AND first_observed BETWEEN $2::date AND $3::date))::int AS count`,
+          [userId, week.since, week.today],
+        )
+      : null,
+  ]);
+  const active = pipeline(
     tracked,
     activeBoardStages(
       schema.workflow,
@@ -133,6 +157,7 @@ async function jobMetrics(db: Queryable, userId: string) {
     ),
     (stage) => Object.entries(jobStages).find(([key]) => key === stage)?.[1] ?? stage,
   );
+  return { ...active, foundThisWeek: weekly ? required(weekly[0]).count : null };
 }
 
 export async function homeMetrics(
@@ -140,6 +165,7 @@ export async function homeMetrics(
   jobsDb: () => Queryable | null,
   person: Actor,
   ownerEmail: string | undefined,
+  today = jobDate(),
 ): Promise<HomeMetrics> {
   if (!person.userId)
     return {
@@ -147,11 +173,12 @@ export async function homeMetrics(
       consultancy: null,
       jobs: null,
     };
+  const week = { since: weekStart(today), today };
   const jobDb = isAppAdmin(person, ownerEmail) ? jobsDb() : null;
   const [explorations, consultancy, jobs] = await Promise.all([
     explorationMetrics(db, person.userId),
-    consultancyMetrics(db, person.userId),
-    jobDb ? jobMetrics(jobDb, person.userId) : null,
+    consultancyMetrics(db, person.userId, week),
+    jobDb ? jobMetrics(jobDb, person.userId, week) : null,
   ]);
   return { explorations, consultancy, jobs };
 }

@@ -60,6 +60,9 @@ test("owner can pursue a lead, record an interview and send it back to the backl
   twoWeeksAgo.setUTCDate(twoWeeksAgo.getUTCDate() - 14);
   const foundDate = twoWeeksAgo.toISOString().slice(0, 10);
   await page.getByLabel("Date found", { exact: true }).fill(foundDate);
+  const hostname = "job-boards.example.invalid";
+  const url = `https://${hostname}/careers/${randomUUID()}`;
+  await page.getByLabel("Source URL").fill(url);
   await page.getByLabel("Skills listed for the role").fill("React and Rust");
   await page.getByRole("button", { name: "Save lead" }).click();
   await expect(page.getByRole("heading", { name: role })).toBeVisible();
@@ -89,6 +92,12 @@ test("owner can pursue a lead, record an interview and send it back to the backl
   await expect(row.getByRole("cell").nth(2)).toHaveText("—");
   await expect(row.getByRole("cell").nth(3)).toContainText(role);
   await expect(row.getByRole("cell").nth(4)).toHaveText("Example Labs");
+  const source = row.getByRole("link", { name: hostname, exact: true });
+  await expect(source).toHaveAttribute("href", url);
+  await expect(source).toHaveAttribute("title", hostname);
+  const sourceText = source.getByText(hostname, { exact: true });
+  await expect(sourceText).toHaveCSS("white-space", "nowrap");
+  await expect(sourceText).toHaveCSS("text-overflow", "ellipsis");
   const score = row.getByRole("meter", { name: "Résumé match" });
   await expect(score).toHaveAttribute("aria-valuenow", "50");
   await expect(score).toHaveAttribute("aria-valuetext", "1 of 2 listed skills");
@@ -100,8 +109,8 @@ test("owner can pursue a lead, record an interview and send it back to the backl
   const summary = row.locator("summary");
   const summaryBox = (await summary.boundingBox())!;
   expect(summaryBox.height).toBeLessThan(percentBox.height * 1.5);
-  expect(barBox.x).toBeGreaterThanOrEqual(percentBox.x + percentBox.width);
-  expect(countBox.x).toBeGreaterThanOrEqual(barBox.x + barBox.width);
+  expect(percentBox.x).toBeGreaterThanOrEqual(barBox.x + barBox.width);
+  expect(countBox.x).toBeGreaterThanOrEqual(percentBox.x + percentBox.width);
   expect(countBox.x + countBox.width).toBeLessThanOrEqual(summaryBox.x + summaryBox.width);
   expect(Math.abs(countBox.y + countBox.height / 2 - barBox.y - barBox.height / 2)).toBeLessThan(2);
   await summary.click();

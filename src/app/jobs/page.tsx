@@ -644,6 +644,7 @@ async function JobsContent({
                   )}
                   {leads.map((r) => {
                     const href = sourceLink(r.url);
+                    const hostname = href ? new URL(href).hostname : "";
                     const age = weeksSinceFound(r.found_on, today);
                     const postedOn = postingDates.get(r.id);
                     return (
@@ -682,10 +683,19 @@ async function JobsContent({
                           {r.stage && <p className="text-muted">{t(jobStages[r.stage])}</p>}
                         </td>
                         <td className="wrap-anywhere">{r.company}</td>
-                        <td className="max-w-52 wrap-anywhere">
+                        <td className="max-w-0">
                           {href ? (
-                            <a href={href} rel="noreferrer" target="_blank">
-                              {new URL(href).hostname} ↗
+                            <a
+                              href={href}
+                              title={hostname}
+                              rel="noreferrer"
+                              target="_blank"
+                              className="inline-flex max-w-full items-baseline gap-1 align-top"
+                            >
+                              <span className="min-w-0 truncate">{hostname}</span>
+                              <span aria-hidden="true" className="shrink-0">
+                                ↗
+                              </span>
                             </a>
                           ) : (
                             t("Unknown")

@@ -566,4 +566,10 @@ Home orders its KPI cards as Explorations, Consultancy and Job Search. Each uses
 
 ## Backlog board actions and résumé-match counts — 2026-12-03
 
-Place the board hand in the final **My board** column of both the Consultancy and Job Search backlogs so the action is easy to find in either table. Keep the disclosure arrow, percentage, bar and small matched/total skills count on one line. The expanded disclosure lists the skills, and the meter exposes the full translated count to assistive technology.
+Place the board hand in the final **My board** column of both the Consultancy and Job Search backlogs so the action is easy to find in either table. Keep the disclosure arrow, bar, percentage and small matched/total skills count on one line. The expanded disclosure lists the skills, and the meter exposes the full translated count to assistive technology.
+
+On the Jobs backlog, Role, Company and Source share the available width. Source links keep the hostname on one line and reveal its full text on hover.
+
+## Weekly discoveries on Home — 2026-12-04
+
+Show jobs added and prospects found since Monday in Montevideo in their respective workspace cards. Count unique backlog records across all stages. Use the Job Search discovery date and the owner's manual leads. Use the original business creation date for sourced prospects when available, and the first catalogue insertion date for new records without a source date. Omit legacy prospects with no known discovery date. Reimports, follow-ups and board moves do not restart the clock.

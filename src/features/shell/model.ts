@@ -21,6 +21,6 @@ export type HomeMetrics = {
     parked: number;
     finished: number;
   };
-  consultancy: HomePipelineMetrics | null;
-  jobs: HomePipelineMetrics | null;
+  consultancy: (HomePipelineMetrics & { foundThisWeek: number | null }) | null;
+  jobs: (HomePipelineMetrics & { foundThisWeek: number | null }) | null;
 };

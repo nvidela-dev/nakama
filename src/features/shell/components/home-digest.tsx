@@ -127,7 +127,17 @@ export function HomeDigest({
                 area="consultancy"
                 total={metrics.consultancy.active}
                 description="Active in pipeline"
-                breakdown={metrics.consultancy.stages}
+                breakdown={[
+                  ...(metrics.consultancy.foundThisWeek === null
+                    ? []
+                    : [
+                        {
+                          label: "Prospects found this week",
+                          count: metrics.consultancy.foundThisWeek,
+                        },
+                      ]),
+                  ...metrics.consultancy.stages,
+                ]}
                 locale={locale}
               />
             )}
@@ -136,7 +146,12 @@ export function HomeDigest({
                 area="jobs"
                 total={metrics.jobs.active}
                 description="Tracked roles"
-                breakdown={metrics.jobs.stages}
+                breakdown={[
+                  ...(metrics.jobs.foundThisWeek === null
+                    ? []
+                    : [{ label: "Jobs added this week", count: metrics.jobs.foundThisWeek }]),
+                  ...metrics.jobs.stages,
+                ]}
                 locale={locale}
               />
             )}

@@ -44,6 +44,7 @@ try {
     bool: "boolean",
     timestamptz: "Date",
     timestamp: "Date",
+    date: "Date",
     bytea: "Uint8Array",
     json: "unknown",
     jsonb: "unknown",

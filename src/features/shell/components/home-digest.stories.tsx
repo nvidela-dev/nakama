@@ -15,6 +15,7 @@ export const Recent: Story = {
       explorations: { active: 3, withFlow: 2, withoutFlow: 1, parked: 1, finished: 2 },
       jobs: {
         active: 2,
+        foundThisWeek: 14,
         stages: activeBoardStages(true, false).map((stage) => ({
           stage,
           label: jobStages[stage],
@@ -23,6 +24,7 @@ export const Recent: Story = {
       },
       consultancy: {
         active: 1,
+        foundThisWeek: 0,
         stages: salesStages
           .filter((stage) => stage !== "deal" && stage !== "rejected")
           .map((stage) => ({

@@ -31,14 +31,14 @@ export const registerTables = {
     ],
   },
   jobs: {
-    className: "w-full min-w-[78rem] table-fixed border-collapse text-left text-sm",
+    className: "w-full min-w-[78rem] table-auto border-collapse text-left text-sm",
     columns: [
       { label: "Résumé match", className: "w-48", bone: "line" },
       { label: "Date found", className: "w-32", bone: "line" },
       { label: "Date posted", className: "w-30", bone: "line" },
-      { label: "Role", className: "", bone: "pair" },
-      { label: "Company", className: "w-34", bone: "line" },
-      { label: "Source", className: "w-36", bone: "line" },
+      { label: "Role", className: "w-[30%]", bone: "pair" },
+      { label: "Company", className: "w-[15%]", bone: "line" },
+      { label: "Source", className: "w-[20%]", bone: "line" },
       { label: "Last source check", className: "w-31", bone: "line" },
       { label: "Availability", className: "w-28", bone: "line" },
       boardColumn,

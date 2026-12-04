@@ -23,7 +23,6 @@ export function ResumeMeter({
     <details className="max-w-64">
       <summary className="cursor-pointer rounded whitespace-nowrap text-xs">
         <span className="inline-flex items-center gap-1.5 align-middle">
-          <span className="font-semibold tabular-nums">{match.percent}%</span>
           <span
             role="meter"
             aria-label={t("Résumé match")}
@@ -35,6 +34,7 @@ export function ResumeMeter({
           >
             <span className="block h-full bg-teal-600" style={{ width: `${match.percent}%` }} />
           </span>
+          <span className="font-semibold tabular-nums">{match.percent}%</span>
           <small
             className="whitespace-nowrap text-[0.6875rem] leading-none tabular-nums text-muted"
             title={coverage}

@@ -5,6 +5,9 @@ function monday(date: string) {
   const midnight = Date.parse(date + "T00:00:00Z");
   return midnight - ((new Date(midnight).getUTCDay() + 6) % 7) * dayMs;
 }
+export function weekStart(date: string) {
+  return new Date(monday(date)).toISOString().slice(0, 10);
+}
 export function weeksSinceFound(found: string | null, today: string) {
   return found === null ? null : (monday(today) - monday(found)) / (7 * dayMs);
 }
