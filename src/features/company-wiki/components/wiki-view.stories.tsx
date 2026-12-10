@@ -7,7 +7,7 @@ const meta = { title: "Features/Company Wiki", component: WikiView } satisfies M
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const PrivateWorkspace: Story = {
+export const PrivateWorkspace = {
   args: {
     locale: "en",
     wiki: {
@@ -85,6 +85,16 @@ export const PrivateWorkspace: Story = {
           rows: [{ label: "Weekly review", text: "Record what changed and what prompted it." }],
         },
       ],
+    },
+  },
+} satisfies Story;
+
+export const WithoutMilestoneTimeline: Story = {
+  args: {
+    ...PrivateWorkspace.args,
+    wiki: {
+      ...PrivateWorkspace.args.wiki,
+      sections: PrivateWorkspace.args.wiki.sections.filter(({ id }) => id !== "rhythm"),
     },
   },
 };

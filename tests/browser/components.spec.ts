@@ -1517,21 +1517,44 @@ test("Exploration index spacing brings the first group or empty state up without
   }
 });
 
-test("Company Wiki reflows its handbook and diagrams without artifact links", async ({ page }) => {
-  for (const width of [320, 390, 760, 1440]) {
+test("Company Wiki uses available width and keeps its tabs and diagrams usable", async ({
+  page,
+}) => {
+  for (const width of [320, 390, 760, 1440, 1920]) {
     await page.setViewportSize({ width, height: 800 });
-    await story(page, "features-company-wiki--private-workspace");
+    await story(page, "features-company-wiki--without-milestone-timeline");
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { level: 1 })).toHaveText("Company operating handbook");
-    await expect(main.getByRole("figure")).toHaveCount(1);
-    const index = main.getByRole("navigation", { name: "On this page" });
-    await expect(index.getByRole("link", { name: "Operating loop" })).toHaveAttribute(
-      "href",
-      "#operating-loop",
+    const strategy = main.locator("figure").filter({ hasText: "Strategy map" });
+    const flow = main.locator("figure").filter({ hasText: "Reinvestment flow" });
+    await expect(strategy).toBeVisible();
+    await expect(flow).toBeVisible();
+    const strategyBox = await strategy.boundingBox();
+    const flowBox = await flow.boundingBox();
+    expect(flowBox?.width).toBe(strategyBox?.width);
+    const { clientWidth, scrollWidth } = await main.evaluate(({ clientWidth, scrollWidth }) => ({
+      clientWidth,
+      scrollWidth,
+    }));
+    expect(clientWidth).toBeGreaterThanOrEqual(width - 40);
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    await strategy.getByRole("button", { name: "Company direction" }).press("Enter");
+    await expect(main.getByRole("tab", { name: "Direction" })).toHaveAttribute(
+      "aria-selected",
+      "true",
     );
-    await expect(main.getByRole("link")).toHaveCount(2);
-    expect(await main.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await main.getByRole("tab", { name: "Operating loop" }).click();
+    await expect(
+      main.locator("figure").filter({ hasText: "From hypothesis to decision" }),
+    ).toBeVisible();
+    await expect(main.getByRole("link")).toHaveCount(0);
   }
+  await story(page, "features-company-wiki--private-workspace");
+  const timeline = page.locator("figure").filter({ hasText: "Milestone timeline" });
+  await expect(timeline).toBeVisible();
+  expect(
+    (await page.locator("figure").filter({ hasText: "Reinvestment flow" }).boundingBox())?.y,
+  ).toBe((await timeline.boundingBox())?.y);
 });
 
 test("daily job charts distinguish zero from unavailable and expose data at 320px", async ({

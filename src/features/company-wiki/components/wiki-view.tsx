@@ -25,45 +25,45 @@ function StrategyOverview({ wiki, locale }: { wiki: CompanyWiki; locale: Locale 
   const targets = milestoneTargets(schedule);
   if (!portfolio && !cash?.diagram && targets.length === 0) return null;
   return (
-    <div className="mt-7 grid min-w-0 gap-4">
+    <div className="mt-4 grid min-w-0 gap-3">
       {portfolio && (
         <figure className="m-0 overflow-hidden rounded-xl border border-line bg-panel">
-          <div className="px-4 pt-5 text-center sm:px-6">
-            <figcaption className="font-mono text-xs font-semibold tracking-widest text-solar uppercase">
-              {t("Strategy map")}
-            </figcaption>
+          <figcaption className="px-3 pt-3 text-center font-mono text-xs font-semibold tracking-widest text-solar uppercase">
+            {t("Strategy map")}
+          </figcaption>
+          <div className="px-3 text-center sm:px-4">
             <WikiTabLink
               target={
                 wiki.sections.some(({ id }) => id === "direction") ? "direction" : "portfolio"
               }
-              className="mt-3 inline-flex items-center gap-2 rounded-md border border-line bg-[var(--theme-selected)] px-4 py-2 text-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-solar"
+              className="mt-2 inline-flex items-center gap-2 rounded-md border border-line bg-[var(--theme-selected)] px-3 py-1.5 text-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-solar"
             >
               <Icon name="compass" /> {t("Company direction")}
             </WikiTabLink>
           </div>
           <div
             aria-hidden="true"
-            className={`relative mx-auto hidden h-8 w-3/4 ${branches.length === 4 ? "md:block" : ""}`}
+            className={`relative mx-auto hidden h-6 w-3/4 ${branches.length === 4 ? "xl:block" : ""}`}
           >
             <span className="absolute top-0 left-1/2 h-1/2 border-l border-line" />
             <span className="absolute inset-x-0 top-1/2 bottom-0 rounded-t-sm border-x border-t border-line" />
           </div>
-          <ol className="m-0 grid list-none gap-2 px-4 pt-4 pb-4 sm:grid-cols-2 sm:px-5 md:grid-cols-4 md:pt-0 lg:gap-3">
+          <ol className="m-0 grid list-none gap-2 p-3 sm:grid-cols-2 xl:grid-cols-4 xl:pt-0">
             {branches.map(({ label, text }, index) => {
               const [name, phase] = label.split(" · ", 2);
               return (
                 <li
                   key={label}
-                  className={`relative min-w-0 rounded-lg border bg-panel p-3.5 ${index === 0 ? "border-solar" : "border-line"}`}
+                  className={`relative min-w-0 rounded-lg border bg-panel p-3 ${index === 0 ? "border-solar" : "border-line"}`}
                 >
                   {branches.length === 4 && (index === 1 || index === 2) && (
                     <span
                       aria-hidden="true"
-                      className="absolute -top-4 left-1/2 hidden h-4 border-l border-line md:block"
+                      className="absolute -top-3 left-1/2 hidden h-3 border-l border-line xl:block"
                     />
                   )}
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line text-solar">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-md border border-line text-solar">
                       <Icon name={branchIcons[index] ?? "idea"} size={18} />
                     </span>
                     {phase && (
@@ -81,10 +81,12 @@ function StrategyOverview({ wiki, locale }: { wiki: CompanyWiki; locale: Locale 
         </figure>
       )}
       {(cash?.diagram || targets.length > 0) && (
-        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div
+          className={`grid min-w-0 gap-3 ${cash?.diagram && targets.length > 0 ? "xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}
+        >
           {cash?.diagram && (
-            <figure className="m-0 min-w-0 rounded-xl border border-line bg-panel p-4 sm:p-5">
-              <figcaption className="mb-4 flex items-center gap-2 text-sm font-semibold">
+            <figure className="m-0 min-w-0 rounded-xl border border-line bg-panel p-3 sm:p-4">
+              <figcaption className="mb-3 flex items-center gap-2 text-sm font-semibold">
                 <Icon name="shop" className="text-solar" /> {t("Reinvestment flow")}
               </figcaption>
               <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-4">
@@ -111,8 +113,8 @@ function StrategyOverview({ wiki, locale }: { wiki: CompanyWiki; locale: Locale 
             </figure>
           )}
           {targets.length > 0 && (
-            <figure className="m-0 rounded-xl border border-line bg-panel p-4 sm:p-5">
-              <figcaption className="mb-4 flex items-center gap-2 text-sm font-semibold">
+            <figure className="m-0 rounded-xl border border-line bg-panel p-3 sm:p-4">
+              <figcaption className="mb-3 flex items-center gap-2 text-sm font-semibold">
                 <Icon name="milestone" className="text-solar" /> {t("Milestone timeline")}
               </figcaption>
               <ol className="m-0 ml-1 grid list-none gap-3 border-l border-dashed border-line p-0">
@@ -144,28 +146,28 @@ function StrategyOverview({ wiki, locale }: { wiki: CompanyWiki; locale: Locale 
 export function WikiView({ wiki, locale }: { wiki: CompanyWiki | null; locale: Locale }) {
   const t = translator(locale);
   return (
-    <main id="main" className="mx-auto w-full max-w-[76rem] px-4 py-8 sm:px-6 lg:py-10">
-      <header className="border-b border-line pb-6">
-        <p className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wider text-muted uppercase">
-          <Icon name="wiki" /> {t("Company Wiki")}
-          <span aria-hidden="true">/</span>
-          {t("Private")}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-          {wiki?.title ?? t("Company Wiki")}
-        </h1>
-        {wiki && (
-          <>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
-              {wiki.summary}
-            </p>
-            <p className="mt-4 text-xs text-muted">
+    <main id="main" className="w-full min-w-0 px-3 py-4 sm:px-5 lg:px-6">
+      <header className="border-b border-line pb-3">
+        <p className="mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted">
+          <span className="inline-flex items-center gap-2 font-semibold tracking-wider uppercase">
+            <Icon name="wiki" /> {t("Company Wiki")}
+            <span aria-hidden="true">/</span>
+            {t("Private")}
+          </span>
+          {wiki && (
+            <span>
               {t("Updated")}{" "}
               <time className="tabular-nums" dateTime={wiki.updated}>
                 {wiki.updated}
               </time>
-            </p>
-          </>
+            </span>
+          )}
+        </p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+          {wiki?.title ?? t("Company Wiki")}
+        </h1>
+        {wiki && (
+          <p className="mt-1.5 max-w-[100ch] text-sm leading-relaxed text-muted">{wiki.summary}</p>
         )}
       </header>
       {!wiki ? (
@@ -185,9 +187,9 @@ export function WikiView({ wiki, locale }: { wiki: CompanyWiki | null; locale: L
               ),
               content: (
                 <>
-                  <dl className="mt-2 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 md:auto-cols-fr md:grid-flow-col md:grid-cols-none">
+                  <dl className="mt-2 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none">
                     {wiki.highlights.map(({ label, text }) => (
-                      <div key={label} className="min-w-0 bg-panel p-4">
+                      <div key={label} className="min-w-0 bg-panel p-3">
                         <dt className="text-xs font-semibold text-muted">{label}</dt>
                         <dd className="mt-1 text-sm leading-relaxed font-medium text-ink">
                           {text}
@@ -211,7 +213,7 @@ export function WikiView({ wiki, locale }: { wiki: CompanyWiki | null; locale: L
                   key={id}
                   id={id}
                   aria-labelledby={`${id}-title`}
-                  className="min-w-0 py-3 pb-8"
+                  className="min-w-0 pt-2 pb-5"
                 >
                   <h2
                     id={`${id}-title`}
@@ -241,11 +243,11 @@ export function WikiView({ wiki, locale }: { wiki: CompanyWiki | null; locale: L
                       </ol>
                     </figure>
                   )}
-                  <dl className="mt-5 divide-y divide-line border-y border-line">
+                  <dl className="mt-4 divide-y divide-line border-y border-line">
                     {rows.map(({ label, text }) => (
                       <div
                         key={label}
-                        className="grid gap-1 py-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] sm:gap-5"
+                        className="grid gap-1 py-2.5 md:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] md:gap-4"
                       >
                         <dt className="text-sm font-semibold wrap-anywhere">{label}</dt>
                         <dd className="m-0 text-sm leading-relaxed wrap-anywhere text-muted">
