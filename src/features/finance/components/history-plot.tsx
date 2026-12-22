@@ -2,7 +2,7 @@
 import { useId, useMemo, useState, useRef, useEffect, type PointerEvent } from "react";
 import { useT, useLocale } from "@/shared/i18n/provider";
 import { DataPlot } from "@/shared/ui/data-plot";
-import { categoryColor } from "./history-colors";
+import { categoryColor, categoryText, spendingColor } from "./history-colors";
 import { exactPrice, trailingMean, type Composition, type Bucket, type Range } from "../history";
 
 export function dateLabel(day: string, locale: string, year = true) {
@@ -23,8 +23,7 @@ export function rangeLabel(r: Range, locale: string) {
         timeZone: "UTC",
       }).formatRange(new Date(r.from), new Date(r.to));
 }
-export const accent = "#43dfc4",
-  amber = "#ffbf68";
+const ink = "var(--color-ink)";
 const W = 1000,
   H = 300;
 const x = (index: number, n: number) => (W * (index + 0.5)) / n;
@@ -145,6 +144,7 @@ export function HistoryPlot({
   const [hover, setHover] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [start, setStart] = useState<number | null>(null);
+  const accent = !layers && focus !== null ? categoryColor(focus) : spendingColor;
   const n = buckets.length;
   const g = useMemo(() => geometry(buckets, bars), [buckets, bars]);
   const paths = useMemo(() => stackedPaths(layers, g.ceiling), [layers, g.ceiling]);
@@ -266,11 +266,11 @@ export function HistoryPlot({
         >
           <defs>
             <linearGradient id={uid + "fill"} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={accent} stopOpacity={bars ? 0.95 : 0.42} />
+              <stop offset="0%" stopColor={accent} stopOpacity={bars ? 0.95 : 0.26} />
               <stop offset="100%" stopColor={accent} stopOpacity={bars ? 0.22 : 0.015} />
             </linearGradient>
             <pattern id={uid + "gap"} width="10" height="10" patternUnits="userSpaceOnUse">
-              <path d="M0 10L10 0" stroke="#445060" opacity=".6" />
+              <path d="M0 10L10 0" stroke="var(--color-muted)" opacity=".6" />
             </pattern>
           </defs>
           <path d={g.missing} fill={`url(#${uid}gap)`} />
@@ -291,7 +291,7 @@ export function HistoryPlot({
             d={g.stroke}
             fill="none"
             vectorEffect="non-scaling-stroke"
-            stroke={layers ? "#eeffff" : accent}
+            stroke={layers ? ink : accent}
             strokeWidth={layers ? 0.9 : 2.25}
             strokeLinejoin="round"
           />
@@ -302,12 +302,28 @@ export function HistoryPlot({
             strokeWidth={n === 1 ? 10 : 4.5}
             strokeLinecap="round"
           />
-          <path d={g.partial} stroke={amber} strokeWidth="4" vectorEffect="non-scaling-stroke" />
+          <path
+            d={g.partial}
+            stroke="var(--color-solar)"
+            strokeWidth="4"
+            vectorEffect="non-scaling-stroke"
+          />
+          {trend && layers && (
+            <path
+              d={g.average}
+              fill="none"
+              stroke="var(--color-panel)"
+              strokeOpacity=".82"
+              strokeWidth="4"
+              strokeDasharray="5 4"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
           {trend && (
             <path
               d={g.average}
               fill="none"
-              stroke={amber}
+              stroke={ink}
               strokeWidth="1.8"
               vectorEffect="non-scaling-stroke"
               strokeDasharray="5 4"
@@ -316,7 +332,7 @@ export function HistoryPlot({
         </DataPlot>
         {start !== null && (
           <div
-            className="absolute inset-y-0 border-x border-lime bg-lime/15"
+            className="absolute inset-y-0 border-x border-solar bg-solar/15"
             style={{
               left: (100 * Math.min(start, index)) / n + "%",
               width: (100 * (Math.abs(start - index) + 1)) / n + "%",
@@ -324,18 +340,23 @@ export function HistoryPlot({
           />
         )}
         <div
-          className="pointer-events-none absolute inset-y-0 border-l border-dashed border-white/45"
+          className="pointer-events-none absolute inset-y-0 border-l border-dashed border-ink/45"
           style={{ left: offset + "%" }}
         />
         {position !== null && (
           <>
             <div
-              className="pointer-events-none absolute inset-x-0 border-t border-dashed border-lime/30"
+              className="pointer-events-none absolute inset-x-0 border-t border-dashed border-solar/30"
               style={{ top: position + "%" }}
             />
             <span
-              className="pointer-events-none absolute size-3 -translate-1/2 rounded-full border-2 border-black bg-lime"
-              style={{ boxShadow: "0 0 0 5px #43dfc42b", left: offset + "%", top: position + "%" }}
+              className="pointer-events-none absolute size-3 -translate-1/2 rounded-full border-2 border-panel"
+              style={{
+                background: accent,
+                boxShadow: "0 0 0 5px color-mix(in srgb, " + accent + " 18%, transparent)",
+                left: offset + "%",
+                top: position + "%",
+              }}
             />
           </>
         )}
@@ -348,14 +369,14 @@ export function HistoryPlot({
             }}
           >
             {rangeLabel(point, locale)}
-            <strong className="mt-1 block font-mono text-sm text-white">{value(point)}</strong>
+            <strong className="mt-1 block font-mono text-sm text-ink">{value(point)}</strong>
             {segment && (
-              <p style={{ color: categoryColor(segment.key) }} className="wrap-anywhere">
+              <p style={{ color: categoryText(segment.key) }} className="wrap-anywhere">
                 {segment.name} · {exactPrice(segment.amount, locale)} {unit}
               </p>
             )}
             {mean !== null && (
-              <p className="text-solar">
+              <p className="text-ink">
                 {t("7-point mean")} · {exactPrice(mean, locale)} {unit}
               </p>
             )}
@@ -431,7 +452,8 @@ function ReferenceGrid({ count }: { count: number }) {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0"
       style={{
-        backgroundImage: "radial-gradient(circle, #829db976 0.65px, transparent 1.15px)",
+        backgroundImage:
+          "radial-gradient(circle, color-mix(in srgb, var(--color-muted) 36%, transparent) 0.65px, transparent 1.15px)",
         backgroundSize: spacing + "px 5%",
         backgroundPositionX: (bucket - spacing) / 2 + "px",
         backgroundPositionY: "center",

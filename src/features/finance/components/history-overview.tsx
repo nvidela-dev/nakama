@@ -116,23 +116,23 @@ export function HistoryOverview({
         <DataPlot className="absolute size-full" viewBox="0 0 1000 40" preserveAspectRatio="none">
           <path
             d={chart}
-            stroke="#76adbc"
+            stroke="var(--color-ink)"
             strokeOpacity=".72"
             strokeWidth={Math.max(1, 750 / Math.min(n, 500))}
           />
         </DataPlot>
         <div
-          className="absolute inset-y-0 min-w-0.5 rounded-xs border border-lime bg-lime/15 "
+          className="absolute inset-y-0 min-w-0.5 rounded-xs border border-solar bg-solar/15"
           style={{
-            boxShadow: "0 0 0 200vw #07111e70",
+            boxShadow: "0 0 0 200vw color-mix(in srgb, var(--color-bg) 55%, transparent)",
             left: (100 * at) / n + "%",
             width: Math.min(100, (100 * span) / n) + "%",
           }}
         >
           {!!limit && (
             <>
-              <span className="absolute top-1/4 -left-0.5 h-1/2 w-1 rounded bg-lime" />
-              <span className="absolute top-1/4 -right-0.5 h-1/2 w-1 rounded bg-lime" />
+              <span className="absolute top-1/4 -left-0.5 h-1/2 w-1 rounded bg-solar" />
+              <span className="absolute top-1/4 -right-0.5 h-1/2 w-1 rounded bg-solar" />
             </>
           )}
         </div>

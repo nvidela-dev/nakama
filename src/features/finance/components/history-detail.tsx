@@ -130,8 +130,8 @@ export function Breakdown({
                   style={{ gridTemplateColumns: "8px minmax(0,1fr) auto 42px" }}
                   onClick={() => filter(category === row.key ? null : row.key)}
                   className={
-                    "grid! h-auto! min-h-10! w-full! gap-2! px-0.5! py-2! text-xs! font-normal! text-white! hover:bg-line!  " +
-                    (category === row.key ? "bg-line!" : "")
+                    "grid! h-auto! min-h-10! w-full! gap-2! px-0.5! py-2! text-xs! font-normal! text-ink! hover:bg-bg! " +
+                    (category === row.key ? "bg-bg! text-solar!" : "")
                   }
                 >
                   <span
@@ -230,7 +230,7 @@ export function WeekdayPattern({
             variant="ghost"
             aria-pressed={selected === i}
             onClick={() => setSelected(selected === i ? null : i)}
-            className="block! h-auto! min-w-0! px-0! text-white! hover:bg-line!"
+            className="block! h-auto! min-w-0! px-0! text-ink! hover:bg-line!"
           >
             <span style={{ display: "block", width: "100%" }}>
               <span className="flex flex-wrap items-baseline justify-between gap-x-1 text-[11px]">

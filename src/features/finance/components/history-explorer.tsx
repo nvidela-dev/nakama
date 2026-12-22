@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { Select } from "@/shared/ui/controls";
@@ -29,7 +29,7 @@ import {
 import { DateControls, groupStyle, picker, secondary, Toggle } from "./history-controls";
 import { Breakdown, eyebrow, PointTable, WeekdayPattern } from "./history-detail";
 import { IsometricPlot } from "./history-isometric";
-import { categoryColor } from "./history-colors";
+import { categoryColor, categoryText, spendingColor } from "./history-colors";
 import { HistoryOverview } from "./history-overview";
 import { dateLabel, HistoryPlot, rangeLabel } from "./history-plot";
 
@@ -46,18 +46,7 @@ const metrics = [
   ["peak", "Peak day"],
   ["running", "Cumulative"],
 ] as const;
-const chartTheme = {
-  "--color-bg": "#0d1520",
-  "--color-panel": "#111b28",
-  "--color-ink": "#c8d7e5",
-  "--color-muted": "#aabacf",
-  "--color-line": "#2c3a4a",
-  "--color-lime": "#43dfc4",
-  "--color-solar": "#ffbf68",
-  "--color-pink": "#ffac90",
-  colorScheme: "dark",
-} as CSSProperties;
-const panel = "min-w-0 overflow-hidden border border-line bg-bg text-white tabular-nums";
+const panel = "min-w-0 overflow-hidden border border-line bg-panel text-ink tabular-nums";
 function ReportsLink() {
   const t = useT();
   return (
@@ -81,7 +70,7 @@ export function HistoryExplorer({
 }) {
   const t = useT();
   return (
-    <main style={chartTheme} id="main" className="mx-auto w-full min-w-0 p-2 sm:p-4 lg:p-5">
+    <main id="main" className="mx-auto w-full min-w-0 p-2 sm:p-4 lg:p-5">
       {data.days.length ? (
         <Terminal data={data} initialView={initialView} />
       ) : (
@@ -181,11 +170,11 @@ function Terminal({ data, initialView }: { data: History; initialView: ChartView
   const focused = layers?.columns[selection]?.find((c) => c.key === category);
   const plottedIndex = selection < 0 ? buckets.length - 1 : selection;
   const content = (
-    <div className={panel + (expanded ? " min-h-dvh" : " rounded-xl shadow-xl")}>
+    <div className={panel + (expanded ? " min-h-dvh" : " rounded-xl")}>
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-3 py-3 sm:px-5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <h1 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
-            <Icon name="curve" className="text-lime" size={21} />
+            <Icon name="curve" className="text-solar" size={21} />
             {t("Spending history")}
           </h1>
           <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
@@ -267,7 +256,7 @@ function Terminal({ data, initialView }: { data: History; initialView: ChartView
           ))}
         </div>
       </div>
-      <div className="grid min-w-0 grid-cols-2 gap-y-2 border-b border-line bg-panel py-3 sm:gap-y-4 sm:py-4 sm:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-2 gap-y-2 border-b border-line bg-bg py-3 sm:gap-y-4 sm:py-4 sm:grid-cols-4">
         <div className="min-w-0 px-4 sm:px-5">
           <p className={eyebrow}>
             {t("Recorded purchases")} · {unit}
@@ -283,7 +272,7 @@ function Terminal({ data, initialView }: { data: History; initialView: ChartView
               t("Comparison unavailable")
             ) : (
               <>
-                <span className={difference > 0 ? "text-pink" : "text-lime"}>
+                <span className={difference > 0 ? "text-solar" : "text-ink"}>
                   {difference > 0 ? "+" : ""}
                   {difference.toFixed(1)}%
                 </span>{" "}
@@ -374,13 +363,13 @@ function Terminal({ data, initialView }: { data: History; initialView: ChartView
                 </Button>
               ) : (
                 <span className="order-1 flex items-center gap-2 text-xs text-ink sm:order-none">
-                  <span className="h-0.5 w-4 bg-lime" />
+                  <span className="h-0.5 w-4" style={{ background: spendingColor }} />
                   {t("All categories")}
                 </span>
               )}
               {showTrend && (
                 <Toggle active={trend} action={() => setTrend(!trend)}>
-                  <span className="w-4 border-t-2 border-dashed border-solar" />
+                  <span className="w-4 border-t-2 border-dashed border-current" />
                   {t("7-point mean")}
                 </Toggle>
               )}
@@ -463,18 +452,18 @@ function Terminal({ data, initialView }: { data: History; initialView: ChartView
             {chosen && view !== "iso" ? (
               <div aria-live="polite" className="flex flex-wrap gap-2 font-mono">
                 <span>{rangeLabel(chosen, locale)}</span>
-                <strong className="text-white">
+                <strong className="text-ink">
                   {chosen.value === null
                     ? t("No data")
                     : exactPrice(chosen.value, locale) + " " + unit}
                 </strong>
                 {category !== null && layers && chosen.value !== null && (
-                  <span style={{ color: categoryColor(category) }}>
+                  <span style={{ color: categoryText(category) }}>
                     {focused?.name ?? label} · {exactPrice(focused?.amount ?? 0n, locale)} {unit}
                   </span>
                 )}
                 {mean !== null && (
-                  <span className="text-solar">
+                  <span className="text-ink">
                     {t("7-point mean")} · {exactPrice(mean, locale)} {unit}
                   </span>
                 )}
@@ -490,7 +479,8 @@ function Terminal({ data, initialView }: { data: History; initialView: ChartView
               <span
                 className="size-2.5 border"
                 style={{
-                  background: "repeating-linear-gradient(135deg,#43546a 0 1px,transparent 1px 3px)",
+                  background:
+                    "repeating-linear-gradient(135deg,var(--color-muted) 0 1px,transparent 1px 3px)",
                 }}
               />
               {t("Missing")}
@@ -524,7 +514,7 @@ function Terminal({ data, initialView }: { data: History; initialView: ChartView
         unit={unit}
         select={choose}
       />
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-panel px-4 py-3 text-[11px] text-muted sm:px-5">
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-bg px-4 py-3 text-[11px] text-muted sm:px-5">
         {!expanded && (
           <div className="sm:hidden">
             <ReportsLink />
@@ -553,7 +543,7 @@ function Terminal({ data, initialView }: { data: History; initialView: ChartView
         maxWidth: "none",
         borderRadius: 0,
         border: 0,
-        background: "#0d1520",
+        background: "var(--color-panel)",
         padding: 0,
       }}
     >

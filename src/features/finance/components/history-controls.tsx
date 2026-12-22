@@ -30,7 +30,9 @@ export function Toggle({
       variant="ghost"
       className={
         "h-8! rounded-md! border-0! px-2.5! text-xs! font-medium! shadow-none! focus-visible:outline-2! focus-visible:outline-lime! " +
-        (active ? "bg-line! text-lime!" : "text-muted! hover:bg-line! hover:text-white!")
+        (active
+          ? "bg-lime! text-dark! hover:bg-lime! hover:text-dark!"
+          : "text-muted! hover:bg-line! hover:text-ink!")
       }
     >
       {children}

@@ -1932,3 +1932,54 @@ test("Finance renders translucent 3D columns with the smallest active averages c
   await expect(legend.nth(1)).toHaveText("Transport");
   await expect(legend.nth(1)).toHaveAttribute("title", "Average per active period · 153.64 UYU");
 });
+
+for (const theme of ["day", "night"]) {
+  test(`Finance follows the ${theme} workspace palette in the chart, category selection and full screen`, async ({
+    page,
+  }) => {
+    await page.goto(
+      `/iframe.html?id=features-finance-history--explorer&viewMode=story&globals=a11y.manual:!true;theme:${theme}`,
+    );
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const graph = page.getByRole("slider", { name: "Spending chart" });
+    const main = page.getByRole("main");
+    function paletteAt(el: Element) {
+      const css = getComputedStyle(el);
+      return {
+        panel: css.getPropertyValue("--color-panel"),
+        ink: css.getPropertyValue("--color-ink"),
+        scheme: css.colorScheme,
+      };
+    }
+    await expect(graph).toBeVisible();
+    const skin = await page.locator("html").evaluate(paletteAt);
+    expect(skin.scheme).toBe(theme === "day" ? "light" : "dark");
+    expect(await main.evaluate(paletteAt)).toEqual(skin);
+    const line = graph.locator('path[stroke-linejoin="round"]');
+    const original = await line.evaluate((el) => getComputedStyle(el).stroke);
+    const dining = page
+      .getByRole("complementary", { name: "Category analysis" })
+      .getByRole("button", { name: /Dining/ });
+    const swatch = await dining
+      .locator("span")
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    await dining.click();
+    await expect.poll(() => line.evaluate((el) => getComputedStyle(el).stroke)).toBe(swatch);
+    expect(swatch).not.toBe(original);
+    await page.getByRole("button", { name: "Full screen", exact: true }).click();
+    const modal = page.getByRole("dialog");
+    await expect(modal).toHaveCSS("color-scheme", skin.scheme);
+    await expect(modal).toHaveCSS(
+      "background-color",
+      theme === "day" ? "rgb(255, 255, 255)" : "rgb(31, 31, 31)",
+    );
+    await page.getByRole("button", { name: "Isometric view" }).click();
+    await expect(graph.locator('[data-category="2"] [data-face="front"]').first()).toHaveCSS(
+      "fill",
+      swatch,
+    );
+    const audit = await new AxeBuilder({ page }).include("main").analyze();
+    expect(audit.violations.map((v) => v.id)).toEqual([]);
+  });
+}

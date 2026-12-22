@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { DataPlot } from "@/shared/ui/data-plot";
 import { exactPrice, isometricRows, type Bucket, type Composition } from "../history";
-import { categoryColor } from "./history-colors";
+import { categoryColor, categoryText } from "./history-colors";
 import { chartCeiling, dateLabel, rangeLabel } from "./history-plot";
 import { secondary } from "./history-controls";
 
@@ -46,17 +46,23 @@ const Walls = memo(function Walls({ ceiling, unit }: { ceiling: number; unit: st
       }
   return (
     <g pointerEvents="none">
-      <path d={face(point(0, 0), point(1, 0), point(1, 0, 1), point(0, 0, 1))} fill="#121f2d" />
-      <path d={face(point(0, 0), point(0, 1), point(0, 1, 1), point(0, 0, 1))} fill="#162436" />
+      <path
+        d={face(point(0, 0), point(1, 0), point(1, 0, 1), point(0, 0, 1))}
+        fill="var(--color-bg)"
+      />
+      <path
+        d={face(point(0, 0), point(0, 1), point(0, 1, 1), point(0, 0, 1))}
+        fill="var(--theme-surface)"
+      />
       <path
         d={face(point(0, 0), point(0, 1), point(1, 1), point(1, 0))}
-        fill="#12202e"
-        stroke="#4a657a"
+        fill="var(--theme-surface)"
+        stroke="var(--theme-border)"
       />
       <path
         d={dots}
-        stroke="#92b6d8"
-        strokeOpacity=".34"
+        stroke="var(--color-muted)"
+        strokeOpacity=".33"
         strokeWidth="1.85"
         strokeLinecap="round"
       />
@@ -65,21 +71,27 @@ const Walls = memo(function Walls({ ceiling, unit }: { ceiling: number; unit: st
           <path
             d={"M" + point(0, 1, h) + "L" + point(0, 0, h) + "L" + point(1, 0, h)}
             fill="none"
-            stroke="#446077"
-            strokeOpacity=".67"
+            stroke="var(--theme-border)"
+            strokeOpacity=".49"
           />
-          <text x={50} y={project(0, 1, h)[1]! + 5} textAnchor="end" fill="#b1c9dc" fontSize={13}>
+          <text
+            x={50}
+            y={project(0, 1, h)[1]! + 5}
+            textAnchor="end"
+            fill="var(--color-muted)"
+            fontSize={13}
+          >
             {ticks.format(ceiling * h)}
           </text>
-          <text x={948} y={project(1, 0, h)[1]! + 5} fill="#b1c9dc" fontSize={13}>
+          <text x={948} y={project(1, 0, h)[1]! + 5} fill="var(--color-muted)" fontSize={13}>
             {ticks.format(ceiling * h)}
           </text>
         </g>
       ))}
-      <text x={50} y={144} textAnchor="end" fill="#92adbf" fontSize={13}>
+      <text x={50} y={144} textAnchor="end" fill="var(--color-muted)" fontSize={13}>
         {unit}
       </text>
-      <text x={948} y={128} fill="#92adbf" fontSize={13}>
+      <text x={948} y={128} fill="var(--color-muted)" fontSize={13}>
         {unit}
       </text>
     </g>
@@ -130,9 +142,9 @@ function Column({
           point((i + 1) / n, (z + 1) / rows),
           point(i / n, (z + 1) / rows),
         )}
-        fill={active ? color : missing ? "#546a81" : "#162a39"}
+        fill={active ? color : missing ? "var(--color-muted)" : "var(--color-panel)"}
         fillOpacity={active ? 0.48 : missing ? 0.6 : 0.4}
-        stroke={partial ? "#ffbf68" : "#2a4256"}
+        stroke={partial ? "var(--color-solar)" : "var(--color-line)"}
         strokeWidth=".7"
       />
       <g
@@ -147,7 +159,7 @@ function Column({
             <path
               data-face="front"
               d={near}
-              fillOpacity={active ? 0.57 : 0.39}
+              fillOpacity={active ? 0.65 : 0.46}
               strokeOpacity=".81"
             />
             <path data-face="side" d={side} fillOpacity={active ? 0.4 : 0.21} strokeOpacity=".65" />
@@ -163,9 +175,9 @@ function Column({
           <path
             pointerEvents="none"
             d={top}
-            fill="white"
+            fill="var(--color-dark)"
             fillOpacity=".10"
-            stroke="white"
+            stroke="var(--color-dark)"
             strokeOpacity=".38"
           />
         )}
@@ -174,7 +186,7 @@ function Column({
             pointerEvents="none"
             d={near + side + top}
             fill="none"
-            stroke="#fff"
+            stroke="var(--color-ink)"
             strokeWidth="1.4"
           />
         )}
@@ -332,13 +344,23 @@ export function IsometricPlot({ buckets, layers, unit, selected, focus, select, 
                     point((i + 1) / n, 1),
                     point(i / n, 1),
                   )}
-                  fill={pick.index === first + i ? "#426479" : b.covered ? "#162536" : "#516578"}
-                  stroke="#334b5f"
+                  fill={
+                    pick.index === first + i
+                      ? "var(--color-line)"
+                      : b.covered
+                        ? "var(--theme-surface)"
+                        : "var(--color-muted)"
+                  }
+                  stroke="var(--color-line)"
                 />
                 <path
                   d={"M" + point(i / n, 1) + "L" + point((i + 1) / n, 1)}
                   stroke={
-                    b.covered < b.days ? "#ffbf68" : pick.index === first + i ? "white" : "#68899d"
+                    b.covered < b.days
+                      ? "var(--color-solar)"
+                      : pick.index === first + i
+                        ? "var(--color-ink)"
+                        : "var(--theme-border)"
                   }
                   strokeWidth="3"
                 />
@@ -348,7 +370,7 @@ export function IsometricPlot({ buckets, layers, unit, selected, focus, select, 
                     y={project((i + 0.5) / n, 1)[1]! + 25}
                     textAnchor="middle"
                     fontSize="14"
-                    fill="#afc3da"
+                    fill="var(--color-muted)"
                   >
                     {b.days > 270 ? b.from.slice(0, 4) : dateLabel(b.from, locale, false)}
                   </text>
@@ -384,7 +406,7 @@ export function IsometricPlot({ buckets, layers, unit, selected, focus, select, 
       <div
         aria-live="polite"
         className="text-xs font-mono wrap-anywhere"
-        style={{ color: category ? categoryColor(category.key) : "#d1e3ef" }}
+        style={{ color: category ? categoryText(category.key) : "var(--color-ink)" }}
       >
         {label}
       </div>
@@ -412,7 +434,7 @@ export function IsometricPlot({ buckets, layers, unit, selected, focus, select, 
             title={
               t("Average per active period") + " · " + exactPrice(c.average, locale) + " " + unit
             }
-            className={secondary + " max-w-full"}
+            className={secondary + " max-w-full aria-pressed:border-solar!"}
             onClick={() => select(selected, focus === c.key ? null : c.key)}
           >
             <span className="size-2 rounded-xs" style={{ background: categoryColor(c.key) }} />
