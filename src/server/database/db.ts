@@ -8,12 +8,16 @@ import { observedDatabase } from "@/server/database/observed-database";
 import { telemetry } from "@/server/observability/observability";
 import { withRequestContext } from "@/server/observability/request-observability";
 
-const databases = new Map<"nakama" | "jobs", Database>();
-export function database(name: "nakama" | "jobs" = "nakama"): Database {
+type DatabaseName = "nakama" | "jobs" | "finance";
+const databases = new Map<DatabaseName, Database>();
+export function database(name: DatabaseName = "nakama"): Database {
   const existing = databases.get(name);
   if (existing) return existing;
-  const connectionString =
-    name === "jobs" ? process.env.JOBS_DATABASE_URL : process.env.DATABASE_URL;
+  const connectionString = {
+    finance: process.env.FINANCE_DATABASE_URL,
+    jobs: process.env.JOBS_DATABASE_URL,
+    nakama: process.env.DATABASE_URL,
+  }[name];
   if (!connectionString)
     throw new DiagnosticError({
       family: "backend",

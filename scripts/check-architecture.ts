@@ -16,6 +16,7 @@ const featureDependencies: Readonly<Record<string, readonly string[]>> = {
   preferences: [],
   prospects: ["access"],
   jobs: ["access"],
+  finance: ["access"],
   projects: ["access", "guidance"],
   shell: ["access", "notifications", "preferences", "prospects", "jobs"],
   tasks: ["access", "artifacts"],

@@ -139,3 +139,13 @@ A source package records what the previous catalogue contained at import. Nakama
 Comments and recorded activity retain the display name captured at the time. Historical answers and stage reviews use the current member display name while it is available. After a member leaves, those entries display “Former member.” The activity feed never substitutes a private contact address.
 
 Capture fields, project state choices and revisit destinations belong to the flow template. The investigation deliverable and platform production deliverable are outcome nodes. Their stored node IDs, choices and revision histories remain valid. Question-progress counts include question nodes.
+
+## Personal finance reports
+
+A **publication** is an atomic delivery of one or more period summaries for the configured financial owner. Its **receipt** identifies exactly which report revisions were accepted. A **report** covers one calendar period in America/Montevideo. Start is inclusive. End and data cutoff are exclusive. A closed period has reached its end and can still receive corrections. Source freshness describes collection evidence at publication time. It makes no claim about complete bank coverage.
+
+A **revision** preserves the original category definitions and classification version. A **category** has a stable local ID, its exact original key, a display name and a lifecycle state. Unknown status and absent parent information remain explicit. A **budget membership** assigns direct spending once to a budget group, independently of the category hierarchy. Direct category totals sum to recorded purchases within a single currency. Budget utilization uses its own window and never adds to purchases. Missing limits and explicit zero limits have distinct meanings.
+
+A **covered day** is a closed Montevideo day with a reconciled direct total for a given currency. A reported zero counts as coverage. A **gap** means coverage is unknown for that currency, including when the publisher withdraws a day. A **backfill** publishes the available history in resumable batches. Each change replaces a whole day's aggregate, including all its covered currencies.
+
+A **chart interval** groups the latest daily revisions within the selected inclusive date range. The chart never adds other published reports or budgets to those days. A **reference conversion** estimates USD by dividing each day's UYU amount by a dated UYU-per-USD quote before combining days. It does not represent a card settlement rate.

@@ -14,9 +14,14 @@ const destinations = [
   { href: "/prospects", name: "Consultancy", icon: "consultancy" },
   { href: "/jobs", name: "Job Search", icon: "jobSearch" },
 ] as const;
-type Props = { owner: boolean };
+type Props = { owner: boolean; finance?: boolean };
 
-function SidebarLinks({ owner, close, rail }: Props & { close?: () => void; rail?: boolean }) {
+function SidebarLinks({
+  owner,
+  finance,
+  close,
+  rail,
+}: Props & { close?: () => void; rail?: boolean }) {
   const t = useT(),
     path = usePathname();
   const base =
@@ -59,6 +64,7 @@ function SidebarLinks({ owner, close, rail }: Props & { close?: () => void; rail
           {(
             [
               { href: "/artifacts", name: "Artifacts", icon: "box" },
+              ...(finance ? [{ href: "/finance", name: "Finance", icon: "finance" } as const] : []),
               ...(owner
                 ? [{ href: "/company-wiki", name: "Company Wiki", icon: "wiki" } as const]
                 : []),

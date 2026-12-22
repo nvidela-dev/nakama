@@ -14,6 +14,8 @@ Business catalogue is a separate area in Nakama’s main navigation with its own
 
 The owner-only Jobs and interviews workspace reads discovered roles from the existing job evidence database. It has a searchable backlog, a personal board, dated interview and application history, and follow-up plans. See [jobs setup and verification](docs/development.md#jobs-and-interviews).
 
+**Local, opt-in Finance** stores owner-only daily summaries as well as published weekly, monthly, quarterly and yearly reports. The full-screen chart explores spending by date, category and currency, with historical UYU-to-USD estimates. The Mac retains the ledger and categorization rules. The [Finance setup and verification guide](docs/development.md#private-finance-reports) covers the separate database connection, publication contract, and remaining rollout work. There is no automatic sync or hosted Finance rollout in this change.
+
 ## The experience
 
 Capture a name and a brief description. See each stage and its completion percentage in a table. Open a stage or browse all questions and saved answers together. Open an answer to edit it with plain-language examples. Discuss the project, a stage, or an answer with invited friends. Return to earlier questions as you learn.

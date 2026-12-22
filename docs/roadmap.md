@@ -573,3 +573,13 @@ On the Jobs backlog, Role, Company and Source share the available width. Source 
 ## Weekly discoveries on Home — 2026-12-04
 
 Show jobs added and prospects found since Monday in Montevideo in their respective workspace cards. Count unique backlog records across all stages. Use the Job Search discovery date and the owner's manual leads. Use the original business creation date for sourced prospects when available, and the first catalogue insertion date for new records without a source date. Omit legacy prospects with no known discovery date. Reimports, follow-ups and board moves do not restart the clock.
+
+## Private financial reports in Nakama Web — 2026-12-22
+
+**Accepted direction.** The financial owner can use Nakama Web to read aggregate reports. Keep raw transactions and classification on the Mac. This supersedes the earlier desktop-only direction for personal reports. The Consultancy sales tracker remains a separate business workflow. Separating them prevents project or catalogue membership from granting access to personal spending.
+
+**Accepted history and visualization.** Take all available history from the Mac as daily category totals by currency. Preserve explicit gaps and corrections. Select a date range independently of the daily, weekly, monthly, quarterly or yearly grouping. Support a full-screen view, selectable category stacks, an isometric view with translucent bars ordered from smallest average in front to largest in back and dots on the reference walls, exact value inspection and historical UYU-to-USD conversion.
+
+**Local implementation choices.** Use Montevideo calendar days, Monday weeks and a historical BCU reference for each date. The current fallback allows an earlier quote up to seven calendar days old. Show an unavailable conversion if no eligible quote exists for positive spending. The first version uses a separately configured PostgreSQL connection, a reviewed category manifest, an authenticated machine publisher and a single designated reader. Append-only revisions preserve historical labels and allow corrections. The app cannot request or recalculate the underlying transactions. See [Finance setup](development.md#private-finance-reports).
+
+**Open for rollout.** Confirm the owner, isolated target and grants, backup and retention policy, stable local category registry, publication schedule and actual source coverage before using real reports. No retirement of an existing service is part of this decision.

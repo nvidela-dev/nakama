@@ -22,3 +22,4 @@ export const Owner: Story = {
   render,
 };
 export const Collaborator: Story = { args: { owner: false }, render };
+export const FinanceReader: Story = { args: { owner: false, finance: true }, render };

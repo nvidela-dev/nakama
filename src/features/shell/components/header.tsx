@@ -11,14 +11,14 @@ import { Show, SignInButton, UserButton } from "@clerk/nextjs";
 import { authConfigured, currentIsAdmin } from "@/features/access/server/auth";
 import { MobileSidebar } from "./workspace-sidebar";
 
-export async function Header({ theme }: { theme: StyleTheme }) {
+export async function Header({ theme, finance = false }: { theme: StyleTheme; finance?: boolean }) {
   const [t, owner] = await Promise.all([getT(), currentIsAdmin()]);
   return (
     <header className="site-header relative z-40 grid min-h-14 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-line bg-panel px-2 py-1 min-[600px]:grid-cols-[minmax(0,1fr)_auto_auto] sm:px-4 lg:px-6 [&_.notification-list_a]:block [&_.notification-list_a]:wrap-anywhere">
       <div className="flex min-w-0 items-center gap-1 lg:gap-3">
         {authConfigured() && (
           <Show when="signed-in">
-            <MobileSidebar owner={owner} />
+            <MobileSidebar owner={owner} finance={finance} />
           </Show>
         )}
         <Link

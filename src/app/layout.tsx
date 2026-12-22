@@ -8,6 +8,7 @@ import { getLocale, getT } from "@/shared/i18n/server";
 import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { authConfigured, currentIsAdmin } from "@/features/access/server/auth";
+import { canViewFinance } from "@/features/finance/server/owner";
 import { Header } from "@/features/shell/components/header";
 
 import "./globals.css";
@@ -36,7 +37,11 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [locale, owner] = await Promise.all([getLocale(), currentIsAdmin()]);
+  const [locale, owner, finance] = await Promise.all([
+    getLocale(),
+    currentIsAdmin(),
+    canViewFinance(),
+  ]);
   const t = translator(locale);
   const clerkEnabled = authConfigured();
   const clerkProps =
@@ -55,12 +60,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {t("Skip to content")}{" "}
       </a>
       <div className="fixed inset-0 grid grid-rows-[auto_minmax(0,1fr)] has-[.nakama-welcome]:grid-rows-[minmax(0,1fr)] [&:has(.nakama-welcome)>.site-header]:hidden">
-        <Header theme={theme} />
+        <Header theme={theme} finance={finance} />
         <div className="flex min-h-0 min-w-0">
           {authConfigured() && (
             <Show when="signed-in">
               <div className="hidden w-51 shrink-0 lg:grid lg:grid-rows-[minmax(0,1fr)]">
-                <DesktopSidebar owner={owner} />
+                <DesktopSidebar owner={owner} finance={finance} />
               </div>
             </Show>
           )}

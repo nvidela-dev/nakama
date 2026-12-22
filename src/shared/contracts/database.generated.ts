@@ -8,6 +8,8 @@ export const ArtifactMediaTypeValues = ["image/png","image/jpeg","image/webp","i
 export type ArtifactMediaType = (typeof ArtifactMediaTypeValues)[number];
 export const ArtifactStatusValues = ["in_progress","ready"] as const;
 export type ArtifactStatus = (typeof ArtifactStatusValues)[number];
+export const FinancePeriodValues = ["daily","weekly","monthly","quarterly","yearly"] as const;
+export type FinancePeriod = (typeof FinancePeriodValues)[number];
 export const FlowIdValues = ["venture","creative","investigation","eshop","shirt-eshop","saas","importation","consultancy","platform","self-improvement","video-game"] as const;
 export type FlowId = (typeof FlowIdValues)[number];
 export const IterationStageValues = ["todo","plan","run","review","follow_up"] as const;
@@ -179,6 +181,83 @@ export interface DatabaseRows {
     created_by: string;
     created_at: Date;
     stage: IterationStage;
+  };
+  finance_bcu_usd: {
+    quoted_on: Date;
+    uyu_per_usd: string;
+    fetched_at: Date;
+  };
+  finance_budgets: {
+    owner_id: string;
+    report_id: string;
+    taxonomy_version: string;
+    category_id: string;
+    currency: string;
+    basis: string;
+    starts_at: Date;
+    ends_at: Date | null;
+    limit_amount: string | null;
+    used: string;
+  };
+  finance_categories: {
+    owner_id: string;
+    version: string;
+    category_id: string;
+    legacy_key: string;
+    display_name: string;
+    lifecycle_state: string;
+    parent_category_id: string | null;
+    budget_parent_category_id: string | null;
+  };
+  finance_category_totals: {
+    owner_id: string;
+    report_id: string;
+    taxonomy_version: string;
+    category_id: string;
+    currency: string;
+    purchases: string;
+  };
+  finance_currency_totals: {
+    owner_id: string;
+    report_id: string;
+    currency: string;
+    purchases: string;
+  };
+  finance_publication_reports: {
+    owner_id: string;
+    publication_id: string;
+    report_id: string;
+    source_checked_at: Date | null;
+  };
+  finance_publications: {
+    owner_id: string;
+    publication_id: string;
+    request_hash: string;
+    taxonomy_version: string;
+    generated_at: Date;
+    persisted_at: Date;
+  };
+  finance_reports: {
+    owner_id: string;
+    id: string;
+    kind: FinancePeriod;
+    period_start: Date;
+    period_end: Date;
+    timezone: string;
+    data_cutoff: Date;
+    generated_at: Date;
+    source_state: string;
+    taxonomy_version: string;
+    classification_version: string;
+    content_hash: string;
+    revision: number;
+    previous_id: string | null;
+    created_at: Date;
+  };
+  finance_taxonomies: {
+    owner_id: string;
+    version: string;
+    created_at: Date;
   };
   iteration_reflections: {
     project_id: string;

@@ -2,6 +2,7 @@ export const authConfigured = () =>
   Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY);
 const privatePrefixes = [
   "/jobs",
+  "/finance",
   "/admin",
   "/artifacts",
   "/company-wiki",

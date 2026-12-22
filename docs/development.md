@@ -584,3 +584,84 @@ Local verification passed the ten Lab and project-export tests, TypeScript, arch
 PR checks run the production table and board components in Chromium with a Pixel profile and WebKit with an iPhone profile. The matrix covers English and Spanish at 320×640, 360×740, 390×844 and 640×320. It checks touch-target size, visible links, saved answers, long titles, empty lanes, rejected moves and retained selection. Run it locally with `npm run test:mobile` after installing the Playwright Chromium and WebKit engines.
 
 The signed-in project journey, prospect board and Jobs specs exercise the same dimensions with disposable records and the configured development accounts. Use the isolated services described in the harness guide. Browser-engine emulation covers layout and navigation. Physical device and on-screen keyboard observations require a device run.
+
+## Private Finance reports
+
+**Scope.** Local implementation only. The owner can explore daily history at `/finance`. **Published reports** opens the separate weekly, monthly, quarterly and yearly snapshots with earlier periods, revisions, currency and category totals, budget cycles, source status and the pinned category list. The Mac remains responsible for collecting, classifying and aggregating. This change has no bank connection, local database reader, scheduled publisher, automatic backfill or decommissioning step. [Access policy](collaboration.md#personal-finance-access) and [terms](domain.md#personal-finance-reports) apply independently of project permissions.
+
+### Opt-in setup
+
+1. Use an isolated, approved PostgreSQL target. The project migration runner does not install Finance. As schema owner apply [the report migration](../integrations/finance/001_reports.sql) followed by [daily history and reference quotes](../integrations/finance/002_daily.sql) in order, each in a transaction. If the first migration is installed, apply only the second and refresh the grants. Use a dedicated non-owner login named `nakama_finance_app` with no inherited privileges and apply [the runtime grants](../integrations/finance/runtime-grants.sql). Verify that ordinary app, Jobs and research roles cannot access the schema. The runtime role can select and insert, so its credentials belong only on the server.
+2. Set the server-only `FINANCE_DATABASE_URL` to the dedicated role's connection and `FINANCE_OWNER_USER_ID` to the intended admitted Clerk user ID. Neither value falls back to project, Jobs or administrator settings. Leaving either unset hides the reader. The page checks the owner before querying. Its links disable prefetch.
+3. For publishing, use an independent random bearer token of at least 32 random bytes encoded as unpadded base64url, 43–128 characters. The Mac keeps the token. Set `FINANCE_PUBLISHER_SHA256` to the lowercase hexadecimal SHA-256 digest of the UTF-8 owner ID, one LF byte and the token, without a trailing newline. To revoke uploads remove that setting. To rotate it replace the digest and update the publisher. Never put the token in a URL, a command argument, a fixture or a log.
+4. Review the complete local category array including unused categories, exact keys, stable UUIDs and budget memberships. Run `npm run --silent finance:taxonomy < reviewed-manifest.json` locally on the reviewed array, outside version control. Set `FINANCE_TAXONOMY_SHA256` to the result. This is a digest of the validated, ID-sorted array, distinct from a fingerprint of legacy names alone. A changed array needs a new review and pin before publishing. Keep IDs stable through renames. Preserve earlier reports and retain the local registry separately.
+
+### Publication contract
+
+The [strict schema and reconciliation rules](../src/features/finance/schemas.ts) and [synthetic examples](../tests/finance.test.ts) define version 1. Send JSON to `POST /api/finance/publications` with the machine bearer token over HTTPS. The endpoint caps the streamed body at 512 KiB. One publication UUID covers up to 16 distinct periods with one classification UUID and one complete approved taxonomy. Use lowercase UUIDs, UTC timestamps with whole seconds and a Z suffix, and local date keys for periods and midnight cutoffs. Only mark the source fresh when the source check reached the cutoff and ran no later than generation. Weekly reports close on Monday. Other periods may be partial. Calendar end remains the next month, quarter or year boundary.
+
+Only aggregate category amounts, currency totals and structured budgets are accepted. Use unsigned decimal strings with at most 16 whole digits and six fractional digits. Values are reconciled in integer millionths. Provide one direct breakdown per currency. Budget components justify the used amount within the stated cycle. Calendar components must match the report's direct category amounts for that group. Payday cycles can remain open. Nakama can validate the arithmetic but cannot verify the underlying ledger. Raw rows, arbitrary notes, account fields and category descriptions have no storage path.
+
+A successful response returns the receipt. Recover it with the same credential at `GET /api/finance/publications/{publicationId}/receipt` after an uncertain result. A retry with the same ID and equivalent content returns the original receipt. A new check can reference an unchanged revision without rewriting it. A changed report must give its current report ID as `previous_id`, or null for the first revision. The server serializes publication per owner in one transaction, rejects older cutoffs and stale updates, and derives the current version from the highest revision. Old receipts and report revisions remain readable under the same access policy.
+
+| Response | Meaning |
+| --- | --- |
+| 400, 413, 415 | Invalid report or arithmetic, excessive bytes, or unsupported encoding or media type |
+| 404 | Missing publisher authorization or unavailable receipt |
+| 409 | Conflicting reuse of a publication ID or a stale revision. Reconcile against acknowledged receipts |
+| 422 | Category manifest differs from the approved version |
+| 503 | Configuration or storage unavailable. Check for a receipt before retrying a write |
+
+### Mac historical backfill
+
+Version 2 uses the same authenticated POST and receipt routes. The [offline preparer](../scripts/finance-prepare.ts) takes **only aggregates** from the Mac. The [executable contract](../tests/finance-history.test.ts) covers three years, corrections and interrupted runs. This example is synthetic.
+
+```json
+{
+  "schema_version": 2,
+  "publication_id": "10e45b79-ce82-4a77-a6ec-166baa517080",
+  "classification_version": "17ce67fc-7006-424e-bbad-1b9e235bd141",
+  "generated_at": "2024-09-07T04:00:00Z",
+  "source_checked_at": "2024-09-07T03:30:00Z",
+  "timezone": "America/Montevideo",
+  "taxonomy": [{
+    "category_id": "8e109aa7-0604-4e48-bab3-241ee5335802",
+    "legacy_key": "Example",
+    "display_name": "Example",
+    "lifecycle_state": "active",
+    "parent_category_id": null,
+    "budget_parent_category_id": null
+  }],
+  "days": [
+    {"date": "2024-09-04", "coverage": "covered", "previous_id": null, "currencies": [
+      {"currency": "UYU", "purchases": "403.67", "categories": [
+        {"category_id": "8e109aa7-0604-4e48-bab3-241ee5335802", "purchases": "403.67"}
+      ]},
+      {"currency": "USD", "purchases": "0", "categories": []}
+    ]},
+    {"date": "2024-09-05", "coverage": "covered", "previous_id": null, "currencies": [
+      {"currency": "UYU", "purchases": "0", "categories": []}
+    ]},
+    {"date": "2024-09-06", "coverage": "missing", "previous_id": null}
+  ]
+}
+```
+
+1. On the Mac reconcile each available completed day in local time. Check the source at or after the next midnight and before or at generation. Publish direct category totals separately per covered currency. Include an explicit zero for a verified zero. Omitted currencies and unreported dates remain unknown. An explicit missing day can withdraw a prior observation. Never send merchants, transactions, accounts, notes, balances or raw exports.
+2. Keep private input, prepared files and receipts outside the checkout. Use the entire reviewed taxonomy. Use one new publication UUID per export and keep the same classification UUID until the classification changes. Validate with `npm run --silent finance:prepare < "$PRIVATE_DIR/daily.json"`. Package with `npm run --silent finance:prepare -- --out "$PRIVATE_DIR/new-batch" < "$PRIVATE_DIR/daily.json"`. The output directory must be new. The preparer rejects invalid days, sorts chronologically, splits by calendar year and 512 KiB, and writes private JSON files with deterministic publication IDs. It never connects to a bank, database or publisher.
+3. After activation, the Mac publisher sends each file verbatim to the POST route and stores each returned receipt locally. A file is atomic and contains up to 366 dates from one year. For an uncertain outcome, look up its receipt before deciding to resend. Resume from the first unacknowledged file. A receipt confirms persistence only. Compare covered dates, currencies and totals to the local report before accepting the backfill.
+4. Fill gaps and send late arrivals or reclassifications with a fresh publication UUID. Provide the current report ID for each revised day as `previous_id` and include every covered currency for that day. Omission of a day leaves that day unchanged. A stale change fails the whole batch. Historical revisions keep their pinned labels.
+
+### Spending history and currency
+
+Quick ranges end at the latest submitted date. Choose a month and year, open the date control for a calendar quarter, year or two inclusive dates, drag over points to zoom, or pan using the overview. Time grouping is independent of the selection. Weeks start on Monday. The first and last buckets clip to the requested dates. Averages use covered days and comparisons require two complete equal-length ranges. The seven-point mean only appears across consecutive fully covered intervals. The cumulative curve carries recorded spending across gaps and leaves uncovered intervals blank.
+
+Area and single bars support totals, average, peak and cumulative measures. Stacked and isometric views use totals so that category amounts add to the period total. Choose a point, segment or column for its amount and breakdown. Keyboard arrows select dates and, in 3D, category rows. The isometric chart pages through up to 31 intervals and eight categories at a time while keeping the scale and period totals consistent. The 3D rows and legend run from the lowest average column height in front to the highest in back. Average height uses nonzero columns across the selected range at the current grouping and currency. This keeps occasional tall purchases toward the back. Transparent faces and category highlighting help reveal overlapping columns. Other views can show the whole range at once. A click on a weekday shows its covered count, average and total. Full screen opens within the browser and Escape returns to the same selection.
+
+Native currencies stay separate. UYU → USD uses [Banco Central del Uruguay historical quotes](https://cotizaciones.bcu.gub.uy/wscotizaciones/servlet/awsbcucotizaciones?wsdl), instrument 2222, field `TCC` in UYU per USD. Nakama requests whole public months after publication without sending account or spending data. Quotes are stored separately by date. Divide daily UYU by the same day's quote, or the most recent preceding quote no more than seven days old. No forward lookup. A positive amount with no usable quote produces a gap. A verified zero needs no quote. Selecting a day shows the quote and actual quote date when available. Combined mode requires both UYU and USD coverage and adds native USD once. Computation uses integer millionths with a rounding remainder allocated across categories. Chart geometry uses approximate coordinates and selection reads the underlying numbers.
+
+Quote loading is independent of the receipt. If background work times out or the service is down, the server operator can populate public months with `npm run finance:rates -- 2024-08 2024-09` using the dedicated `FINANCE_DATABASE_URL` in the environment. Include the preceding month for early dates. This command reads only the public quotation cache and inserts missing observations. It does not republish any spending. Refresh the page after loading quotes.
+
+### Verification and rollout
+
+Run `node --import tsx --test tests/finance*.test.ts` for synthetic contract, access, rollback, retry, history and SQL grant tests. `make verify` includes these and the production build. The Finance stories cover synthetic history, stacked and isometric views, coverage and rate gaps, weekly data, a Spanish category list and empty states. Use synthetic data for all browser checks. Test signed-out, admitted nonowner, administrator and financial owner access with isolated Clerk accounts before release. Confirm the actual database grants, backups, restore, retention, log redaction and reporter parity before any real publication. Disabling the publisher and reader configuration leaves the stored revisions intact.

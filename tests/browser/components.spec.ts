@@ -1692,3 +1692,243 @@ test("job heuristics fits four chart panels in the free desktop workspace", asyn
     );
   }
 });
+
+test("Finance navigation requires its own permission on both layouts", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 720 });
+  for (const role of ["owner", "collaborator"]) {
+    await story(page, "features-shell-workspace-sidebar--" + role);
+    await expect(page.getByRole("link", { name: "Artifacts" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Finance" })).toHaveCount(0);
+  }
+  await story(page, "features-shell-workspace-sidebar--finance-reader");
+  const finance = page.getByRole("link", { name: "Finance" });
+  await expect(finance).toHaveAttribute("href", "/finance");
+  await expect(page.getByRole("link", { name: "Company Wiki" })).toHaveCount(0);
+  await page.setViewportSize({ width: 375, height: 780 });
+  await page.getByRole("button", { name: "Open navigation" }).press("Enter");
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Finance" })).toBeVisible();
+});
+
+test("Finance keeps currencies separate, exposes revisions by keyboard and fits narrow screens", async ({
+  page,
+}) => {
+  for (const width of [320, 1200]) {
+    await page.setViewportSize({ width, height: 800 });
+    await story(page, "features-finance-reports--weekly");
+    for (const currency of ["USD", "UYU"]) {
+      await expect(
+        page.getByRole("table", { name: "Purchases by category · " + currency }),
+      ).toBeVisible();
+    }
+    await expect(page.getByRole("link", { name: "Earlier revision" })).toHaveAttribute(
+      "href",
+      /report=previous/,
+    );
+    await page.locator("summary").press("Enter");
+    await expect(page.getByText("Classification version")).toBeVisible();
+    await expect(page.getByText("Source stale at publication")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    const results = await new AxeBuilder({ page }).include("main").analyze();
+    expect(results.violations).toEqual([]);
+  }
+  await page.setViewportSize({ width: 320, height: 720 });
+  await story(page, "features-finance-reports--categories");
+  await expect(page.getByText("Unused / sample", { exact: false }).first()).toBeVisible();
+  const region = page.getByRole("region", { name: "Categorías" });
+  expect(await region.evaluate((x) => x.scrollWidth <= x.clientWidth)).toBe(true);
+  await story(page, "features-finance-reports--empty");
+  await expect(page.getByText("No reports for this period yet.")).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+});
+
+test("Finance history separates dates from grouping, zooms and pans, and inspects a day in full screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 940 });
+  await story(page, "features-finance-history--explorer");
+  const graph = page.getByRole("slider", { name: "Spending chart" });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(graph).toHaveAttribute("aria-valuemax", "30");
+  await expect(page.getByText("400 UYU per grid step")).toBeVisible();
+  await button("3M").click();
+  await expect(graph).toHaveAttribute("aria-valuemax", "92");
+  await button("Week").click();
+  await expect(graph).toHaveAttribute("aria-valuemax", "14");
+  await button("Month").click();
+  await expect(graph).toHaveAttribute("aria-valuemax", "3");
+  await button("Quarter").click();
+  await expect(graph).toHaveAttribute("aria-valuemax", "1");
+  await button("All").click();
+  await button("Year").click();
+  await expect(graph).toHaveAttribute("aria-valuemax", "5");
+  await page.getByLabel("Calendar year").selectOption("2022");
+  await page.getByLabel("Calendar month").selectOption("11");
+  await expect(page.getByTitle("Custom dates")).toContainText("Nov");
+  await expect(button("Year")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTitle("Custom dates").click();
+  await page.getByLabel("From date").fill("2024-09-01");
+  await page.getByLabel("Through date").fill("2024-09-30");
+  await button("Apply range").click();
+  await button("Day").click();
+  await button("Full screen").click();
+  const modal = page.getByRole("dialog", { name: "Spending history" });
+  await expect(modal).toBeVisible();
+  expect((await modal.boundingBox())?.width).toBe(1400);
+  const box = (await graph.boundingBox())!;
+  await graph.click({ position: { x: (box.width * 3.5) / 30, y: 60 } });
+  const detail = page.getByRole("complementary", { name: "Category analysis" });
+  await expect(detail).toContainText("Sep 4, 2024");
+  await expect(detail).toContainText("1,091.05");
+  await detail.getByRole("button", { name: /Market/ }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Spending over time" })
+      .getByRole("button", { name: "Market" }),
+  ).toBeVisible();
+  await page.getByLabel("Display currency").selectOption("UYU-USD");
+  await expect(detail).toContainText("Quote date · Sep 4, 2024");
+  await button("Bar chart").click();
+  await page.getByLabel("Aggregation").selectOption("running");
+  await expect(button("Bar chart")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+  await expect(detail).toContainText("Sep 4, 2024");
+  const rect = (await graph.boundingBox())!;
+  await page.mouse.move(rect.x + rect.width * 0.02, rect.y + 45);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + rect.width * 0.32, rect.y + 45, { steps: 6 });
+  await page.mouse.up();
+  await expect(graph).toHaveAttribute("aria-valuemax", "10");
+  await button("Undo range change").click();
+  await expect(graph).toHaveAttribute("aria-valuemax", "30");
+  await page.getByRole("slider", { name: "Pan across history" }).press("Home");
+  await expect(page.getByTitle("Custom dates")).toContainText("2020");
+  await expect(graph).toHaveAttribute("aria-valuemax", "30");
+});
+
+test("Finance history distinguishes a gap, confirmed zero and missing quote on a narrow screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await story(page, "features-finance-history--gaps");
+  const graph = page.getByRole("slider", { name: "Spending chart" });
+  const detail = page.getByRole("complementary", { name: "Category analysis" });
+  await graph.press("Home");
+  await expect(detail).toContainText("Confirmed zero spending");
+  for (let i = 0; i < 3; i++) await graph.press("ArrowRight");
+  await expect(detail).toContainText("No data for this selection");
+  await graph.press("ArrowRight");
+  await page.getByLabel("Display currency").selectOption("UYU+USD");
+  await expect(detail).toContainText("without a usable rate");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const audit = await new AxeBuilder({ page }).include("main").analyze();
+  expect(audit.violations.map((v) => v.id)).toEqual([]);
+  await story(page, "features-finance-history--empty");
+  await expect(page.getByRole("slider")).toHaveCount(0);
+  await expect(page.getByText(/first backfill from your Mac/)).toBeVisible();
+});
+
+test("Finance shows the same exact category and total from a stacked segment and the corresponding 3D column", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await story(page, "features-finance-history--stacked");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const graph = page.getByRole("slider", { name: "Spending chart" });
+  const panel = page.getByRole("region", { name: "Spending over time" });
+  await button("Full screen").click();
+  const box = (await graph.boundingBox())!;
+  await graph.click({ position: { x: (box.width * 25.5) / 30, y: box.height * 0.43 } });
+  await page.mouse.move(5, 10);
+  await expect(panel).toContainText("Travel · 2,540.00 UYU");
+  await expect(panel).toContainText("6,511.60 UYU");
+  await expect(panel).toContainText("7-point mean ·");
+  await button("Isometric view").click();
+  await expect(graph).toHaveAttribute(
+    "aria-valuetext",
+    /Travel · 2,540.00 UYU · Total 6,511.60 UYU/,
+  );
+  await graph.press("Home");
+  await graph
+    .locator('[data-time="25"][data-category="6"] [data-face="top"]')
+    .click({ timeout: 3000 });
+  await page.mouse.move(5, 10);
+  await expect(graph).toHaveAttribute(
+    "aria-valuetext",
+    "Sep 26, 2024 · Travel · 2,540.00 UYU · Total 6,511.60 UYU",
+  );
+  await expect(page.getByRole("complementary", { name: "Category analysis" })).toContainText(
+    "Sep 26, 2024",
+  );
+  await graph.press("ArrowDown");
+  await expect(graph).toHaveAttribute("aria-valuetext", /Equipment · 0.00 UYU/);
+  await graph.press("ArrowDown");
+  await expect(graph).toHaveAttribute("aria-valuetext", /Events · 1,300.00 UYU/);
+  await graph.press("ArrowUp");
+  await expect(graph).toHaveAttribute("aria-valuetext", /Equipment · 0.00 UYU/);
+  await button("All").click();
+  await button("Earlier periods").click();
+  await expect(graph).toHaveAttribute("aria-valuenow", "1430");
+  await button("Year").click();
+  await expect(graph).toHaveAttribute("aria-valuemax", "5");
+  await page.getByRole("button", { name: /^Mon/ }).filter({ hasText: /[0-9]/ }).click();
+  await expect(page.getByText(/Monday · Covered days/)).toBeVisible();
+});
+
+test("Finance renders translucent 3D columns with the smallest active averages closest to the viewer", async ({
+  page,
+}) => {
+  await story(page, "features-finance-history--isometric");
+  const chart = page.getByRole("slider", { name: "Spending chart" });
+  const legend = page
+    .getByRole("group", { name: "Categories from front to back" })
+    .getByRole("button");
+  await expect(legend).toHaveText([
+    "Transport",
+    "Dining",
+    "Subscriptions",
+    "Supplies",
+    "Market",
+    "Events",
+    "Equipment",
+    "Travel",
+  ]);
+  await expect(legend.last()).toHaveAttribute("title", "Average per active period · 2,540.00 UYU");
+  const column = chart.locator('[data-time="25"][data-category="6"]');
+  for (const face of ["front", "side", "top"]) {
+    const opacity = await column
+      .locator('[data-face="' + face + '"]')
+      .evaluate((node) => Number(getComputedStyle(node).fillOpacity));
+    expect(opacity).toBeGreaterThan(0);
+    expect(opacity).toBeLessThan(1);
+  }
+  async function depths() {
+    return chart.locator('[data-time="25"][data-category]').evaluateAll((rows) =>
+      rows
+        .map((row) => ({
+          key: row.getAttribute("data-category"),
+          y: row.querySelector("path")!.getBoundingClientRect().top,
+        }))
+        .sort((a, b) => b.y - a.y)
+        .map((row) => row.key),
+    );
+  }
+  expect(await depths()).toEqual(["1", "2", "3", "7", "0", "5", "4", "6"]);
+  await page.getByRole("button", { name: "Month", exact: true }).click();
+  await expect(legend.first()).toHaveText("Subscriptions");
+  await expect(legend.last()).toHaveText("Market");
+  await page.getByRole("button", { name: "Day", exact: true }).click();
+  await page.getByLabel("Display currency").selectOption("USD");
+  await expect(legend).toHaveText(["Subscriptions"]);
+  await expect(legend.first()).toHaveAttribute("title", "Average per active period · 9.99 USD");
+  await page.getByLabel("Display currency").selectOption("UYU");
+  await page.getByRole("button", { name: "7D", exact: true }).click();
+  await expect(legend.last()).toHaveText("Travel");
+  // Over the final week, Dining averages 149.635 UYU and Transport averages 153.64.
+  await expect(legend.first()).toHaveText("Dining");
+  await expect(legend.first()).toHaveAttribute("title", "Average per active period · 149.635 UYU");
+  await expect(legend.nth(1)).toHaveText("Transport");
+  await expect(legend.nth(1)).toHaveAttribute("title", "Average per active period · 153.64 UYU");
+});

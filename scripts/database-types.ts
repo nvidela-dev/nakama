@@ -9,9 +9,13 @@ try {
     .filter((f) => f.endsWith(".sql"))
     .sort())
     await sql.exec(await readFile(new URL(`migrations/${file}`, root), "utf8"));
+  // Validate the opt-in finance schema here only. Project migrations never install it.
+  const finance = new URL("integrations/finance/", root);
+  for (const file of (await readdir(finance)).filter((f) => /^\d+_.*\.sql$/.test(f)).sort())
+    await sql.exec(await readFile(new URL(file, finance), "utf8"));
   const enums = (
     await sql.query<{ name: string; values: string[] }>(
-      `SELECT t.typname AS name,array_agg(e.enumlabel ORDER BY e.enumsortorder) AS values FROM pg_type t JOIN pg_enum e ON e.enumtypid=t.oid JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='public' GROUP BY t.typname ORDER BY t.typname`,
+      `SELECT t.typname AS name,array_agg(e.enumlabel ORDER BY e.enumsortorder) AS values FROM pg_type t JOIN pg_enum e ON e.enumtypid=t.oid JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname IN ('public','nakama_finance') GROUP BY t.typname ORDER BY t.typname`,
     )
   ).rows;
   const columns = (
@@ -21,7 +25,9 @@ try {
       is_nullable: string;
       udt_name: string;
     }>(
-      `SELECT table_name,column_name,is_nullable,udt_name FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position`,
+      `SELECT CASE WHEN table_schema='nakama_finance' THEN 'finance_' || table_name ELSE table_name END AS table_name,
+        column_name,is_nullable,udt_name FROM information_schema.columns
+        WHERE table_schema IN ('public','nakama_finance') ORDER BY 1,ordinal_position`,
     )
   ).rows;
   const pascal = (name: string) =>

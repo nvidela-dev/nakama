@@ -113,6 +113,12 @@ export const diagnosticSchema = z.discriminatedUnion("family", [
   z.discriminatedUnion("provider", [
     z.object({
       family: z.literal("dependency"),
+      code: z.literal("DEPENDENCY_UNAVAILABLE"),
+      provider: z.literal("bcu"),
+      operation: z.literal("quotes.month"),
+    }),
+    z.object({
+      family: z.literal("dependency"),
       code: z.enum([
         "DEPENDENCY_RATE_LIMITED",
         "DEPENDENCY_UNAVAILABLE",

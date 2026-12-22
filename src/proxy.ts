@@ -18,6 +18,13 @@ function tracedNext(request: NextRequest) {
 }
 const clerk = clerkMiddleware((_auth, request) => tracedNext(request));
 export default function proxy(request: NextRequest, event: Parameters<typeof clerk>[1]) {
+  // These two machine handlers authenticate the publisher themselves. Keep its bearer token out of Clerk.
+  const path = request.nextUrl.pathname;
+  if (
+    (request.method === "POST" && path === "/api/finance/publications") ||
+    (request.method === "GET" && /^\/api\/finance\/publications\/[^/]+\/receipt$/.test(path))
+  )
+    return tracedNext(request);
   if (!authConfigured()) {
     if (privateRoute(request.nextUrl.pathname)) {
       return NextResponse.redirect(new URL("/", request.url));

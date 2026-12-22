@@ -122,3 +122,9 @@ Owners can issue a verified-email invitation to a Collaborator (default, retaini
 The current owner can confirm a transfer to one active Collaborator in that project. The transfer locks both participant rows, changes both roles atomically and records the handoff. The outgoing owner remains a Collaborator; the new owner alone gains owner controls. Existing issued invitations retain their role, expiration and attribution, and can be revoked by the new owner. No invitations are sent or created by the transfer. Existing content and uninvolved roles are unchanged.
 
 Removal revokes future project access, including direct links and previously used invitation links, and does not delete contributions. The project retains former contributor names separately from permissions so authorized members can still read attributed answers, comments and uploads. Migration 037 backfills names only where historical activity establishes them. Deploy all permission checks before granting Viewer access; previous builds are not compatible with active Viewer rows.
+
+## Personal finance access
+
+Nakama admission plus an exact match to the configured financial owner's Clerk user ID is required for every report and historical revision. Project roles, catalogue access, Jobs access and app administration carry no Finance permission. The sidebar only receives a visibility flag. The server checks the reader again and scopes each query by owner. Keep financial amounts, labels and report metadata outside shared navigation, project artifacts, search, activity, exports and AI context.
+
+The machine credential is bound to that owner and can publish validated aggregates and recover publication receipts. It grants no browser access, report reading or project operations. The client cannot supply the owner in a request. See the [publication contract](development.md#private-finance-reports).
