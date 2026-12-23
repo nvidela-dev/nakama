@@ -3,6 +3,7 @@ import { translator, type Locale } from "@/shared/i18n/index";
 import type { CompanyWiki } from "../model";
 import { milestoneTargets } from "../presentation";
 import { WikiTabLink, WikiTabs } from "./wiki-tabs";
+import { BusinessSystemVisualizer } from "./business-system-visualizer";
 
 const branchIcons: IconName[] = ["consultancy", "game", "software", "idea"];
 const sectionIcons: Record<string, IconName> = {
@@ -198,8 +199,16 @@ export function WikiView({ wiki, locale }: { wiki: CompanyWiki | null; locale: L
                     ))}
                   </dl>
                   <StrategyOverview wiki={wiki} locale={locale} />
+                  <WikiTabLink target="business-system-visualizer" className="mt-3 inline-flex items-center gap-2 rounded-md border border-line bg-panel px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-solar">
+                    <Icon name="board" size={16} /> {locale === "es" ? "Sistema del negocio" : "Business system"} →
+                  </WikiTabLink>
                 </>
               ),
+            },
+            {
+              value: "business-system-visualizer",
+              label: <span className="flex items-center gap-1.5"><Icon name="board" size={14} className="shrink-0" /> {locale === "es" ? "Sistema del negocio" : "Business system"}</span>,
+              content: <BusinessSystemVisualizer locale={locale} />,
             },
             ...wiki.sections.map(({ id, title, intro, rows, diagram }, index) => ({
               value: id,
