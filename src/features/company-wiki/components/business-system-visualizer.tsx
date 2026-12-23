@@ -1,5 +1,6 @@
 import type { Locale } from "@/shared/i18n/index";
 import { useId } from "react";
+import { DataPlot } from "@/shared/ui/data-plot";
 
 type Label = readonly [string, string];
 const label = (en: string, es: string): Label => [en, es];
@@ -60,12 +61,12 @@ function Loop({ loop, locale }: { loop: (typeof loopData)[number]; locale: Local
   const marks: Point[]=[[195,25],[316,85],[195,127],[74,85]];
   return <figure className="m-0 rounded-lg border border-line bg-panel p-3">
     <figcaption className="flex items-center justify-between text-xs font-semibold"><span>{text(loop.title, locale)}</span><span className="font-mono text-solar">{loop.key}</span></figcaption>
-    <svg role="img" aria-label={text(loop.title,locale)} viewBox="0 0 390 170" className="w-full">
+    <p className="sr-only">{loop.nodes.map((n,i)=>`${text(n,locale)} ${loop.signs[i]}`).join(" → ")} → {text(loop.nodes[0],locale)}</p><DataPlot viewBox="0 0 390 170" className="w-full">
       <defs><marker id={id} markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 6 3 0 6" fill="none" stroke="currentColor"/></marker></defs>
       {paths.map((d,i)=><g key={d}><Path d={d} marker={id} influence/><text x={marks[i][0]} y={marks[i][1]} fontSize="14" fontWeight="600" textAnchor="middle" fill="currentColor">{loop.signs[i]}</text></g>)}
       {loop.nodes.map((n,i)=><g key={n[0]} transform={`translate(${points[i][0]} ${points[i][1]})`}><rect width="160" height="48" rx="5" fill="none" stroke="currentColor"/><text x="80" y="28" textAnchor="middle" fill="currentColor" fontSize="11">{text(n,locale)}</text></g>)}
       <text x="195" y="88" textAnchor="middle" fill="currentColor" fontSize="14" fontWeight="600">{loop.key} ↻</text>
-    </svg>
+    </DataPlot>
     <p className="m-0 text-[11px] text-muted">{text(loop.note,locale)}</p>
   </figure>
 }
@@ -76,7 +77,7 @@ export function BusinessSystemVisualizer({ locale }: { locale: Locale }) {
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="m-0 text-lg font-semibold">{t("Business system","Sistema del negocio")}</h2><a href="https://linear.app/ahab/issue/AHB-324" target="_blank" rel="noreferrer" className="text-xs text-muted underline">AHB-324 ↗</a></div>
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label={t("Legend","Leyenda")}><span>▭ {t("Stock","Stock")}</span><span>──⋈──▶ {t("Flow","Flujo")}</span><span>┄┄▶ +/− {t("Influence","Influencia")}</span><span>∥ {t("Delay","Demora")}</span><span>R ↻ {t("Reinforcing","Refuerzo")}</span><span>B ↻ {t("Balancing","Compensación")}</span></div>
     <figure className="m-0 overflow-x-auto rounded-lg border border-line bg-panel p-2" tabIndex={0} aria-label={t("Stock and flow diagram, scroll horizontally to explore","Diagrama de stocks y flujos, desplaza horizontalmente para explorar")}>
-      <svg viewBox="0 0 1160 600" className="block min-w-[950px] w-full text-ink" role="img" aria-label={t("Directory to prospect, commitment, delivery, invoices, payment and business cash; evidence leads to reuse and candidate ideas","Directorio a prospecto, compromiso, entrega, factura, cobro y caja; evidencia hacia reutilización e ideas candidatas")}>
+      <p className="sr-only">{t("Qualify businesses into open prospects. Winning adds committed work and new or reactivated clients. Delivery reduces committed work and increases delivered work. Invoicing adds unpaid receivables; collection reduces receivables and adds cash. Direct payment also adds cash. Delivery produces sales evidence and reusable pieces; these feed independent ideas that can be tested or discarded.","Calificar negocios agrega prospectos abiertos. Ganar agrega compromisos y clientes nuevos o reactivados. Entregar reduce los compromisos y aumenta las entregas. Facturar suma cuentas por cobrar; cobrar reduce esas cuentas y suma caja. El pago directo también suma caja. Las entregas producen evidencia y piezas reutilizables; alimentan ideas propias para probar o descartar.")}</p><DataPlot viewBox="0 0 1160 600" className="block min-w-[950px] w-full text-ink" aria-label={t("Directory to prospect, commitment, delivery, invoices, payment and business cash; evidence leads to reuse and candidate ideas","Directorio a prospecto, compromiso, entrega, factura, cobro y caja; evidencia hacia reutilización e ideas candidatas")}>
         <defs><marker id={marker} markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 6 3 0 6" fill="none" stroke="currentColor"/></marker></defs>
         <text x="15" y="23" fontSize="12" fill="currentColor" fontWeight="600">{t("01 · Consultancy","01 · Consultoría")}</text>
         <StockBox name="directory" at={[15,45]} locale={locale}/><StockBox name="open" at={[325,45]} locale={locale}/><StockBox name="backlog" at={[635,45]} locale={locale}/><StockBox name="delivered" at={[945,45]} locale={locale}/>
@@ -101,7 +102,7 @@ export function BusinessSystemVisualizer({ locale }: { locale: Locale }) {
         <Path d="M1042 365 V470 H945" marker={marker} influence/><text x="1050" y="419" fontSize="10" fill="currentColor">{t("available cash","caja libre")}</text>
         <g transform="translate(945 470)"><rect width="194" height="62" rx="31" fill="none" stroke="currentColor"/><text x="97" y="25" textAnchor="middle" fontSize="12" fill="currentColor">{t("Continue · change · stop","Continuar · cambiar · parar")}</text><text x="97" y="43" textAnchor="middle" fontSize="10" fill="currentColor" opacity=".65">{t("bounded experiment","prueba acotada")}</text></g>
         <text x="15" y="560" fontSize="11" fill="currentColor" opacity=".7">{t("No measured balances or durations · qualitative relationships only","Sin saldos ni duraciones medidas · relaciones cualitativas")}</text>
-      </svg>
+      </DataPlot>
     </figure>
     <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-4">{loopData.map(loop=><Loop key={loop.key} loop={loop} locale={locale}/>)}</div>
   </section>
