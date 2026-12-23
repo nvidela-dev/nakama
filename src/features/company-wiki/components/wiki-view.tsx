@@ -206,8 +206,7 @@ export function WikiView({ wiki, locale }: { wiki: CompanyWiki | null; locale: L
               value: "business-system-visualizer",
               label: (
                 <span className="flex items-center gap-1.5">
-                  <Icon name="board" size={14} className="shrink-0" />{" "}
-                  {t("Business system")}
+                  <Icon name="board" size={14} className="shrink-0" /> {t("Business system")}
                 </span>
               ),
               content: <BusinessSystemVisualizer locale={locale} />,
