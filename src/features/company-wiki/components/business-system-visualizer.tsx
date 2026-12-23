@@ -225,12 +225,12 @@ export function BusinessSystemVisualizer({ locale }: { locale: Locale }) {
       >
         <p className="sr-only">
           {t(
-            "Qualify businesses into open prospects. Winning adds committed work and new or reactivated clients. Delivery reduces committed work and increases delivered work. Invoicing adds unpaid receivables; collection reduces receivables and adds cash. Direct payment also adds cash. Delivery produces sales evidence and reusable pieces; these feed independent ideas that can be tested or discarded.",
+            "Qualify businesses into open prospects. Winning adds committed work and new or reactivated clients. Delivery reduces committed work and increases delivered work. Invoicing adds unpaid receivables; collection reduces receivables and adds cash. Direct or advance payments may add cash before delivery. Delivery produces sales evidence and reusable pieces; these feed independent ideas that can be tested or discarded.",
           )}
         </p>
         <DataPlot
-          viewBox="0 0 1160 600"
-          className="block min-w-[950px] w-full text-ink"
+          viewBox="0 0 1330 600"
+          className="block min-w-[1090px] w-full text-ink"
           aria-label={t(
             "Directory to prospect, commitment, delivery, invoices, payment and business cash; evidence leads to reuse and candidate ideas",
           )}
@@ -266,10 +266,14 @@ export function BusinessSystemVisualizer({ locale }: { locale: Locale }) {
           <Flow x={1042} y={270} caption={"Collect"} locale={locale} delay />
           <Path d="M945 334 H829" marker={marker} />
           <Flow x={887} y={334} caption={"Costs / tests"} locale={locale} />
-          <Path d="M1139 76 H1150 V334 H1139" marker={marker} influence />
-          <text x="1138" y="265" fontSize="10" textAnchor="end" fill="currentColor">
-            {t("Direct payment")}
-          </text>
+          <Path d="M1276 334 H1139" marker={marker} />
+          <Flow x={1208} y={334} caption={"Direct / advance"} locale={locale} />
+          <path
+            d="M1276 334 C1265 319 1281 312 1290 319 C1303 306 1320 318 1316 332 C1325 344 1306 352 1294 343 C1281 351 1265 342 1276 334 Z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
           <StockBox name="capability" at={[325, 303]} locale={locale} />
           <Path d="M999 107 V120 H422 V303" marker={marker} influence />
           <text x="730" y="116" fontSize="11" fill="currentColor">
@@ -290,7 +294,7 @@ export function BusinessSystemVisualizer({ locale }: { locale: Locale }) {
           <text x="625" y="25" fontSize="10" fill="currentColor">
             B1 −
           </text>
-          <line x1="15" y1="399" x2="1140" y2="399" stroke="currentColor" opacity=".28" />
+          <line x1="15" y1="399" x2="1320" y2="399" stroke="currentColor" opacity=".28" />
           <text x="15" y="430" fontSize="12" fontWeight="600" fill="currentColor">
             {t("02 · Independent ideas")}
           </text>
