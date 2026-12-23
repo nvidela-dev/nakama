@@ -63,8 +63,8 @@ function Loop({ loop, locale }: { loop: (typeof loopData)[number]; locale: Local
     <figcaption className="flex items-center justify-between text-xs font-semibold"><span>{text(loop.title, locale)}</span><span className="font-mono text-solar">{loop.key}</span></figcaption>
     <p className="sr-only">{loop.nodes.map((n,i)=>`${text(n,locale)} ${loop.signs[i]}`).join(" → ")} → {text(loop.nodes[0],locale)}</p><DataPlot viewBox="0 0 390 170" className="w-full">
       <defs><marker id={id} markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 6 3 0 6" fill="none" stroke="currentColor"/></marker></defs>
-      {paths.map((d,i)=><g key={d}><Path d={d} marker={id} influence/><text x={marks[i][0]} y={marks[i][1]} fontSize="14" fontWeight="600" textAnchor="middle" fill="currentColor">{loop.signs[i]}</text></g>)}
-      {loop.nodes.map((n,i)=><g key={n[0]} transform={`translate(${points[i][0]} ${points[i][1]})`}><rect width="160" height="48" rx="5" fill="none" stroke="currentColor"/><text x="80" y="28" textAnchor="middle" fill="currentColor" fontSize="11">{text(n,locale)}</text></g>)}
+      {paths.map((d,i)=><g key={d}><Path d={d} marker={id} influence/><text x={marks[i]?.[0] ?? 0} y={marks[i]?.[1] ?? 0} fontSize="14" fontWeight="600" textAnchor="middle" fill="currentColor">{loop.signs[i]}</text></g>)}
+      {loop.nodes.map((n,i)=><g key={n[0]} transform={`translate(${points[i]?.[0] ?? 0} ${points[i]?.[1] ?? 0})`}><rect width="160" height="48" rx="5" fill="none" stroke="currentColor"/><text x="80" y="28" textAnchor="middle" fill="currentColor" fontSize="11">{text(n,locale)}</text></g>)}
       <text x="195" y="88" textAnchor="middle" fill="currentColor" fontSize="14" fontWeight="600">{loop.key} ↻</text>
     </DataPlot>
     <p className="m-0 text-[11px] text-muted">{text(loop.note,locale)}</p>
