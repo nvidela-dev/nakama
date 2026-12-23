@@ -1543,6 +1543,20 @@ test("Company Wiki uses available width and keeps its tabs and diagrams usable",
       "aria-selected",
       "true",
     );
+    await main.getByRole("tab", { name: "Business system" }).click();
+    const system = main.getByRole("region", { name: "Business system" });
+    await expect(system).toBeVisible();
+    await expect(system.locator("svg")).toHaveCount(5);
+    await expect(system.getByText("Open prospects", { exact: true })).toBeVisible();
+    await expect(system.getByText("Candidate ideas", { exact: true })).toBeVisible();
+    await expect(system.getByText("B1", { exact: true })).toBeVisible();
+    const diagram = system.locator("figure").first();
+    const bounds = await diagram.evaluate(({ clientWidth, scrollWidth }) => ({
+      clientWidth,
+      scrollWidth,
+    }));
+    expect(bounds.clientWidth).toBeLessThanOrEqual(width);
+    if (width === 320) expect(bounds.scrollWidth).toBeGreaterThan(bounds.clientWidth);
     await main.getByRole("tab", { name: "Operating loop" }).click();
     await expect(
       main.locator("figure").filter({ hasText: "From hypothesis to decision" }),
