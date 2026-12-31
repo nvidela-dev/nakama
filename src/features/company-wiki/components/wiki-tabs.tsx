@@ -16,7 +16,7 @@ export function WikiTabs({
   const [active, setActive] = useState("wiki-overview");
   return (
     <selectTab.Provider value={setActive}>
-      <div className="mt-4 min-w-0">
+      <div className="mt-4 min-w-0 max-w-full overflow-hidden">
         <Tabs items={items} value={active} onChange={setActive} label={label} placement="start" />
       </div>
     </selectTab.Provider>
