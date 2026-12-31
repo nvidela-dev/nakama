@@ -87,3 +87,58 @@ test("biweekly anchors do not generate pre-start occurrences", () => {
     Date.parse("2027-01-24T12:00Z"),
   );
 });
+
+test("calendar shares weekly schedule anchors and disabled groups", async () => {
+  const { calendarOccurrences } = await import("../src/features/personal-operations/model");
+  const now = Date.parse("2026-12-31T13:00:00Z");
+  const tasks = calendarOccurrences(demo, "2027-01-01", "2027-01-10", now);
+  assert.deepEqual(
+    tasks.map((t) => new Date(t.at).toISOString()),
+    ["2027-01-02T12:00:00.000Z", "2027-01-05T12:00:00.000Z", "2027-01-09T12:00:00.000Z"],
+  );
+  assert.equal(
+    calendarOccurrences({ ...demo, disabled: ["floors"] }, "2027-01-01", "2027-01-10", now).length,
+    0,
+  );
+  const biweekly = { ...weekly, weekdays: [0], everyWeeks: 2, startDate: "2027-01-10", last: null };
+  assert.deepEqual(
+    calendarOccurrences({ ...demo, routines: [biweekly] }, "2027-01-01", "2027-02-01", now).map(
+      (t) => new Date(t.at).toISOString(),
+    ),
+    ["2027-01-10T12:00:00.000Z", "2027-01-24T12:00:00.000Z"],
+  );
+});
+test("daily reminders and last logged completion stay distinct", async () => {
+  const { calendarOccurrences } = await import("../src/features/personal-operations/model");
+  const routine: Routine = {
+    ...weekly,
+    mode: "daily",
+    times: ["14:00", "19:00"],
+    last: "2026-12-31T17:10:00Z",
+  };
+  const tasks = calendarOccurrences(
+    { ...demo, routines: [routine] },
+    "2026-12-31",
+    "2027-01-01",
+    Date.parse("2026-12-31T18:00:00Z"),
+  );
+  assert.deepEqual(
+    tasks.map((t) => t.status),
+    ["past", "recorded", "planned"],
+  );
+  assert.equal(tasks[2]?.at, Date.parse("2026-12-31T22:00:00Z"));
+});
+test("interval schedule shows one actionable overdue entry and projected future dates", async () => {
+  const { calendarOccurrences } = await import("../src/features/personal-operations/model");
+  const routine: Routine = { ...weekly, mode: "interval", days: 3, last: "2026-12-20T14:00:00Z" };
+  const now = Date.parse("2026-12-31T18:00:00Z");
+  const tasks = calendarOccurrences(
+    { ...demo, routines: [routine] },
+    "2026-12-31",
+    "2027-01-10",
+    now,
+  );
+  assert.equal(tasks[0]?.status, "due");
+  assert.equal(tasks[0]?.at, now);
+  assert(tasks.slice(1).every((t) => t.projected && t.status === "planned"));
+});

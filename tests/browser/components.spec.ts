@@ -1983,3 +1983,24 @@ for (const theme of ["day", "night"]) {
     expect(audit.violations.map((v) => v.id)).toEqual([]);
   });
 }
+
+test("habit calendar navigates weeks and months, inspects and completes only due routines", async ({
+  page,
+}) => {
+  await story(page, "personal-operations-habit-calendar--interactive");
+  const calendar = page.getByRole("region", { name: "Personal habits calendar" });
+  await expect(calendar.getByRole("heading", { name: "Friday 1 January" })).toBeVisible();
+  const complete = calendar.getByRole("button", { name: "Done", exact: true });
+  await expect(complete).toHaveCount(1);
+  await calendar.getByRole("button", { name: "Details" }).click();
+  await expect(page.getByRole("status")).toHaveText("Selected: example-floor");
+  await complete.click();
+  await expect(complete).toHaveCount(0);
+  await expect(calendar.getByText(/Last recorded completion/)).toBeVisible();
+  await calendar.getByRole("button", { name: "Next period" }).click();
+  await expect(calendar.getByRole("heading", { name: "Friday 8 January" })).toBeVisible();
+  await calendar.getByRole("button", { name: "Month", exact: true }).click();
+  await expect(calendar.getByRole("heading", { name: "January 2027" })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 760 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

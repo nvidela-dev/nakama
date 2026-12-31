@@ -14,6 +14,7 @@ import {
 import { Button } from "@/shared/ui/button";
 import { Input, Select } from "@/shared/ui/controls";
 import type { CameraPose } from "./scene";
+import { HabitCalendar } from "./habit-calendar";
 type Props = {
   initial?: House;
   ownerKey?: string;
@@ -46,7 +47,7 @@ export function HomeMap({
     [walls, setWalls] = useState(false),
     [furniture, setFurniture] = useState(true),
     [alarms, setAlarms] = useState(true),
-    [mode, setMode] = useState<"map" | "tickets">("map"),
+    [mode, setMode] = useState<"map" | "tickets" | "calendar">("map"),
     [now, setNow] = useState(initialNow),
     [error, setError] = useState(""),
     [saveStatus, setSaveStatus] = useState(""),
@@ -284,11 +285,18 @@ export function HomeMap({
             3D house
           </Button>
           <Button
-            variant="secondary"
+            variant={mode === "tickets" ? "primary" : "secondary"}
             aria-pressed={mode === "tickets"}
             onClick={() => setMode("tickets")}
           >
             Tickets · {due.length}
+          </Button>
+          <Button
+            variant={mode === "calendar" ? "primary" : "secondary"}
+            aria-pressed={mode === "calendar"}
+            onClick={() => setMode("calendar")}
+          >
+            Calendar
           </Button>
         </div>
         <div className="flex items-center flex-wrap gap-2 text-xs text-muted">
@@ -381,7 +389,30 @@ export function HomeMap({
           {error}
         </div>
       )}
-      {!house.rooms.length ? (
+      {mode === "calendar" ? (
+        <HabitCalendar
+          house={house}
+          now={now}
+          groupLabels={groupLabels}
+          onComplete={(id) => {
+            if (id === null)
+              mutate((h) =>
+                h.review
+                  ? { ...h, review: { ...h.review, last: new Date(readClock()).toISOString() } }
+                  : h,
+              );
+            else {
+              const t = house.routines.find((r) => r.id === id);
+              if (t && isDue(t, house, now)) complete(t, readClock());
+            }
+          }}
+          onInspect={(id) => {
+            setFocusedRoom(null);
+            setSelected(id);
+            setMode("map");
+          }}
+        />
+      ) : !house.rooms.length ? (
         <div className="rounded-lg border border-line bg-panel p-4">
           <h2 className="text-lg font-semibold">Start with your floor plan</h2>
           <p className="text-muted">
