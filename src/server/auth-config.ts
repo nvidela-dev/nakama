@@ -3,6 +3,7 @@ export const authConfigured = () =>
 const privatePrefixes = [
   "/jobs",
   "/finance",
+  "/personal-operations",
   "/admin",
   "/artifacts",
   "/company-wiki",

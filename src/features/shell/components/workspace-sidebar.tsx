@@ -66,7 +66,14 @@ function SidebarLinks({
               { href: "/artifacts", name: "Artifacts", icon: "box" },
               ...(finance ? [{ href: "/finance", name: "Finance", icon: "finance" } as const] : []),
               ...(owner
-                ? [{ href: "/company-wiki", name: "Company Wiki", icon: "wiki" } as const]
+                ? [
+                    {
+                      href: "/personal-operations",
+                      name: "Personal Operations",
+                      icon: "home",
+                    } as const,
+                    { href: "/company-wiki", name: "Company Wiki", icon: "wiki" } as const,
+                  ]
                 : []),
             ] as const
           ).map(({ href, name, icon }) => (

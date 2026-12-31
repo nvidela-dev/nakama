@@ -291,6 +291,12 @@ export interface DatabaseRows {
     updated_by: string;
     updated_at: Date;
   };
+  personal_operations_home: {
+    owner_id: string;
+    state: unknown;
+    revision: number;
+    updated_at: Date;
+  };
   project_activity: {
     id: string;
     project_id: string;
